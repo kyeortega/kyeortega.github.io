@@ -1449,7 +1449,7 @@ function popMenu(anchor,items){ closePop(); const m=document.createElement("div"
 function closePop(){ document.querySelectorAll(".pop").forEach(x=>x.remove()); }
 
 /* ---------- automatic cover photos (Wikivoyage banners, Wikimedia Commons) ---------- */
-let CV={}; try{ CV=JSON.parse(localStorage.getItem("triphub.cv2")||"{}"); }catch(e){}
+let CV={}; try{ CV=JSON.parse(localStorage.getItem("triphub.cv3")||"{}"); }catch(e){}
 const CV_STOP=/\b(trip|weekend|long|getaway|vacation|holiday|visit|road|day|days|week)\b/gi;
 const CV_ALIAS={"dc":"Washington, D.C.","d.c.":"Washington, D.C.","washington dc":"Washington, D.C.","district of columbia":"Washington, D.C.","nyc":"New York City","la":"Los Angeles","sf":"San Francisco","nola":"New Orleans"};
 const US_DUP=new Set(["georgia","washington","new york"]);
@@ -1460,20 +1460,17 @@ function cvCands(t){ const out=[]; const add=x=>{ x=(x||"").trim(); if(!x) retur
   add((t.name||"").split(/[+&,·|/]| - | – /)[0].replace(/['’]\s?\d{2,4}|\b\d{2,4}\b/g,"").replace(CV_STOP,"").replace(/\s+/g," ").trim()); return out; }
 const CV_BAD=/map|flag|seal|locator|logo|icon|coat.of.arms|svg|diagram|location|region|banner.missing|disambig|wikivoyage|commons-logo|pictogram/i;
 async function wvImage(title){
-  const u=`https://en.wikivoyage.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageprops%7Cpageimages%7Cimages&imlimit=60&piprop=original&titles=${encodeURIComponent(title)}`;
+  const u=`https://en.wikivoyage.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageprops%7Cpageimages&piprop=original%7Cthumbnail&pithumbsize=1600&titles=${encodeURIComponent(title)}`;
   const j=await (await fetch(u)).json(); const pg=Object.values((j.query&&j.query.pages)||{})[0]; if(!pg||"missing" in pg) return null; const pp=pg.pageprops||{}; if("disambiguation" in pp) return null;
   const fp=f=>"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(f.replace(/^File:/,"").replace(/ /g,"_"))+"?width=2000";
   if(pp.wpb_banner) return {u:fp(pp.wpb_banner),page:pg.title};
-  const imgs=(pg.images||[]).map(x=>x.title).filter(x=>/\.jpe?g$/i.test(x));
-  const ban=imgs.find(x=>/banner/i.test(x)&&!CV_BAD.test(x.replace(/banner/ig,""))); if(ban) return {u:fp(ban),page:pg.title};
-  const o=pg.original&&pg.original.source; if(o&&/^https:\/\//.test(o)&&/\.jpe?g$/i.test(o)&&!CV_BAD.test(decodeURIComponent(o.split("/").pop()))) return {u:o,page:pg.title};
-  const any=imgs.find(x=>!CV_BAD.test(x)); if(any) return {u:fp(any),page:pg.title};
+  const o=pg.original&&pg.original.source; const th=pg.thumbnail&&pg.thumbnail.source; if(o&&/^https:\/\//.test(o)&&/\.jpe?g$/i.test(o)&&!CV_BAD.test(decodeURIComponent(o.split("/").pop()))) return {u:(th&&/^https:\/\//.test(th))?th:o,page:pg.title};
   return null; }
 const CVp={};
 function autoCover(t){ const key=cvCands(t).join("|"); const c=CV[t.id]; if(c&&c.k===key) return Promise.resolve(c.u?c:null);
   if(CVp[t.id+key]) return CVp[t.id+key];
-  return CVp[t.id+key]=(async()=>{ for(const title of cvCands(t)){ try{ const r=await wvImage(title); if(r){ CV[t.id]={k:key,...r}; try{localStorage.setItem("triphub.cv2",JSON.stringify(CV));}catch(e){} return CV[t.id]; } }catch(e){ return null; } }
-    CV[t.id]={k:key,u:null}; try{localStorage.setItem("triphub.cv2",JSON.stringify(CV));}catch(e){} return null; })(); }
+  return CVp[t.id+key]=(async()=>{ for(const title of cvCands(t)){ try{ const r=await wvImage(title); if(r){ CV[t.id]={k:key,...r}; try{localStorage.setItem("triphub.cv3",JSON.stringify(CV));}catch(e){} return CV[t.id]; } }catch(e){ return null; } }
+    CV[t.id]={k:key,u:null}; try{localStorage.setItem("triphub.cv3",JSON.stringify(CV));}catch(e){} return null; })(); }
 function coverBox(t){ return `<div class="cv">${cover(t)}<img class="cv-img" data-cv="${esc(t.id)}" alt="" hidden></div>`; }
 function fillCovers(root){ root.querySelectorAll("img[data-cv]").forEach(img=>{ const t=trips[img.dataset.cv]; if(!t) return;
   const show=(u,credit)=>{ if(!u||!/^https:\/\//.test(u)) return; img.onload=()=>{ img.hidden=false; img.classList.add("in"); }; img.onerror=()=>{ img.hidden=true; }; if(credit) img.title=credit; img.src=u; };
