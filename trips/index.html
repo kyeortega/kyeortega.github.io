@@ -3,6 +3,8 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <title>Kye's Trip Hub</title>
@@ -329,6 +331,24 @@ button{cursor:pointer}
 .host-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .host-tools{display:flex;gap:6px;flex-wrap:wrap}
 
+
+.been{display:flex;flex-direction:column;gap:16px}
+.been-h{font-size:clamp(30px,5vw,48px);line-height:1.05;max-width:30ch}
+.been-h .hl{background:var(--accent);color:var(--accent-ink);padding:0 .15em;border-radius:6px}
+.been-add{display:flex;gap:8px;flex-wrap:wrap;max-width:640px}
+.been-add input{flex:1 1 260px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:10px 16px;min-width:0;color:var(--ink)}
+.bmap{background:color-mix(in srgb,var(--sea) 14%,var(--paper));border:1px solid var(--line);border-radius:14px;overflow:hidden;min-height:120px}
+.bmap svg{display:block;width:100%;height:auto}
+.bp{fill:var(--panel);stroke:var(--line);stroke-width:.6;cursor:pointer;transition:fill .2s}
+.bp:hover{fill:color-mix(in srgb,var(--accent) 35%,var(--panel))}
+.bp.on{fill:var(--accent);stroke:var(--brown)}
+.bp:focus-visible{outline:none;stroke:var(--ink);stroke-width:2}
+.chips-b{display:flex;flex-wrap:wrap;gap:6px}
+.bchip{display:inline-flex;align-items:center;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-weight:600;font-size:14px}
+.bchip small{font-weight:500;color:var(--faint);font-size:11px;padding-right:6px}
+.bchip button{border:0;background:transparent;color:var(--faint);font-size:16px;line-height:1;width:22px;height:22px;border-radius:50%}
+@media (max-width:560px){.tabs button{padding:8px 8px;font-size:14px}}
+
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -346,6 +366,7 @@ button{cursor:pointer}
     <div class="tabs" role="tablist">
       <button role="tab" data-view="plan" aria-selected="true">Plan</button>
       <button role="tab" data-view="trips" aria-selected="false">My trips</button>
+      <button role="tab" data-view="been" aria-selected="false">Been there</button>
       <button role="tab" data-view="lessons" aria-selected="false">Lessons</button>
     </div>
   </header>
@@ -451,6 +472,7 @@ function render(){
   if(!loaded){ el.innerHTML=`<div class="empty">Loading your trips…</div>`; return; }
   if(view==="trips") return renderTrips(el);
   if(view==="lessons") return renderLessons(el);
+  if(view==="been") return renderBeen(el);
   renderPlan(el);
 }
 
@@ -977,6 +999,56 @@ function renderLessons(el){
   el.querySelectorAll("[data-reflect]").forEach(b=>b.onclick=()=>openReflect(b.dataset.reflect));
 }
 
+/* ---------- Been There: countries + U.S. states ---------- */
+let BEEN={countries:[],states:[]}; let GEO=null, GEOp=null;
+const US="United States of America";
+const ALIAS={"usa":US,"us":US,"united states":US,"america":US,"uk":"United Kingdom","england":"United Kingdom","scotland":"United Kingdom","wales":"United Kingdom","south korea":"South Korea","korea":"South Korea","czech republic":"Czechia","dominican republic":"Dominican Rep.","bosnia":"Bosnia and Herz.","dc":"District of Columbia","washington dc":"District of Columbia","washington, dc":"District of Columbia","d.c.":"District of Columbia"};
+function loadGeo(){ if(GEOp) return GEOp; GEOp=Promise.all([fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json").then(r=>r.json()),fetch("https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-10m.json").then(r=>r.json())])
+  .then(([w,u])=>{ GEO={world:topojson.feature(w,w.objects.countries).features,states:topojson.feature(u,u.objects.states).features}; return GEO; }).catch(()=>{ GEOp=null; return null; }); return GEOp; }
+function autoBeen(){ const c=new Map(), s=new Map(); const td=today();
+  Object.values(trips).forEach(t=>{ const past=t.status==="done"||t.status==="reflect"||(t.end&&t.end<td)||(t.start&&t.start<=td); if(!past) return;
+    if(t.region==="international"&&t.state){ const k=ALIAS[t.state.toLowerCase()]||t.state; if(!c.has(k)) c.set(k,t.name); }
+    else { if(!c.has(US)) c.set(US,t.name); const st=t.region==="florida"?"Florida":(ALIAS[(t.state||"").toLowerCase()]||t.state); if(st&&!s.has(st)) s.set(st,t.name); } });
+  return {c,s}; }
+function saveBeen(){ if(!db) return; db.doc("trips/__been").set({kind:"been",countries:BEEN.countries,states:BEEN.states}).catch(e=>toast("Couldn't save: "+(e.message||e))); }
+function renderBeen(el){
+  const {c:ac,s:as}=autoBeen();
+  const countries=new Set([...BEEN.countries,...ac.keys()]); const states=new Set([...BEEN.states,...as.keys()]);
+  if(states.size&&!countries.has(US)) countries.add(US);
+  el.innerHTML=`<div class="been">
+    <h2 class="page-h been-h">You've been to <span class="hl">${countries.size}</span> ${countries.size===1?"country":"countries"} and <span class="hl">${states.size}</span> U.S. ${states.size===1?"state":"states"}.</h2>
+    <p class="muted">Trips you log fill this in automatically. Tap the map or type a place to add the rest.</p>
+    <form class="been-add" id="beenAdd"><input id="bn" list="beenList" placeholder="Add a country or U.S. state (Mexico, Texas…)" aria-label="Add a country or state"><datalist id="beenList"></datalist><button class="btn primary">Add</button></form>
+    <section class="sec"><div class="sec-h"><h2>World</h2></div><div class="bmap" id="worldMap"><p class="hint">Loading map…</p></div>
+      <div class="chips-b">${[...countries].sort().map(k=>`<span class="bchip">${esc(k===US?"United States":k)}${ac.has(k)?`<small>${esc(ac.get(k))}</small>`:`<button data-rmc="${esc(k)}" aria-label="Remove ${esc(k)}">×</button>`}</span>`).join("")||`<span class="hint">None yet.</span>`}</div></section>
+    <section class="sec"><div class="sec-h"><h2>United States</h2></div><div class="bmap" id="usMap"><p class="hint">Loading map…</p></div>
+      <div class="chips-b">${[...states].sort().map(k=>`<span class="bchip">${esc(k)}${as.has(k)?`<small>${esc(as.get(k))}</small>`:`<button data-rms="${esc(k)}" aria-label="Remove ${esc(k)}">×</button>`}</span>`).join("")||`<span class="hint">None yet.</span>`}</div></section>
+    <p class="hint">Places with a trip name under them come from your trips and stay as long as the trip does.</p></div>`;
+  el.querySelectorAll("[data-rmc]").forEach(b=>b.onclick=()=>{ BEEN.countries=BEEN.countries.filter(x=>x!==b.dataset.rmc); saveBeen(); render(); });
+  el.querySelectorAll("[data-rms]").forEach(b=>b.onclick=()=>{ BEEN.states=BEEN.states.filter(x=>x!==b.dataset.rms); saveBeen(); render(); });
+  loadGeo().then(g=>{ if(!g||view!=="been") return;
+    const names=[...g.world.map(f=>f.properties.name),...g.states.map(f=>f.properties.name)]; const dl=$("#beenList"); if(dl) dl.innerHTML=[...new Set(names)].sort().map(n=>`<option value="${esc(n)}">`).join("");
+    const toggle=(kind,name)=>{ const auto=kind==="c"?ac.has(name):as.has(name); if(auto){ toast(name+" comes from your "+(kind==="c"?ac.get(name):as.get(name))+" trip"); return; }
+      const arr=kind==="c"?BEEN.countries:BEEN.states; const i=arr.indexOf(name); if(i>=0) arr.splice(i,1); else { arr.push(name); if(kind==="s"&&!BEEN.countries.includes(US)&&!ac.has(US)) BEEN.countries.push(US); } saveBeen(); render(); };
+    draw("#worldMap",g.world,d3.geoNaturalEarth1(),f=>countries.has(f.properties.name),f=>toggle("c",f.properties.name),960,500);
+    draw("#usMap",g.states,d3.geoAlbersUsa(),f=>states.has(f.properties.name),f=>toggle("s",f.properties.name),960,600);
+    $("#beenAdd").onsubmit=e=>{ e.preventDefault(); const raw=$("#bn").value.trim(); if(!raw) return; const v=ALIAS[raw.toLowerCase()]||raw;
+      const st=g.states.find(f=>f.properties.name.toLowerCase()===v.toLowerCase()); const co=g.world.find(f=>f.properties.name.toLowerCase()===v.toLowerCase());
+      if(st){ if(!states.has(st.properties.name)) toggle("s",st.properties.name); else toast("Already on your map"); }
+      else if(co){ if(!countries.has(co.properties.name)) toggle("c",co.properties.name); else toast("Already on your map"); }
+      else toast("Pick a country or U.S. state from the list (cities aren't on the map yet)"); };
+  });
+  $("#beenAdd").onsubmit=e=>{ e.preventDefault(); toast("Map is still loading"); };
+}
+function draw(sel,features,proj,isOn,onClick,W,H){
+  const box=$(sel); if(!box) return; box.innerHTML="";
+  proj.fitSize([W,H],{type:"FeatureCollection",features}); const path=d3.geoPath(proj);
+  const svg=d3.select(box).append("svg").attr("viewBox",`0 0 ${W} ${H}`).attr("role","img");
+  svg.append("g").selectAll("path").data(features).join("path").attr("d",path).attr("class",f=>"bp"+(isOn(f)?" on":"")).attr("tabindex",0)
+    .on("click",(e,f)=>onClick(f)).on("keydown",(e,f)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); onClick(f);} })
+    .append("title").text(f=>f.properties.name+(isOn(f)?" (been there)":""));
+}
+
 /* ---------- hosted: sign-in + private storage (Supabase) ---------- */
 let rzT; window.addEventListener("resize",()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ if(LM) LM.invalidateSize(); },150); });
 const CFG=window.TRIPHUB_CONFIG||{};
@@ -987,8 +1059,9 @@ function loginView(msg){
   $("#lf").onsubmit=async e=>{ e.preventDefault(); const email=$("#lemail").value.trim(); const {error}=await SB.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}}); loginView(error?("Couldn't send the link: "+error.message):"Check your email for the sign-in link. You can close this tab."); };
 }
 async function loadTrips(){
-  const {data,error}=await SB.from("trips").select("id,data");
+  let {data,error}=await SB.from("trips").select("id,data");
   if(error){ $("#view").innerHTML=`<div class="empty">Couldn't load trips (${esc(error.message)}). Reload to try again.</div>`; return; }
+  const bn=data.find(r=>r.id==="__been"); if(bn) BEEN={countries:bn.data.countries||[],states:bn.data.states||[]}; data=data.filter(r=>r.id!=="__been");
   const fresh={}; data.forEach(r=>{ fresh[r.id]=saveT[r.id]&&trips[r.id]?trips[r.id]:{id:r.id,...r.data}; });
   Object.keys(trips).forEach(id=>{ if(saveT[id]&&!fresh[id]) fresh[id]=trips[id]; });
   trips=fresh;
