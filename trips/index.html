@@ -1005,7 +1005,7 @@ function renderPlan(el){
   wireBudget(t,el);
   wireMapControls(t);
   const stg=$("#sideT"); if(stg) stg.onclick=()=>{ sideOff=!sideOff; try{localStorage.setItem("triphub.side",sideOff?"off":"on");}catch(e){} render(); setTimeout(()=>LM&&LM.invalidateSize(),80); };
-  el.querySelectorAll("[data-sj]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const x=document.querySelector(a.getAttribute("href")); if(x&&x.tagName==="DETAILS") x.open=true; if(x) x.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"}); if(a.dataset.sd) setDay(t,+a.dataset.sd); });
+  el.querySelectorAll("[data-sj]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const x=document.querySelector(a.getAttribute("href")); if(x&&x.tagName==="DETAILS") x.open=true; if(x) scrollToEl(x); if(a.dataset.sd) setDay(t,+a.dataset.sd); });
   el.querySelectorAll("[data-sv]").forEach(a=>a.onclick=e=>{ e.preventDefault(); setView(a.dataset.sv); window.scrollTo(0,0); });
   el.querySelectorAll("[data-dname]").forEach(inp=>inp.onchange=()=>{ const d=t.days[+inp.dataset.dname-1]; d.title=inp.value.trim(); save(t.id); const sm=document.querySelector(`.side-day[data-sd="${inp.dataset.dname}"] small`); if(sm) sm.textContent=d.title||"Unnamed day"; });
   el.querySelectorAll("[data-legset]").forEach(b=>b.onclick=e=>{ e.preventDefault(); const p=t.places.find(x=>x.id===b.dataset.legset); if(!p) return; p.legMode=b.dataset.lm||null; if(!p.legMode) delete p.legMode; save(t.id); render(); toast(b.dataset.lm?MODES[b.dataset.lm]+" for this stretch":"Back to the trip default"); });
@@ -1161,14 +1161,14 @@ function wireMapControls(t){
 let RC={}; try{ RC=JSON.parse(localStorage.getItem("triphub.routes")||"{}"); }catch(e){}
 const rkey=(a,b,m)=>m+":"+(+a.lat).toFixed(5)+","+(+a.lng).toFixed(5)+">"+(+b.lat).toFixed(5)+","+(+b.lng).toFixed(5);
 const estKm=(a,b)=>km(a,b)*1.3;
-const RQ=[]; let RQbusy=0, RQt=null;
-function queueLeg(a,b,m){ const k=rkey(a,b,m); if(RC[k]||RQ.some(q=>q.k===k)||estKm(a,b)<0.12) return; RQ.push({k,a,b,m}); pumpLegs(); }
+const RQ=[]; let RQbusy=0, RQt=null, RQnew=0; const RQfail={};
+function queueLeg(a,b,m){ const k=rkey(a,b,m); if(RC[k]||RQfail[k]||RQ.some(q=>q.k===k)||estKm(a,b)<0.12) return; RQ.push({k,a,b,m}); pumpLegs(); }
 function pumpLegs(){ while(RQbusy<2&&RQ.length){ const q=RQ.shift(); RQbusy++;
   const base=q.m==="walk"?"https://routing.openstreetmap.de/routed-foot":"https://routing.openstreetmap.de/routed-car";
-  fetch(`${base}/route/v1/driving/${q.a.lng},${q.a.lat};${q.b.lng},${q.b.lat}?overview=full&geometries=geojson`).then(r=>r.json()).then(j=>{ const r=j.routes&&j.routes[0]; if(!r) return;
+  fetch(`${base}/route/v1/driving/${q.a.lng},${q.a.lat};${q.b.lng},${q.b.lat}?overview=full&geometries=geojson`).then(r=>r.json()).then(j=>{ const r=j.routes&&j.routes[0]; if(!r){ RQfail[q.k]=1; return; } RQnew++;
     RC[q.k]={min:r.duration/60,km:r.distance/1000,geo:r.geometry.coordinates.map(c=>[c[1],c[0]])};
     try{ const keys=Object.keys(RC); if(keys.length>600) keys.slice(0,200).forEach(k=>delete RC[k]); localStorage.setItem("triphub.routes",JSON.stringify(RC)); }catch(e){} })
-  .catch(()=>{}).finally(()=>{ RQbusy--; clearTimeout(RQt); RQt=setTimeout(()=>{ if(!RQ.length&&!RQbusy&&view==="plan"&&!document.querySelector(".scrim,.ghost-card")) render(); },400); pumpLegs(); }); } }
+  .catch(()=>{ RQfail[q.k]=1; }).finally(()=>{ RQbusy--; clearTimeout(RQt); RQt=setTimeout(()=>{ if(!RQ.length&&!RQbusy&&RQnew&&view==="plan"&&!document.querySelector(".scrim,.ghost-card")){ RQnew=0; const y=window.scrollY; render(); window.scrollTo(0,y); } },400); pumpLegs(); }); } }
 
 /* ---------- drag and drop (pointer events: mouse + touch) ---------- */
 function enableDrag(t){
