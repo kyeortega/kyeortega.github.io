@@ -1009,7 +1009,9 @@ window.wireHostedTools=()=>{ const f=$("#impF"); if(f) f.onchange=()=>f.files[0]
   db={doc:(path)=>{ const id=path.split("/")[1]; return {
       set:async d=>{ const {error}=await SB.from("trips").upsert({id,user_id:UID,data:d},{onConflict:"user_id,id"}); if(error) throw error; },
       delete:async()=>{ const {error}=await SB.from("trips").delete().eq("id",id); if(error) throw error; } }; } };
-  const go=async s=>{ if(!s){ loginView(); return; } UID=s.user.id; render(); await loadTrips(); };
+  const hp=new URLSearchParams((location.hash||"").slice(1)); const authErr=hp.get("error_description");
+  if(authErr){ history.replaceState(null,"",location.pathname); }
+  const go=async s=>{ if(!s){ loginView(authErr?("That sign-in link didn't work ("+authErr.replace(/\+/g," ")+"). Links work once and expire after an hour, so send yourself a new one."):""); return; } UID=s.user.id; render(); await loadTrips(); };
   const {data:{session}}=await SB.auth.getSession(); go(session);
   SB.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_IN"&&!UID) go(s); });
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&UID) loadTrips(); });
