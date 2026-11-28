@@ -456,6 +456,31 @@ body.noscroll{overflow:hidden}
 .blbl.cont text.on{fill:#2f7a46}
 .blbl.cont .n{font-size:14px}
 @media (max-width:640px){.been-top{grid-template-columns:repeat(3,minmax(0,1fr))!important;padding:10px!important;gap:8px!important}.bstat{padding:10px}.bstat b{font-size:24px!important}.bstat b small{display:block;font-size:12px}.bstat > small{display:none}}
+
+/* travel log cards: photo covers + quiet actions */
+.cv{position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--soft)}
+.cv > .cover{position:absolute;inset:0;width:100%;height:100%}
+.cv-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
+.cv-img.in{opacity:1}
+.cv::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(20,12,5,.28),transparent 38%);pointer-events:none}
+.tcard{cursor:pointer}
+.tcard:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tc-badges{z-index:2;right:56px!important}
+.tc-more{position:absolute;top:8px;right:8px;z-index:2;width:36px;height:36px;border-radius:999px;border:0;background:rgba(255,250,240,.92);display:grid;place-items:center;color:var(--brown);box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer}
+.tc-more svg{width:18px;height:18px;fill:currentColor}
+.tc-more:hover{background:#fff}
+.tc-foot{display:flex;gap:8px;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)}
+.tc-btn{flex:1;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 10px;font-weight:700;font-size:13px;color:var(--brown);cursor:pointer}
+.tc-btn:hover{border-color:var(--accent);color:var(--accent)}
+.pop{position:absolute;z-index:60;min-width:210px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(40,25,10,.22);padding:6px;display:flex;flex-direction:column}
+.pop button{border:0;background:transparent;text-align:left;padding:10px 12px;border-radius:10px;font-weight:600;font-size:14px;color:var(--ink);cursor:pointer}
+.pop button:hover,.pop button:focus-visible{background:var(--soft);outline:none}
+.jhero > .cv-img{object-fit:cover}
+.plan-map .leaflet-bar{border:0!important;box-shadow:0 2px 6px rgba(0,0,0,.18)!important;border-radius:12px;overflow:hidden}
+.plan-map .leaflet-bar a{width:38px!important;height:38px!important;line-height:38px!important;font-size:20px!important;color:var(--brown)!important;background:var(--panel)!important}
+.plan-map .leaflet-control-scale-line{background:rgba(255,255,255,.85);border-color:#555;font-size:11px}
+.tc-cities{font-weight:700;color:var(--accent);font-size:14px}
+.jcities{font-weight:800;font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.9)}
 /* ===== Cozy island theme (overrides): cream paper, leaf green, sky blue, rounded type, chunky pressed buttons ===== */
 #view.cozy{
   --bg:#f6f0dc; --paper:#fffbee; --panel:#fffdf6; --ink:#4a3b2a; --muted:#7c6a55; --faint:#a3917a; --line:#e8dcbc; --soft:#f1e8cd; --grid:#eadfc0;
@@ -619,8 +644,6 @@ body.noscroll{overflow:hidden}
 .mph img{width:100%;height:100%;object-fit:cover}
 .mph button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:16px;line-height:1}
 .tc-actions{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0}
-.tc-link{font-size:13px;font-weight:900;color:var(--accent);background:var(--good-bg);padding:3px 10px;border-radius:999px}
-.tc-link.plan{color:var(--sea);background:var(--info-bg);cursor:pointer}
 
 
 .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand tabs" "brand switch";align-items:start;column-gap:20px;row-gap:10px}
@@ -637,8 +660,6 @@ body.noscroll{overflow:hidden}
 
 .jtitle{background:transparent;border:0;border-bottom:2px dashed transparent;color:#fff;font-family:var(--f-display);font-weight:900;text-transform:uppercase;font-size:clamp(32px,5vw,52px);line-height:1.05;padding:0;width:100%;min-width:0;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 .jtitle:hover,.jtitle:focus{border-bottom-color:rgba(255,255,255,.6);outline:none}
-.tc-link.edit{color:var(--brown);background:var(--soft);cursor:pointer}
-.tc-link.note{color:var(--warn);background:var(--warn-bg);cursor:pointer}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -667,7 +688,14 @@ body.noscroll{overflow:hidden}
 <script>
 (()=>{
 const KINDS={tourist:{l:"Tourist spot",c:"--k-tourist"},gem:{l:"Local gem",c:"--k-gem"},food:{l:"Food",c:"--k-food"},coffee:{l:"Coffee",c:"--k-coffee"},shop:{l:"Shop",c:"--k-shop"},event:{l:"Event / show",c:"--k-event"},other:{l:"Other",c:"--k-other"}};
-const REGIONS={florida:"Florida",states:"U.S. states",international:"International"};
+const REGIONS={florida:"Florida",states:"U.S.",international:"International"};
+const CONT_FALLBACK={"japan":"Asia","south korea":"Asia","korea":"Asia","china":"Asia","taiwan":"Asia","thailand":"Asia","vietnam":"Asia","philippines":"Asia","singapore":"Asia","india":"Asia","indonesia":"Asia","malaysia":"Asia","hong kong":"Asia","united arab emirates":"Asia","israel":"Asia","turkey":"Asia","mexico":"North America","canada":"North America","costa rica":"North America","bahamas":"North America","jamaica":"North America","puerto rico":"North America","dominican republic":"North America","cuba":"North America","belize":"North America","guatemala":"North America","panama":"North America","united kingdom":"Europe","uk":"Europe","england":"Europe","scotland":"Europe","ireland":"Europe","france":"Europe","italy":"Europe","spain":"Europe","portugal":"Europe","germany":"Europe","netherlands":"Europe","belgium":"Europe","switzerland":"Europe","austria":"Europe","greece":"Europe","iceland":"Europe","norway":"Europe","sweden":"Europe","denmark":"Europe","finland":"Europe","czechia":"Europe","czech republic":"Europe","poland":"Europe","hungary":"Europe","croatia":"Europe","russia":"Europe","brazil":"South America","argentina":"South America","peru":"South America","chile":"South America","colombia":"South America","ecuador":"South America","egypt":"Africa","morocco":"Africa","south africa":"Africa","kenya":"Africa","tanzania":"Africa","australia":"Oceania","new zealand":"Oceania","fiji":"Oceania"};
+function contOfName(name){ if(!name) return null; const k=name.toLowerCase().trim(); if(CONT_FALLBACK[k]) return CONT_FALLBACK[k];
+  if(typeof GEO!=="undefined"&&GEO){ const v=(ALIAS[k]||name).toLowerCase(); const f=GEO.world.find(f=>f.properties.name.toLowerCase()===v); if(f) return continentOf(f); } return null; }
+function autoName(t){ const st=(t.state||"").trim(); if(!st) return ""; const nice=/^district of columbia$/i.test(st)?"Washington, D.C.":st; return t.start?nice+" '"+t.start.slice(2,4):nice; }
+function citiesLine(t){ return (t.cities||[]).join(" · "); }
+function regionLabel(t){ if(t.region==="international") return contOfName(t.state)||"International"; return REGIONS[t.region]||""; }
+function regionKey(t){ return t.region==="international"?"c:"+(contOfName(t.state)||"International"):t.region; }
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s);
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -848,7 +876,7 @@ function renderPlan(el){
     <section class="pass o1">
       <div class="pass-main">
         <div class="trip-pick"><h2 class="trip-name">${esc(t.name)}</h2><div class="pass-actions"><button class="btn small" id="et">Edit trip</button><button class="btn small" id="nt">+ New trip</button></div></div>
-        <div class="pass-meta">${countdown?`<span class="count">${countdown}</span>`:""}<span class="muted nowrap">${esc(range(t))}</span>${REGIONS[t.region]?`<span class="rtag">${esc(REGIONS[t.region])}</span>`:""}</div>
+        <div class="pass-meta">${countdown?`<span class="count">${countdown}</span>`:""}<span class="muted nowrap">${esc(range(t))}</span>${regionLabel(t)?`<span class="rtag">${esc(regionLabel(t))}</span>`:""}</div>
         <div class="pass-row">
           <div><span class="label">Arrive</span><span class="v">${esc(t.arrival||"—")}</span></div>
           <div><span class="label">Stay</span><span class="v">${esc(t.lodging||"—")}</span></div>
@@ -912,7 +940,7 @@ function renderPlan(el){
        <div class="modes" role="group" aria-label="How you get around">${Object.entries(MODES).map(([k,l])=>`<button class="${(t.mode||"drive")===k?"on":""}" data-mode="${k}" aria-pressed="${(t.mode||"drive")===k}">${l}</button>`).join("")}</div></div>
      <div class="map-wrap"><div id="map" role="region" aria-label="Route map"></div>
        <div class="map-ctl">
-         <label class="mc" title="Map style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".5"/></svg><span class="sr">Map style</span><select id="mapStyle"><option value="streets">Streets</option><option value="light">Light</option><option value="satellite">Satellite</option><option value="terrain">Terrain</option></select></label>
+         <label class="mc" title="Map style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".5"/></svg><span class="sr">Map style</span><select id="mapStyle"><option value="streets">Streets</option><option value="osm">OpenStreetMap</option><option value="light">Light</option><option value="satellite">Satellite</option><option value="terrain">Terrain</option></select></label>
          <button class="mc" id="fitBtn" title="Fit to stops" aria-label="Fit to stops"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button>
          <button class="mc" id="lodgeBtn" title="Go to lodging" aria-label="Go to lodging"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></button>
          <button class="mc" id="expandMap" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ex" d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/><path class="cl" d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -1047,7 +1075,7 @@ const houseIcon=()=>L.divIcon({className:"",html:`<span class="lhouse"></span>`,
 function drawMap(t){
   const el=$("#map"); if(!el||!window.L) return;
   if(!LM||LM.getContainer()!==el){ if(LM) LM.remove();
-    LM=L.map(el,{zoomControl:true,attributionControl:true}); TL=null; setTiles(); LL=L.layerGroup().addTo(LM); }
+    LM=L.map(el,{zoomControl:false,attributionControl:true}); L.control.zoom({position:"bottomright"}).addTo(LM); L.control.scale({position:"bottomleft",maxWidth:110}).addTo(LM); TL=null; setTiles(); LL=L.layerGroup().addTo(LM); }
   LL.clearLayers();
   TMODE=t.mode||"drive";
   const days=t.days||[]; const showDays=mapScope==="all"?days.map((_,i)=>i+1):[activeDay];
@@ -1066,10 +1094,11 @@ function drawMap(t){
   lastFit=fitPts; fitMap();
   setTimeout(()=>LM&&LM.invalidateSize(),60);
 }
-let mapScope="day", lastFit=[], TL=null, mapStyle="streets"; try{ mapStyle=localStorage.getItem("triphub.mapstyle")||"streets"; mapScope=localStorage.getItem("triphub.mapscope")||"day"; }catch(e){}
+let mapScope="day", lastFit=[], TL=null, mapStyle="streets"; try{ mapStyle=localStorage.getItem("triphub.mapstyle2")||"streets"; mapScope=localStorage.getItem("triphub.mapscope")||"day"; }catch(e){}
 const DAYCOL=["#ef8a6b","#3e9ccf","#4fae6b","#a77bd0","#e0a92e","#e8679a","#2fa7a0","#8a6a4a"];
 const dayColor=d=>DAYCOL[(d-1)%DAYCOL.length];
-const TILES={streets:["https://tile.openstreetmap.org/{z}/{x}/{y}.png",'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',19],
+const TILES={streets:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors",19],
+  osm:["https://tile.openstreetmap.org/{z}/{x}/{y}.png",'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',19],
   light:["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors",16],
   satellite:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, Maxar, Earthstar Geographics",19],
   terrain:["https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",'&copy; OpenStreetMap contributors, SRTM | &copy; <a href="https://opentopomap.org">OpenTopoMap</a>',17]};
@@ -1079,7 +1108,7 @@ function fitMap(which){ if(!LM) return; const pts=which==="lodging"?lodgingPts()
 function lodgingPts(){ const t=trips[curId]; const d=(t&&t.days||[])[activeDay-1]; return d&&d.end&&d.end.lat!=null?[[d.end.lat,d.end.lng]]:lastFit; }
 const dropIcon=(n,col,sel,dim)=>L.divIcon({className:"",html:`<span class="drop${sel?" sel":""}${dim?" dim":""}" style="--pc:${col}"><b>${n}</b></span>`,iconSize:[30,38],iconAnchor:[15,36]});
 function wireMapControls(t){
-  const ms=$("#mapStyle"); if(ms){ ms.value=mapStyle; ms.onchange=()=>{ mapStyle=ms.value; try{localStorage.setItem("triphub.mapstyle",mapStyle);}catch(e){} setTiles(); }; }
+  const ms=$("#mapStyle"); if(ms){ ms.value=mapStyle; ms.onchange=()=>{ mapStyle=ms.value; try{localStorage.setItem("triphub.mapstyle2",mapStyle);}catch(e){} setTiles(); }; }
   document.querySelectorAll("[data-mscope]").forEach(b=>b.onclick=()=>{ setScope("all"); markMapTabs(); drawMap(t); });
   const fb=$("#fitBtn"); if(fb) fb.onclick=()=>fitMap();
   const lb=$("#lodgeBtn"); if(lb) lb.onclick=()=>fitMap("lodging");
@@ -1194,9 +1223,10 @@ function openNewTrip(edit){
   const t=edit&&edit.id?edit:null;
   dialog(`<h2>${t?"Edit trip":"New trip"}</h2>
   <form class="form" id="tf">
-    <label class="full">Trip name<input id="t-name" value="${esc(t?.name||"")}" placeholder="Nashville weekend"></label>
+    <label class="full">Trip name<input id="t-name" value="${esc(t?.name||"")}" placeholder="Tennessee '27"><span class="hint">Fills in as State 'YY for the U.S., Country 'YY abroad.</span></label>
     <label>Type<select id="t-region">${Object.entries(REGIONS).map(([k,v])=>`<option value="${k}" ${t?.region===k?"selected":""}>${v}</option>`).join("")}</select></label>
     <label>State or country<input id="t-state" value="${esc(t?.state||"")}" placeholder="Tennessee"></label>
+    <label class="full">Cities you're visiting<input id="t-cities" value="${esc((t?.cities||[]).join(", "))}" placeholder="Nashville, Chattanooga"></label>
     <label>First day<input id="t-start" type="date" value="${esc(t?.start||"")}"></label>
     <label>Last day<input id="t-end" type="date" value="${esc(t?.end||"")}"></label>
     <label class="full">Arrival (flight, airport, time)<input id="t-arr" value="${esc(t?.arrival||"")}" placeholder="Delta into BNA, 9:40 AM"></label>
@@ -1210,14 +1240,17 @@ function openNewTrip(edit){
   <div class="dlg-f">${t?`<button class="btn" id="tdel" style="color:var(--bad)">Delete trip</button>`:"<span></span>"}<div style="display:flex;gap:8px"><button class="btn" id="cx">Cancel</button><button class="btn primary" id="ok">${t?"Save":"Create trip"}</button></div></div>`,
   (s,close)=>{
     s.querySelector("#cx").onclick=close;
+    const nm=s.querySelector("#t-name"); let lastAuto=autoName({state:s.querySelector("#t-state").value,start:s.querySelector("#t-start").value});
+    const reName=()=>{ const a=autoName({state:s.querySelector("#t-state").value.trim(),start:s.querySelector("#t-start").value}); if(!nm.value.trim()||nm.value.trim()===lastAuto) nm.value=a; lastAuto=a; };
+    ["#t-state","#t-start"].forEach(q=>s.querySelector(q).addEventListener("input",reName));
     let armedDel=false;
     if(s.querySelector("#tdel")) s.querySelector("#tdel").onclick=()=>{ if(!armedDel){armedDel=true; s.querySelector("#tdel").textContent="Tap again to delete for good"; return;} if(db) db.doc("trips/"+t.id).delete().catch(()=>toast("Couldn't delete")); delete trips[t.id]; curId=Object.keys(trips)[0]||null; close(); render(); };
     s.querySelector("#ok").onclick=()=>{
-      const v=id=>s.querySelector(id).value.trim(); if(!v("#t-name")){s.querySelector("#t-name").focus();return;}
+      const v=id=>s.querySelector(id).value.trim(); if(!v("#t-name")) nm.value=autoName({state:v("#t-state"),start:v("#t-start")}); if(!v("#t-name")){nm.focus();return;}
       const lodge={name:v("#t-lodge")||"Lodging",lat:v("#t-lat")===""?null:+v("#t-lat"),lng:v("#t-lng")===""?null:+v("#t-lng")};
       const id=t?t.id:slug(v("#t-name"));
       const trip=t||{id,places:[],lessons:[],status:"planned"};
-      Object.assign(trip,{name:v("#t-name"),region:v("#t-region"),state:v("#t-state"),start:v("#t-start"),end:v("#t-end")||v("#t-start"),arrival:v("#t-arr"),departure:v("#t-dep"),lodging:v("#t-lodge")});
+      Object.assign(trip,{cities:v("#t-cities").split(",").map(x=>x.trim()).filter(Boolean),name:v("#t-name"),region:v("#t-region"),state:v("#t-state"),start:v("#t-start"),end:v("#t-end")||v("#t-start"),arrival:v("#t-arr"),departure:v("#t-dep"),lodging:v("#t-lodge")});
       if(trip.start){ const n=Math.max(1,Math.round((new Date(trip.end+"T12:00")-new Date(trip.start+"T12:00"))/864e5)+1); const old=trip.days||[];
         trip.days=Array.from({length:Math.min(n,21)},(_,i)=>{ const d=new Date(trip.start+"T12:00"); d.setDate(d.getDate()+i); const o=old[i]||{}; const keep=t&&o.start&&o.start.name!==(t.lodging||"Lodging");
           return {date:d.toISOString().slice(0,10),startTime:o.startTime&&(keep||i===0&&t)?o.startTime:v("#t-time")||"09:00",start:keep?o.start:lodge,end:(t&&o.end&&o.end.name!==(t.lodging||"Lodging"))?o.end:lodge};});
@@ -1320,26 +1353,67 @@ function renderTrips(el){
   const up=all.filter(t=>t.end&&t.end>=td).sort((a,b)=>a.start.localeCompare(b.start));
   const past=all.filter(t=>!(t.end&&t.end>=td)).sort((a,b)=>(b.start||"").localeCompare(a.start||""));
   const rf=tripFilter;
-  const pass=t=>rf==="all"||t.region===rf;
+  const pass=t=>rf==="all"||regionKey(t)===rf;
+  const keys=[["all","All"],["florida","Florida"],["states","U.S."],...[...new Set(all.filter(t=>t.region==="international").map(regionKey))].sort().map(k=>[k,k.slice(2)])];
   const card=t=>{ const [c,l]=statusOf(t); const n=t.start?Math.round((new Date(t.start+"T12:00")-new Date(td+"T12:00"))/864e5):null; const spent=spendRows(t).reduce((a,r)=>a+r.amount,0);
-    return `<button class="tcard ${t.id===curId?"cur":""}" data-open="${esc(t.id)}">${cover(t)}
-      <span class="tc-badges">${n!=null&&n>0?`<span class="count">In ${n} day${n>1?"s":""}</span>`:""}${c!=="planned"?`<span class="status ${c}">${l}</span>`:""}<span class="status planned">${esc(REGIONS[t.region]||"")}</span></span>
-      <span class="tc-b"><h3>${esc(t.name)}</h3><span class="tc-actions"><span class="tc-link">Journal${(t.journal&&t.journal.entries||[]).length?` · ${t.journal.entries.length}`:""}</span><span class="tc-link plan" role="button" tabindex="0" data-plan="${esc(t.id)}">Itinerary</span><span class="tc-link edit" role="button" tabindex="0" data-edit="${esc(t.id)}">Edit name + dates</span><span class="tc-link note" role="button" tabindex="0" data-note="${esc(t.id)}">+ Note${(t.lessons||[]).length?` · ${t.lessons.length}`:""}</span></span><span class="muted">${esc(range(t))}</span><span class="hint">${[(t.places||[]).length?(t.places.length+" places"):"",spent?money(spent)+" spent":"",(t.lessons||[]).length?t.lessons.length+" note"+(t.lessons.length>1?"s":""):""].filter(Boolean).join(" · ")||esc(t.state||"")}</span></span></button>`; };
+    const nj=(t.journal&&t.journal.entries||[]).length, nn=(t.lessons||[]).length;
+    return `<article class="tcard ${t.id===curId?"cur":""}" data-open="${esc(t.id)}" tabindex="0" aria-label="Open ${esc(t.name)} journal">${coverBox(t)}
+      <span class="tc-badges">${n!=null&&n>0?`<span class="count">In ${n} day${n>1?"s":""}</span>`:""}${c!=="planned"?`<span class="status ${c}">${l}</span>`:""}<span class="status planned">${esc(regionLabel(t))}</span></span>
+      <button class="tc-more" data-more="${esc(t.id)}" aria-label="More for ${esc(t.name)}" aria-haspopup="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      <div class="tc-b"><h3>${esc(t.name)}</h3>${citiesLine(t)?`<span class="tc-cities">${esc(citiesLine(t))}</span>`:""}<span class="muted">${esc(range(t))}</span>
+        <span class="hint">${[(t.places||[]).length?(t.places.length+" places"):"",spent?money(spent)+" spent":"",nn?nn+" note"+(nn>1?"s":""):"",nj?nj+" memor"+(nj>1?"ies":"y"):""].filter(Boolean).join(" · ")||esc(t.state||"")}</span>
+        <div class="tc-foot"><button class="tc-btn" data-jr="${esc(t.id)}">Journal</button><button class="tc-btn" data-plan="${esc(t.id)}">Itinerary</button></div></div></article>`; };
   el.innerHTML=`<div class="grid-trips">
     <div class="trips-h"><h2 class="page-h">Travel log</h2><div class="host-row">${window.hostedTools?window.hostedTools():""}<button class="btn primary" id="nt">+ Plan new trip</button></div></div>
-    <div class="filters">${[["all","All"],...Object.entries(REGIONS)].map(([k,l])=>`<button class="chip ${rf===k?"on":""}" data-rf="${k}">${l} <span class="mono">${k==="all"?all.length:all.filter(t=>t.region===k).length}</span></button>`).join("")}</div>
+    <div class="filters">${keys.map(([k,l])=>`<button class="chip ${rf===k?"on":""}" data-rf="${esc(k)}">${esc(l)} <span class="mono">${k==="all"?all.length:all.filter(t=>regionKey(t)===k).length}</span></button>`).join("")}</div>
     <section class="region"><div class="region-h"><h2>Upcoming</h2></div>${up.filter(pass).length?`<div class="tcards">${up.filter(pass).map(card).join("")}</div>`:`<div class="empty">Nothing upcoming here. Tap "Plan new trip" to start one.</div>`}</section>
     <section class="region"><div class="region-h"><h2>Past trips</h2></div>${past.filter(pass).length?`<div class="tcards">${past.filter(pass).map(card).join("")}</div>`:`<div class="empty">${rf==="florida"?"No Florida trips yet. Weekend drives count too.":"No past trips here yet."}</div>`}</section>
   </div>`;
   $("#nt").onclick=()=>openNewTrip();
   el.querySelectorAll("[data-rf]").forEach(b=>b.onclick=()=>{tripFilter=b.dataset.rf; render();});
   if(window.wireHostedTools) window.wireHostedTools();
-  el.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{ journalId=b.dataset.open; setView("journal"); window.scrollTo(0,0); });
-  el.querySelectorAll("[data-edit]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); openNewTrip(trips[b.dataset.edit]); });
-  el.querySelectorAll("[data-note]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); openReflect(b.dataset.note); });
-  el.querySelectorAll(".tc-link[role=button]").forEach(b=>b.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); b.click(); } }));
+  const openJ=id=>{ journalId=id; setView("journal"); window.scrollTo(0,0); };
+  el.querySelectorAll("[data-open]").forEach(c=>{ c.onclick=e=>{ if(e.target.closest("button")) return; openJ(c.dataset.open); }; c.onkeydown=e=>{ if(e.target===c&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); openJ(c.dataset.open); } }; });
+  el.querySelectorAll("[data-jr]").forEach(b=>b.onclick=()=>openJ(b.dataset.jr));
+  el.querySelectorAll("[data-more]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.more;
+    popMenu(b,[["Rename or change dates",()=>openNewTrip(trips[id])],["Add a travel note",()=>openReflect(id)],["Open journal",()=>openJ(id)],["Open itinerary",()=>{ curId=id; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} setView("plan"); window.scrollTo(0,0); }]]); });
   el.querySelectorAll("[data-plan]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); curId=b.dataset.plan; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} setView("plan"); window.scrollTo(0,0); });
+  fillCovers(el);
+  if(!GEO&&all.some(t=>t.region==="international"&&!CONT_FALLBACK[(t.state||"").toLowerCase()])) loadGeo().then(g=>{ if(g&&view==="trips") render(); });
 }
+function popMenu(anchor,items){ closePop(); const m=document.createElement("div"); m.className="pop"; m.setAttribute("role","menu");
+  items.forEach(([l,fn])=>{ const b=document.createElement("button"); b.setAttribute("role","menuitem"); b.textContent=l; b.onclick=e=>{ e.stopPropagation(); closePop(); fn(); }; m.appendChild(b); });
+  document.body.appendChild(m); const r=anchor.getBoundingClientRect(); const w=m.offsetWidth;
+  m.style.top=(r.bottom+window.scrollY+6)+"px"; m.style.left=Math.max(8,Math.min(r.right+window.scrollX-w,document.documentElement.clientWidth-w-8))+"px";
+  m.querySelector("button").focus(); setTimeout(()=>{ document.addEventListener("click",closePop,{once:true}); },0);
+  m.onkeydown=e=>{ if(e.key==="Escape"){ closePop(); anchor.focus(); } }; }
+function closePop(){ document.querySelectorAll(".pop").forEach(x=>x.remove()); }
+
+/* ---------- automatic cover photos (Wikivoyage banners, Wikimedia Commons) ---------- */
+let CV={}; try{ CV=JSON.parse(localStorage.getItem("triphub.cv")||"{}"); }catch(e){}
+const CV_STOP=/\b(trip|weekend|long|getaway|vacation|holiday|visit|road|day|days|week)\b/gi;
+const CV_ALIAS={"dc":"Washington, D.C.","d.c.":"Washington, D.C.","washington dc":"Washington, D.C.","district of columbia":"Washington, D.C.","nyc":"New York City","la":"Los Angeles","sf":"San Francisco","nola":"New Orleans"};
+const US_DUP=new Set(["georgia","washington","new york"]);
+function cvCands(t){ const out=[]; const add=x=>{ x=(x||"").trim(); if(!x) return; const a=CV_ALIAS[x.toLowerCase()]; if(a) x=a; if(!out.includes(x)) out.push(x); };
+  const st=(t.state||"").trim(); const us=t.region==="states"||t.region==="florida";
+  if(st&&us&&US_DUP.has(st.toLowerCase())) add(st+" (U.S. state)"); add(st);
+  (t.cities||[]).forEach(add);
+  add((t.name||"").split(/[+&,·|/]| - | – /)[0].replace(/['’]\s?\d{2,4}|\b\d{2,4}\b/g,"").replace(CV_STOP,"").replace(/\s+/g," ").trim()); return out; }
+async function wvImage(title){
+  const u=`https://en.wikivoyage.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageprops%7Cpageimages&piprop=original&titles=${encodeURIComponent(title)}`;
+  const j=await (await fetch(u)).json(); const pg=Object.values((j.query&&j.query.pages)||{})[0]; if(!pg||"missing" in pg) return null; const pp=pg.pageprops||{}; if("disambiguation" in pp) return null;
+  if(pp.wpb_banner) return {u:"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(pp.wpb_banner.replace(/ /g,"_"))+"?width=2000",page:pg.title};
+  const o=pg.original&&pg.original.source; if(o&&/^https:\/\//.test(o)&&!/\.svg/i.test(o)) return {u:o,page:pg.title}; return null; }
+const CVp={};
+function autoCover(t){ const key=cvCands(t).join("|"); const c=CV[t.id]; if(c&&c.k===key) return Promise.resolve(c.u?c:null);
+  if(CVp[t.id+key]) return CVp[t.id+key];
+  return CVp[t.id+key]=(async()=>{ for(const title of cvCands(t)){ try{ const r=await wvImage(title); if(r){ CV[t.id]={k:key,...r}; try{localStorage.setItem("triphub.cv",JSON.stringify(CV));}catch(e){} return CV[t.id]; } }catch(e){ return null; } }
+    CV[t.id]={k:key,u:null}; try{localStorage.setItem("triphub.cv",JSON.stringify(CV));}catch(e){} return null; })(); }
+function coverBox(t){ return `<div class="cv">${cover(t)}<img class="cv-img" data-cv="${esc(t.id)}" alt="" hidden></div>`; }
+function fillCovers(root){ root.querySelectorAll("img[data-cv]").forEach(img=>{ const t=trips[img.dataset.cv]; if(!t) return;
+  const show=(u,credit)=>{ if(!u||!/^https:\/\//.test(u)) return; img.onload=()=>{ img.hidden=false; img.classList.add("in"); }; img.onerror=()=>{ img.hidden=true; }; if(credit) img.title=credit; img.src=u; };
+  const jc=t.journal&&t.journal.cover; if(jc){ signPhotos([jc]).then(()=>show(PURL[jc])); return; }
+  autoCover(t).then(r=>{ if(r) show(r.u,"Photo: Wikivoyage ("+r.page+"), Wikimedia Commons"); }); }); }
 
 function renderLessons(el){
   const withL=Object.values(trips).filter(t=>(t.lessons||[]).length).sort((a,b)=>(a.state||"").localeCompare(b.state||""));
@@ -1461,8 +1535,8 @@ function renderJournal(el){
   const entries=[...j.entries].sort((a,b)=>(a.date||"").localeCompare(b.date||""));
   el.innerHTML=`<div class="journal-pg">
     <div class="jtop"><button class="btn small" id="jBack">← Travel log</button><button class="btn small" id="jPlan">Open itinerary</button></div>
-    <section class="jhero">${j.cover?`<img class="jcover" data-path="${esc(j.cover)}" alt="">`:cover(t)}
-      <div class="jhero-txt"><input class="jtitle" id="jName" value="${esc(t.name)}" aria-label="Trip name"><textarea id="jSum" rows="2" placeholder="Add a summary of this trip" aria-label="Trip summary">${esc(j.summary||"")}</textarea>
+    <section class="jhero">${j.cover?`<img class="jcover" data-path="${esc(j.cover)}" alt="">`:`${cover(t)}<img class="jcover cv-img" data-cv="${esc(t.id)}" alt="" hidden>`}
+      <div class="jhero-txt"><input class="jtitle" id="jName" value="${esc(t.name)}" aria-label="Trip name">${citiesLine(t)?`<span class="jcities">${esc(citiesLine(t))}</span>`:""}<textarea id="jSum" rows="2" placeholder="Add a summary of this trip" aria-label="Trip summary">${esc(j.summary||"")}</textarea>
         <span class="jmeta-l">${esc(t.start?t.start.slice(0,4):"")}${nDays?` · ${nDays} day${nDays>1?"s":""}`:""}${entries.length?` · ${entries.length} memor${entries.length>1?"ies":"y"}`:""}</span></div>
       <label class="btn small jcover-btn">${j.cover?"Change cover":"Add cover photo"}<input type="file" accept="image/*" id="jCoverF" hidden></label></section>
     ${entries.length?`<div class="jlist">${entries.map(e=>`<article class="jcard" data-je="${esc(e.id)}">
@@ -1487,6 +1561,7 @@ function renderJournal(el){
   el.querySelectorAll("[data-jedit]").forEach(b=>b.onclick=()=>openMemory(t,j.entries.find(x=>x.id===b.dataset.jedit)));
   el.querySelectorAll("[data-view-photo]").forEach(b=>b.onclick=()=>{ const u=PURL[b.dataset.viewPhoto]; if(!u) return; dialog(`<img class="jbig" src="${esc(u)}" alt=""><div class="dlg-f"><span></span><button class="btn" id="cx">Close</button></div>`,(s,close)=>{ s.querySelector("#cx").onclick=close; }); });
   signPhotos(jPaths(t)).then(()=>fillPhotos(el));
+  if(!j.cover) fillCovers(el);
 }
 function openMemory(t,e){
   const isNew=!e; e=e||{id:"m-"+Date.now().toString(36),date:(t.days||[]).find(d=>d.date===today())?.date||t.start||today(),photos:[]};
