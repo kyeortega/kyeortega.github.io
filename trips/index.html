@@ -560,6 +560,12 @@ body.noscroll{overflow:hidden}
 @media (max-width:560px){.top-r{width:100%}.tswitch{width:100%;justify-content:space-between}.tswitch select{flex:1;max-width:none;min-width:0}}
 @media (max-width:640px){.pass-stub{border-left:0;padding-left:0}}
 
+
+.jtitle{background:transparent;border:0;border-bottom:2px dashed transparent;color:#fff;font-family:var(--f-display);font-weight:900;text-transform:uppercase;font-size:clamp(32px,5vw,52px);line-height:1.05;padding:0;width:100%;min-width:0;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.jtitle:hover,.jtitle:focus{border-bottom-color:rgba(255,255,255,.6);outline:none}
+.tc-link.edit{color:var(--brown);background:var(--soft);cursor:pointer}
+.tc-link.note{color:var(--warn);background:var(--warn-bg);cursor:pointer}
+
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -1136,7 +1142,7 @@ function openNewTrip(edit){
         trip.days=Array.from({length:Math.min(n,21)},(_,i)=>{ const d=new Date(trip.start+"T12:00"); d.setDate(d.getDate()+i); const o=old[i]||{}; const keep=t&&o.start&&o.start.name!==(t.lodging||"Lodging");
           return {date:d.toISOString().slice(0,10),startTime:o.startTime&&(keep||i===0&&t)?o.startTime:v("#t-time")||"09:00",start:keep?o.start:lodge,end:(t&&o.end&&o.end.name!==(t.lodging||"Lodging"))?o.end:lodge};});
         trip.places.forEach(p=>{if(p.day>trip.days.length) p.day=0;}); }
-      trips[id]=trip; curId=id; try{localStorage.setItem("triphub.trip",id);}catch(e){} save(id); close(); setView("plan");
+      trips[id]=trip; save(id); close(); if(t){ render(); toast("Trip saved"); } else { curId=id; try{localStorage.setItem("triphub.trip",id);}catch(e){} setView("plan"); }
     };
   });
 }
@@ -1238,7 +1244,7 @@ function renderTrips(el){
   const card=t=>{ const [c,l]=statusOf(t); const n=t.start?Math.round((new Date(t.start+"T12:00")-new Date(td+"T12:00"))/864e5):null; const spent=spendRows(t).reduce((a,r)=>a+r.amount,0);
     return `<button class="tcard ${t.id===curId?"cur":""}" data-open="${esc(t.id)}">${cover(t)}
       <span class="tc-badges">${n!=null&&n>0?`<span class="count">In ${n} day${n>1?"s":""}</span>`:""}${c!=="planned"?`<span class="status ${c}">${l}</span>`:""}<span class="status planned">${esc(REGIONS[t.region]||"")}</span></span>
-      <span class="tc-b"><h3>${esc(t.name)}</h3><span class="tc-actions"><span class="tc-link">Journal${(t.journal&&t.journal.entries||[]).length?` · ${t.journal.entries.length}`:""}</span><span class="tc-link plan" role="button" tabindex="0" data-plan="${esc(t.id)}">Itinerary</span></span><span class="muted">${esc(range(t))}</span><span class="hint">${[(t.places||[]).length?(t.places.length+" places"):"",spent?money(spent)+" spent":"",(t.lessons||[]).length?t.lessons.length+" note"+(t.lessons.length>1?"s":""):""].filter(Boolean).join(" · ")||esc(t.state||"")}</span></span></button>`; };
+      <span class="tc-b"><h3>${esc(t.name)}</h3><span class="tc-actions"><span class="tc-link">Journal${(t.journal&&t.journal.entries||[]).length?` · ${t.journal.entries.length}`:""}</span><span class="tc-link plan" role="button" tabindex="0" data-plan="${esc(t.id)}">Itinerary</span><span class="tc-link edit" role="button" tabindex="0" data-edit="${esc(t.id)}">Edit name + dates</span><span class="tc-link note" role="button" tabindex="0" data-note="${esc(t.id)}">+ Note${(t.lessons||[]).length?` · ${t.lessons.length}`:""}</span></span><span class="muted">${esc(range(t))}</span><span class="hint">${[(t.places||[]).length?(t.places.length+" places"):"",spent?money(spent)+" spent":"",(t.lessons||[]).length?t.lessons.length+" note"+(t.lessons.length>1?"s":""):""].filter(Boolean).join(" · ")||esc(t.state||"")}</span></span></button>`; };
   el.innerHTML=`<div class="grid-trips">
     <div class="trips-h"><h2 class="page-h">Travel log</h2><div class="host-row">${window.hostedTools?window.hostedTools():""}<button class="btn primary" id="nt">+ Plan new trip</button></div></div>
     <div class="filters">${[["all","All"],...Object.entries(REGIONS)].map(([k,l])=>`<button class="chip ${rf===k?"on":""}" data-rf="${k}">${l} <span class="mono">${k==="all"?all.length:all.filter(t=>t.region===k).length}</span></button>`).join("")}</div>
@@ -1249,6 +1255,9 @@ function renderTrips(el){
   el.querySelectorAll("[data-rf]").forEach(b=>b.onclick=()=>{tripFilter=b.dataset.rf; render();});
   if(window.wireHostedTools) window.wireHostedTools();
   el.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{ journalId=b.dataset.open; setView("journal"); window.scrollTo(0,0); });
+  el.querySelectorAll("[data-edit]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); openNewTrip(trips[b.dataset.edit]); });
+  el.querySelectorAll("[data-note]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); openReflect(b.dataset.note); });
+  el.querySelectorAll(".tc-link[role=button]").forEach(b=>b.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); b.click(); } }));
   el.querySelectorAll("[data-plan]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); curId=b.dataset.plan; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} setView("plan"); window.scrollTo(0,0); });
 }
 
@@ -1335,7 +1344,7 @@ function renderJournal(el){
   el.innerHTML=`<div class="journal-pg">
     <div class="jtop"><button class="btn small" id="jBack">← Travel log</button><button class="btn small" id="jPlan">Open itinerary</button></div>
     <section class="jhero">${j.cover?`<img class="jcover" data-path="${esc(j.cover)}" alt="">`:cover(t)}
-      <div class="jhero-txt"><h1>${esc(t.name)}</h1><textarea id="jSum" rows="2" placeholder="Add a summary of this trip" aria-label="Trip summary">${esc(j.summary||"")}</textarea>
+      <div class="jhero-txt"><input class="jtitle" id="jName" value="${esc(t.name)}" aria-label="Trip name"><textarea id="jSum" rows="2" placeholder="Add a summary of this trip" aria-label="Trip summary">${esc(j.summary||"")}</textarea>
         <span class="jmeta-l">${esc(t.start?t.start.slice(0,4):"")}${nDays?` · ${nDays} day${nDays>1?"s":""}`:""}${entries.length?` · ${entries.length} memor${entries.length>1?"ies":"y"}`:""}</span></div>
       <label class="btn small jcover-btn">${j.cover?"Change cover":"Add cover photo"}<input type="file" accept="image/*" id="jCoverF" hidden></label></section>
     ${entries.length?`<div class="jlist">${entries.map(e=>`<article class="jcard" data-je="${esc(e.id)}">
@@ -1344,7 +1353,14 @@ function renderJournal(el){
         ${e.text?`<p class="jtext">${esc(e.text)}</p>`:""}</article>`).join("")}</div>`:""}
     <section class="jempty ${entries.length?"small":""}">${entries.length?"":`<svg width="64" height="54" viewBox="0 0 64 54" aria-hidden="true"><rect x="10" y="4" width="50" height="38" rx="8" fill="var(--sea)" opacity=".35"/><rect x="2" y="12" width="50" height="38" rx="8" fill="var(--paper)" stroke="var(--sea)" stroke-width="3"/><circle cx="16" cy="25" r="5" fill="var(--sun)"/><path d="M6 46 L22 32 L32 40 L40 30 L50 46Z" fill="var(--accent)"/></svg><h2>Save your favorite moments</h2><p class="muted">Add photos and notes from the trip so you can look back any time.</p>`}
       <button class="btn primary" id="jAdd">+ Add a memory</button></section>
+    <section class="jcard" id="jNotes"><div class="jcard-h"><div><span class="label">Lessons</span><h3>Travel notes</h3></div><button class="btn small" data-reflect="${esc(t.id)}">+ Add a note</button></div>
+      ${(t.lessons||[]).length?`<div class="journal">${t.lessons.map((L,i)=>`<div class="jentry"><div class="jmeta"><span class="label">${esc(L.date?niceDate(L.date):"")}</span><button class="btn small ghost" data-jdel="${i}">Remove</button></div>${L.learned?`<p style="margin:0">${esc(L.learned)}</p>`:""}${L.tips&&L.tips.length?`<div><span class="label">Tips for next time</span><ul>${L.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}${L.again?`<p style="margin:0"><span class="flag good">Go back for</span> ${esc(L.again)}</p>`:""}${L.skip?`<p style="margin:0"><span class="flag bad">Skip</span> ${esc(L.skip)}</p>`:""}</div>`).join("")}</div>`:`<p class="hint">What you learned, tips for next time, what to go back for and what to skip.</p>`}
+    </section>
   </div>`;
+  $("#jName").onchange=()=>{ const v=$("#jName").value.trim(); if(!v){ $("#jName").value=t.name; return; } t.name=v; save(t.id); toast("Name saved"); };
+  $("#jName").onkeydown=e=>{ if(e.key==="Enter") e.target.blur(); };
+  el.querySelectorAll("[data-reflect]").forEach(b=>b.onclick=()=>openReflect(b.dataset.reflect));
+  el.querySelectorAll("[data-jdel]").forEach(b=>b.onclick=()=>{ t.lessons.splice(+b.dataset.jdel,1); save(t.id); render(); toast("Note removed"); });
   $("#jBack").onclick=()=>{ setView("trips"); window.scrollTo(0,0); };
   $("#jPlan").onclick=()=>{ curId=t.id; try{localStorage.setItem("triphub.trip",curId);}catch(e){} setView("plan"); window.scrollTo(0,0); };
   $("#jSum").onchange=()=>{ j.summary=$("#jSum").value.trim(); save(t.id); toast("Summary saved"); };
