@@ -481,6 +481,7 @@ body.noscroll{overflow:hidden}
 .plan-map .leaflet-control-scale-line{background:rgba(255,255,255,.85);border-color:#555;font-size:11px}
 .tc-cities{font-weight:700;color:var(--accent);font-size:14px}
 .jcities{font-weight:800;font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.9)}
+#homeBtn{cursor:pointer;border-radius:16px}#homeBtn:focus-visible{outline:3px solid var(--accent);outline-offset:4px}#homeBtn:hover h1{color:var(--accent)}
 /* ===== Cozy island theme (overrides): cream paper, leaf green, sky blue, rounded type, chunky pressed buttons ===== */
 #view.cozy{
   --bg:#f6f0dc; --paper:#fffbee; --panel:#fffdf6; --ink:#4a3b2a; --muted:#7c6a55; --faint:#a3917a; --line:#e8dcbc; --soft:#f1e8cd; --grid:#eadfc0;
@@ -666,7 +667,7 @@ body.noscroll{overflow:hidden}
 
 <div class="wrap">
   <header class="hero">
-    <div class="brand"><svg class="emblem" viewBox="0 0 80 80" aria-hidden="true">
+    <div class="brand" id="homeBtn" role="link" tabindex="0" title="Go to Itinerary" aria-label="Trip Hub, go to Itinerary"><svg class="emblem" viewBox="0 0 80 80" aria-hidden="true">
       <circle cx="40" cy="40" r="37" fill="var(--paper)" stroke="var(--line)" stroke-width="2"/>
       <circle cx="40" cy="40" r="30" fill="none" stroke="var(--faint)" stroke-width="1.5" stroke-dasharray="3 4"/>
       <path d="M16 22 l5 1.5 -1.5 1.8 4.5 0.4 -3.5 2 -1-1.7 -3.3 1.2 z" fill="var(--brown)" transform="rotate(-35 18 24)"/>
@@ -774,6 +775,10 @@ function toast(msg,canUndo){ document.querySelectorAll(".toast").forEach(x=>x.re
 /* ---------- render ---------- */
 function setView(v){view=v; try{localStorage.setItem("triphub.view",v==="journal"?"trips":v);}catch(e){} document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.view===(v==="journal"?"trips":v))); render();}
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setView(b.dataset.view));
+(()=>{ const h=document.getElementById("homeBtn"); if(!h) return; const go=()=>{ const cur=trips[curId];
+  if(!cur||isPast(cur)){ const nx=Object.values(trips).filter(t=>t.id&&!t.id.startsWith("__")&&!isPast(t)).sort((a,b)=>(a.start||"9").localeCompare(b.start||"9"))[0]; if(nx){ curId=nx.id; try{localStorage.setItem("triphub.trip",curId);}catch(e){} } }
+  setView("plan"); window.scrollTo(0,0); };
+  h.onclick=go; h.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } }; })();
 
 const today=()=>new Date().toISOString().slice(0,10);
 const needsReflect=t=>t.status!=="done" && (t.status==="reflect" || (t.end && t.end<today()));
