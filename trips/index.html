@@ -545,6 +545,13 @@ input,select,textarea{font-family:var(--f-body);font-weight:700}
 .tc-link{font-size:13px;font-weight:900;color:var(--accent);background:var(--good-bg);padding:3px 10px;border-radius:999px}
 .tc-link.plan{color:var(--sea);background:var(--info-bg);cursor:pointer}
 
+
+.top-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.tswitch{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:3px solid var(--line);border-radius:999px;padding:4px 6px 4px 14px;box-shadow:0 4px 0 var(--shadow);font-weight:900;color:var(--muted);font-size:13px}
+.tswitch select{border:0;background:var(--sun);color:#5a3f12;border-radius:999px;padding:8px 12px;font-weight:900;font-family:var(--f-display);font-size:16px;max-width:min(62vw,320px)}
+@media (max-width:560px){.top-r{width:100%}.tswitch{width:100%;justify-content:space-between}.tswitch select{flex:1;max-width:none;min-width:0}}
+@media (max-width:640px){.pass-stub{border-left:0;padding-left:0}}
+
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -559,11 +566,12 @@ input,select,textarea{font-family:var(--f-body);font-weight:700}
       <rect x="29" y="33" width="4" height="25" fill="var(--brown)"/><rect x="47" y="33" width="4" height="25" fill="var(--brown)"/>
       <path d="M22 37 v-0 a4 4 0 0 1 4-4 h3 v5 h-7z M58 37 a4 4 0 0 0-4-4 h-3 v5 h7z M22 54 a4 4 0 0 0 4 4 h3 v-5 h-7z M58 54 a4 4 0 0 1-4 4 h-3 v-5 h7z" fill="var(--brown)"/>
     </svg><div><h1>Trip Hub</h1><p>Plan the days, map the route, keep your travel notes.</p></div></div>
+    <div class="top-r"><label class="tswitch" id="tswitch" hidden><span>Planning</span><select id="tripSel" aria-label="Switch trip"></select></label>
     <div class="tabs" role="tablist">
       <button role="tab" data-view="plan" aria-selected="true">Itinerary</button>
       <button role="tab" data-view="trips" aria-selected="false">Travel log</button>
       <button role="tab" data-view="been" aria-selected="false">Passport</button>
-    </div>
+    </div></div>
   </header>
   <main id="view"><div class="empty">Loading your trips…</div></main>
 </div>
@@ -660,17 +668,24 @@ const range=t=> t.start? (niceDate(t.start)+(t.end&&t.end!==t.start?" – "+nice
 
 function renderBanners(){}
 function render(){
-  renderBanners();
+  renderBanners(); renderSwitch();
   const el=$("#view");
   if(!loaded){ el.innerHTML=`<div class="empty">Loading your trips…</div>`; return; }
   if(view==="trips") return renderTrips(el);
-  if(view==="lessons") view="trips";
+  if(view==="lessons"){ view="trips"; return renderTrips(el); }
   if(view==="been") return renderBeen(el);
   if(view==="journal") return renderJournal(el);
   renderPlan(el);
 }
 
-function tripOptions(){ return Object.values(trips).sort((a,b)=>(b.start||"").localeCompare(a.start||"")).map(t=>`<option value="${esc(t.id)}" ${t.id===curId?"selected":""}>${esc(t.name)}</option>`).join(""); }
+function renderSwitch(){
+  const w=$("#tswitch"), sel=$("#tripSel"); if(!w||!sel) return;
+  const up=Object.values(trips).filter(t=>!isPast(t)).sort((a,b)=>(a.start||"9").localeCompare(b.start||"9"));
+  const cur=trips[curId]; const list=cur&&isPast(cur)?[cur,...up]:up;
+  w.hidden=!(loaded&&view==="plan"&&list.length);
+  sel.innerHTML=list.map(t=>`<option value="${esc(t.id)}" ${t.id===curId?"selected":""}>${esc(t.name)}${isPast(t)?" (past trip)":t.start?" · "+esc(niceDate(t.start).replace(/^\w+, /,"")):""}</option>`).join("")+`<option value="__log">See all trips…</option>`;
+  sel.onchange=()=>{ if(sel.value==="__log"){ setView("trips"); window.scrollTo(0,0); return; } curId=sel.value; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} render(); window.scrollTo(0,0); };
+}
 
 const RES={flight:{l:"Flight",d:"M2 13l20-6-2-2-8 2-6-5-2 1 4 6-4 1-2-2-1 1 2 3z"},lodging:{l:"Lodging",d:"M3 18V7m0 7h18v4M3 11h7v3m11 0v-3a3 3 0 0 0-3-3h-6v6"},car:{l:"Rental car",d:"M4 15l2-6h12l2 6v3h-2m-12 0H4v-3m0 0h16M7 18a1.5 1.5 0 1 0 0 .1M17 18a1.5 1.5 0 1 0 0 .1"},train:{l:"Train / bus",d:"M7 3h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm-2 8h14M8 21l2-4m6 4-2-4"},ticket:{l:"Tickets",d:"M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 0 0-4V4H3zm11-4v16"},other:{l:"Other",d:"M5 12h.01M12 12h.01M19 12h.01"}};
 const icon=(d,sz=22)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -744,7 +759,7 @@ function renderPlan(el){
    <div class="plan-main">
     <section class="pass o1">
       <div class="pass-main">
-        <div class="trip-pick"><h2 class="trip-name">${esc(t.name)}</h2><label class="switch"><span class="label">Switch trip</span><select id="tripSel">${tripOptions()}</select></label></div>
+        <div class="trip-pick"><h2 class="trip-name">${esc(t.name)}</h2></div>
         <div class="pass-meta">${countdown?`<span class="count">${countdown}</span>`:""}<span class="muted">${esc(range(t))}</span><span class="muted">· ${esc(REGIONS[t.region]||"")}</span></div>
         <div class="pass-row">
           <div><span class="label">Arrive</span><span class="v">${esc(t.arrival||"—")}</span></div>
@@ -816,7 +831,6 @@ function renderPlan(el){
    </aside>
   </div>`;
 
-  $("#tripSel").onchange=e=>{curId=e.target.value; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} render(); window.scrollTo(0,0);};
   $("#nt").onclick=()=>openNewTrip(); $("#et").onclick=()=>openNewTrip(t);
   if($("#seeL")) $("#seeL").onclick=e=>{e.preventDefault(); curId=$("#seeL").dataset.trip; render(); setTimeout(()=>{const j=$("#s-notes"); if(j) j.scrollIntoView();},50);};
   $("#addP").onclick=()=>openPlace(t,null);
