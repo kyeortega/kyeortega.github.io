@@ -482,6 +482,9 @@ body.noscroll{overflow:hidden}
 .tc-cities{font-weight:700;color:var(--accent);font-size:14px}
 .jcities{font-weight:800;font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.9)}
 #homeBtn{cursor:pointer;border-radius:16px}#homeBtn:focus-visible{outline:3px solid var(--accent);outline-offset:4px}#homeBtn:hover h1{color:var(--accent)}
+.byline{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;font-weight:800;color:var(--brown);background:var(--soft);border-radius:999px;padding:2px 10px 2px 4px;align-self:flex-start}
+.byline::before{content:attr(class);content:"";width:18px;height:18px;border-radius:50%;background:var(--accent)}
+.byline.by-mia::before{background:var(--sea,#3e9ccf)}
 /* ===== Cozy island theme (overrides): cream paper, leaf green, sky blue, rounded type, chunky pressed buttons ===== */
 #view.cozy{
   --bg:#f6f0dc; --paper:#fffbee; --panel:#fffdf6; --ink:#4a3b2a; --muted:#7c6a55; --faint:#a3917a; --line:#e8dcbc; --soft:#f1e8cd; --grid:#eadfc0;
@@ -1091,6 +1094,7 @@ function drawMap(t){
     const seq=day?[day.start,...list,day.end||day.start].filter(p=>p&&p.lat!=null):list;
     for(let i=1;i<seq.length;i++){ const a=seq[i-1],b=seq[i]; const m=(list.includes(b)&&b.legMode)||mode(a,b); const c=RC[rkey(a,b,m)];
       const line=c&&c.geo?c.geo:[[a.lat,a.lng],[b.lat,b.lng]];
+      if(!dim) L.polyline(line,{color:"#ffffff",weight:9,opacity:.9,lineCap:"round",interactive:false}).addTo(LL);
       L.polyline(line,{color:col,weight:dim?3:5,opacity:dim?.55:.9,dashArray:(c&&c.geo)?(m==="walk"?"2 8":null):"8 8",lineCap:"round"}).bindTooltip(`${MODES[m]} ${dur(drive(a,b,m))} · ${mi(roadKm(a,b,m))}`,{sticky:true}).addTo(LL);
       if(!c&&m!=="transit") queueLeg(a,b,m); }
     if(day) [day.start,day.end].filter((p,i,arr)=>p&&p.lat!=null&&(i===0||!arr[0]||p.name!==arr[0].name)).forEach(p=>L.marker([p.lat,p.lng],{icon:houseIcon(),zIndexOffset:500}).bindTooltip(p.name).addTo(LL));
@@ -1100,7 +1104,7 @@ function drawMap(t){
   setTimeout(()=>LM&&LM.invalidateSize(),60);
 }
 let mapScope="day", lastFit=[], TL=null, mapStyle="streets"; try{ mapStyle=localStorage.getItem("triphub.mapstyle2")||"streets"; mapScope=localStorage.getItem("triphub.mapscope")||"day"; }catch(e){}
-const DAYCOL=["#ef8a6b","#3e9ccf","#4fae6b","#a77bd0","#e0a92e","#e8679a","#2fa7a0","#8a6a4a"];
+const DAYCOL=["#e6197e","#1a73e8","#0f9d58","#8e24aa","#f57c00","#00acc1","#d93025","#5d4037"];
 const dayColor=d=>DAYCOL[(d-1)%DAYCOL.length];
 const TILES={streets:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors",19],
   osm:["https://tile.openstreetmap.org/{z}/{x}/{y}.png",'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',19],
@@ -1282,7 +1286,7 @@ function openReflect(id){
     s.querySelector("#ok").onclick=()=>{
       const v=x=>s.querySelector(x).value.trim();
       t.lessons=t.lessons||[];
-      t.lessons.push({date:today(),learned:v("#r-learn"),tips:v("#r-tips").split("\n").map(x=>x.trim()).filter(Boolean),again:v("#r-back"),skip:v("#r-skip"),score:+v("#r-score")});
+      t.lessons.push({date:today(),by:MYNAME||undefined,learned:v("#r-learn"),tips:v("#r-tips").split("\n").map(x=>x.trim()).filter(Boolean),again:v("#r-back"),skip:v("#r-skip"),score:+v("#r-score")});
       if(isPast(t)) t.status="done"; save(id); close(); toast("Note saved"); render();
     };
   });
@@ -1395,7 +1399,7 @@ function popMenu(anchor,items){ closePop(); const m=document.createElement("div"
 function closePop(){ document.querySelectorAll(".pop").forEach(x=>x.remove()); }
 
 /* ---------- automatic cover photos (Wikivoyage banners, Wikimedia Commons) ---------- */
-let CV={}; try{ CV=JSON.parse(localStorage.getItem("triphub.cv")||"{}"); }catch(e){}
+let CV={}; try{ CV=JSON.parse(localStorage.getItem("triphub.cv2")||"{}"); }catch(e){}
 const CV_STOP=/\b(trip|weekend|long|getaway|vacation|holiday|visit|road|day|days|week)\b/gi;
 const CV_ALIAS={"dc":"Washington, D.C.","d.c.":"Washington, D.C.","washington dc":"Washington, D.C.","district of columbia":"Washington, D.C.","nyc":"New York City","la":"Los Angeles","sf":"San Francisco","nola":"New Orleans"};
 const US_DUP=new Set(["georgia","washington","new york"]);
@@ -1404,16 +1408,22 @@ function cvCands(t){ const out=[]; const add=x=>{ x=(x||"").trim(); if(!x) retur
   if(st&&us&&US_DUP.has(st.toLowerCase())) add(st+" (U.S. state)"); add(st);
   (t.cities||[]).forEach(add);
   add((t.name||"").split(/[+&,·|/]| - | – /)[0].replace(/['’]\s?\d{2,4}|\b\d{2,4}\b/g,"").replace(CV_STOP,"").replace(/\s+/g," ").trim()); return out; }
+const CV_BAD=/map|flag|seal|locator|logo|icon|coat.of.arms|svg|diagram|location|region|banner.missing|disambig|wikivoyage|commons-logo|pictogram/i;
 async function wvImage(title){
-  const u=`https://en.wikivoyage.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageprops%7Cpageimages&piprop=original&titles=${encodeURIComponent(title)}`;
+  const u=`https://en.wikivoyage.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageprops%7Cpageimages%7Cimages&imlimit=60&piprop=original&titles=${encodeURIComponent(title)}`;
   const j=await (await fetch(u)).json(); const pg=Object.values((j.query&&j.query.pages)||{})[0]; if(!pg||"missing" in pg) return null; const pp=pg.pageprops||{}; if("disambiguation" in pp) return null;
-  if(pp.wpb_banner) return {u:"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(pp.wpb_banner.replace(/ /g,"_"))+"?width=2000",page:pg.title};
-  const o=pg.original&&pg.original.source; if(o&&/^https:\/\//.test(o)&&!/\.svg/i.test(o)) return {u:o,page:pg.title}; return null; }
+  const fp=f=>"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(f.replace(/^File:/,"").replace(/ /g,"_"))+"?width=2000";
+  if(pp.wpb_banner) return {u:fp(pp.wpb_banner),page:pg.title};
+  const imgs=(pg.images||[]).map(x=>x.title).filter(x=>/\.jpe?g$/i.test(x));
+  const ban=imgs.find(x=>/banner/i.test(x)&&!CV_BAD.test(x.replace(/banner/ig,""))); if(ban) return {u:fp(ban),page:pg.title};
+  const o=pg.original&&pg.original.source; if(o&&/^https:\/\//.test(o)&&/\.jpe?g$/i.test(o)&&!CV_BAD.test(decodeURIComponent(o.split("/").pop()))) return {u:o,page:pg.title};
+  const any=imgs.find(x=>!CV_BAD.test(x)); if(any) return {u:fp(any),page:pg.title};
+  return null; }
 const CVp={};
 function autoCover(t){ const key=cvCands(t).join("|"); const c=CV[t.id]; if(c&&c.k===key) return Promise.resolve(c.u?c:null);
   if(CVp[t.id+key]) return CVp[t.id+key];
-  return CVp[t.id+key]=(async()=>{ for(const title of cvCands(t)){ try{ const r=await wvImage(title); if(r){ CV[t.id]={k:key,...r}; try{localStorage.setItem("triphub.cv",JSON.stringify(CV));}catch(e){} return CV[t.id]; } }catch(e){ return null; } }
-    CV[t.id]={k:key,u:null}; try{localStorage.setItem("triphub.cv",JSON.stringify(CV));}catch(e){} return null; })(); }
+  return CVp[t.id+key]=(async()=>{ for(const title of cvCands(t)){ try{ const r=await wvImage(title); if(r){ CV[t.id]={k:key,...r}; try{localStorage.setItem("triphub.cv2",JSON.stringify(CV));}catch(e){} return CV[t.id]; } }catch(e){ return null; } }
+    CV[t.id]={k:key,u:null}; try{localStorage.setItem("triphub.cv2",JSON.stringify(CV));}catch(e){} return null; })(); }
 function coverBox(t){ return `<div class="cv">${cover(t)}<img class="cv-img" data-cv="${esc(t.id)}" alt="" hidden></div>`; }
 function fillCovers(root){ root.querySelectorAll("img[data-cv]").forEach(img=>{ const t=trips[img.dataset.cv]; if(!t) return;
   const show=(u,credit)=>{ if(!u||!/^https:\/\//.test(u)) return; img.onload=()=>{ img.hidden=false; img.classList.add("in"); }; img.onerror=()=>{ img.hidden=true; }; if(credit) img.title=credit; img.src=u; };
@@ -1545,13 +1555,13 @@ function renderJournal(el){
         <span class="jmeta-l">${esc(t.start?t.start.slice(0,4):"")}${nDays?` · ${nDays} day${nDays>1?"s":""}`:""}${entries.length?` · ${entries.length} memor${entries.length>1?"ies":"y"}`:""}</span></div>
       <label class="btn small jcover-btn">${j.cover?"Change cover":"Add cover photo"}<input type="file" accept="image/*" id="jCoverF" hidden></label></section>
     ${entries.length?`<div class="jlist">${entries.map(e=>`<article class="jcard" data-je="${esc(e.id)}">
-        <div class="jcard-h"><div><span class="label">${esc(e.date?longDate(e.date):"")}</span><h3>${esc(e.title||"A moment")}</h3></div><button class="btn small" data-jedit="${esc(e.id)}">Edit</button></div>
+        <div class="jcard-h"><div><span class="label">${esc(e.date?longDate(e.date):"")}</span><h3>${esc(e.title||"A moment")}</h3>${e.by?`<span class="byline by-${esc(e.by.toLowerCase().replace(/[^a-z]/g,""))}">${esc(e.by)}</span>`:""}</div><button class="btn small" data-jedit="${esc(e.id)}">Edit</button></div>
         ${(e.photos||[]).length?`<div class="jphotos n${Math.min(e.photos.length,4)}">${e.photos.map((p,i)=>`<button class="jph" data-view-photo="${esc(p)}" aria-label="Open photo ${i+1}"><img data-path="${esc(p)}" alt="" loading="lazy"></button>`).join("")}</div>`:""}
         ${e.text?`<p class="jtext">${esc(e.text)}</p>`:""}</article>`).join("")}</div>`:""}
     <section class="jempty ${entries.length?"small":""}">${entries.length?"":`<svg width="64" height="54" viewBox="0 0 64 54" aria-hidden="true"><rect x="10" y="4" width="50" height="38" rx="8" fill="var(--sea)" opacity=".35"/><rect x="2" y="12" width="50" height="38" rx="8" fill="var(--paper)" stroke="var(--sea)" stroke-width="3"/><circle cx="16" cy="25" r="5" fill="var(--sun)"/><path d="M6 46 L22 32 L32 40 L40 30 L50 46Z" fill="var(--accent)"/></svg><h2>Save your favorite moments</h2><p class="muted">Add photos and notes from the trip so you can look back any time.</p>`}
       <button class="btn primary" id="jAdd">+ Add a memory</button></section>
     <section class="jcard" id="jNotes"><div class="jcard-h"><div><span class="label">Lessons</span><h3>Travel notes</h3></div><button class="btn small" data-reflect="${esc(t.id)}">+ Add a note</button></div>
-      ${(t.lessons||[]).length?`<div class="journal">${t.lessons.map((L,i)=>`<div class="jentry"><div class="jmeta"><span class="label">${esc(L.date?niceDate(L.date):"")}</span><button class="btn small ghost" data-jdel="${i}">Remove</button></div>${L.learned?`<p style="margin:0">${esc(L.learned)}</p>`:""}${L.tips&&L.tips.length?`<div><span class="label">Tips for next time</span><ul>${L.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}${L.again?`<p style="margin:0"><span class="flag good">Go back for</span> ${esc(L.again)}</p>`:""}${L.skip?`<p style="margin:0"><span class="flag bad">Skip</span> ${esc(L.skip)}</p>`:""}</div>`).join("")}</div>`:`<p class="hint">What you learned, tips for next time, what to go back for and what to skip.</p>`}
+      ${(t.lessons||[]).length?`<div class="journal">${t.lessons.map((L,i)=>`<div class="jentry"><div class="jmeta"><span class="label">${esc(L.date?niceDate(L.date):"")}${L.by?` · ${esc(L.by)}`:""}</span><button class="btn small ghost" data-jdel="${i}">Remove</button></div>${L.learned?`<p style="margin:0">${esc(L.learned)}</p>`:""}${L.tips&&L.tips.length?`<div><span class="label">Tips for next time</span><ul>${L.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}${L.again?`<p style="margin:0"><span class="flag good">Go back for</span> ${esc(L.again)}</p>`:""}${L.skip?`<p style="margin:0"><span class="flag bad">Skip</span> ${esc(L.skip)}</p>`:""}</div>`).join("")}</div>`:`<p class="hint">What you learned, tips for next time, what to go back for and what to skip.</p>`}
     </section>
   </div>`;
   $("#jName").onchange=()=>{ const v=$("#jName").value.trim(); if(!v){ $("#jName").value=t.name; return; } t.name=v; save(t.id); toast("Name saved"); };
@@ -1576,6 +1586,7 @@ function openMemory(t,e){
   <form class="form" onsubmit="return false">
     <label class="full">Title<input id="m-title" value="${esc(e.title||"")}" placeholder="Hot chocolate at the Helen market"></label>
     <label class="full">Day${dayOpts?`<select id="m-date">${dayOpts}</select>`:`<input id="m-date" type="date" value="${esc(e.date||"")}">`}</label>
+    <label class="full">Posted by<input id="m-by" value="${esc(e.by||MYNAME||"")}" placeholder="Your name"></label>
     <label class="full">Notes<textarea id="m-text" placeholder="What happened, what you loved, what to remember">${esc(e.text||"")}</textarea></label>
   </form>
   <div class="mphotos" id="mPh"></div>
@@ -1589,7 +1600,8 @@ function openMemory(t,e){
       const added=await uploadPhotos(t,files,(i,n)=>{ st.textContent=`Uploading ${i} of ${n}…`; }); photos.push(...added); st.textContent=added.length?`${added.length} photo${added.length>1?"s":""} added`:""; ok.disabled=false; paint(); };
     s.querySelector("#cx").onclick=close;
     let armed=false; if(s.querySelector("#del")) s.querySelector("#del").onclick=()=>{ if(!armed){ armed=true; s.querySelector("#del").textContent="Tap again to delete"; return; } t.journal.entries=t.journal.entries.filter(x=>x.id!==e.id); save(t.id); close(); render(); };
-    s.querySelector("#ok").onclick=()=>{ const v=x=>s.querySelector(x).value.trim(); Object.assign(e,{title:v("#m-title"),date:v("#m-date"),text:v("#m-text"),photos});
+    s.querySelector("#ok").onclick=()=>{ const v=x=>s.querySelector(x).value.trim(); const by=v("#m-by"); Object.assign(e,{title:v("#m-title"),date:v("#m-date"),text:v("#m-text"),photos,by}); if(isNew) e.byEmail=ME;
+      if(by&&!MYNAME){ MYNAME=by; try{ const pr=SB&&SB.auth.updateUser({data:{name:by}}); if(pr&&pr.catch) pr.catch(()=>{}); }catch(_){} }
       t.journal=t.journal||{entries:[]}; t.journal.entries=t.journal.entries||[]; if(isNew) t.journal.entries.push(e); save(t.id); close(); render(); toast("Memory saved"); };
   });
 }
@@ -1597,7 +1609,7 @@ function openMemory(t,e){
 /* ---------- hosted: sign-in + private storage (Supabase) ---------- */
 let rzT; window.addEventListener("resize",()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ if(LM) LM.invalidateSize(); },150); });
 const CFG=window.TRIPHUB_CONFIG||{};
-let SB=null, UID=null, HOME=null, ME="";
+let SB=null, UID=null, HOME=null, ME="", MYNAME="";
 function loginView(msg){
   $("#view").innerHTML=`<div class="login"><h2>Sign in</h2><p class="muted">Your trips are private. Enter your email and we'll send a one-tap sign-in link. You stay signed in on this device.</p>
   <form id="lf"><input id="lemail" type="email" required placeholder="you@email.com" autocomplete="email" aria-label="Email"><button class="btn primary">Email me a link</button></form>${msg?`<p class="hint" role="status">${esc(msg)}</p>`:""}</div>`;
@@ -1622,14 +1634,14 @@ function exportAll(){ const blob=new Blob([JSON.stringify({trips:Object.values(t
 
 async function openShare(){
   if(HOME&&HOME!==UID){ dialog(`<h2>Shared travel log</h2><p>You're seeing a travel log someone shared with you. Trips you add here go into that shared log, and you can edit any trip. Only the owner can delete trips or change who has access.</p><div class="dlg-f"><span></span><button class="btn primary" id="cx">Got it</button></div>`,(s,close)=>{ s.querySelector("#cx").onclick=close; }); return; }
-  const {data}=await SB.from("shares").select("member_email").eq("owner",UID);
-  const list=(data||[]).map(r=>r.member_email);
+  const {data}=await SB.from("shares").select("member_email,name").eq("owner",UID);
+  const list=(data||[]).map(r=>r.member_email); const nameOf={}; (data||[]).forEach(r=>nameOf[r.member_email]=r.name);
   dialog(`<h2>Share your travel log</h2><p class="hint">Add someone's email. They sign in at www.kyeorte.com/trips with that email and can see and edit all your trips, budgets and notes. They can't delete trips or share with others.</p>
-  <div class="share-list">${list.map(e=>`<div class="share-row"><span>${esc(e)}</span><button class="btn small ghost" data-unshare="${esc(e)}">Remove</button></div>`).join("")||`<p class="hint">Not shared with anyone yet.</p>`}</div>
-  <form class="share-add" id="shf"><input id="she" type="email" required placeholder="their@email.com" aria-label="Email to share with"><button class="btn primary">Share</button></form>
+  <div class="share-list">${list.map(e=>`<div class="share-row"><span>${nameOf[e]?`<b>${esc(nameOf[e])}</b> · `:""}${esc(e)}</span><button class="btn small ghost" data-unshare="${esc(e)}">Remove</button></div>`).join("")||`<p class="hint">Not shared with anyone yet.</p>`}</div>
+  <form class="share-add" id="shf"><input id="shn" placeholder="Name" aria-label="Their name" style="flex:0 1 120px"><input id="she" type="email" required placeholder="their@email.com" aria-label="Email to share with"><button class="btn primary">Share</button></form>
   <div class="dlg-f"><span></span><button class="btn" id="cx">Done</button></div>`,(s,close)=>{
     s.querySelector("#cx").onclick=close;
-    s.querySelector("#shf").onsubmit=async e=>{ e.preventDefault(); const em=s.querySelector("#she").value.trim().toLowerCase(); if(!em) return; const {error}=await SB.from("shares").insert({owner:UID,member_email:em}); close(); toast(error?("Couldn't share: "+error.message):("Shared with "+em)); if(!error) openShare(); };
+    s.querySelector("#shf").onsubmit=async e=>{ e.preventDefault(); const em=s.querySelector("#she").value.trim().toLowerCase(); if(!em) return; const {error}=await SB.from("shares").insert({owner:UID,member_email:em,name:s.querySelector("#shn").value.trim()||null}); close(); toast(error?("Couldn't share: "+error.message):("Shared with "+em)); if(!error) openShare(); };
     s.querySelectorAll("[data-unshare]").forEach(b=>b.onclick=async()=>{ await SB.from("shares").delete().eq("owner",UID).eq("member_email",b.dataset.unshare); close(); toast("Removed "+b.dataset.unshare); openShare(); });
   });
 }
@@ -1644,7 +1656,8 @@ window.wireHostedTools=()=>{ const f=$("#impF"); if(f) f.onchange=()=>f.files[0]
       delete:async()=>{ const owner=(trips[id]&&trips[id]._owner)||UID; const {error}=await SB.from("trips").delete().eq("id",id).eq("user_id",owner); if(error) throw error; if(owner!==UID) throw new Error("Only the trip's owner can delete it"); } }; } };
   const hp=new URLSearchParams((location.hash||"").slice(1)); const authErr=hp.get("error_description");
   if(authErr){ history.replaceState(null,"",location.pathname); }
-  const go=async s=>{ if(s){ ME=(s.user.email||"").toLowerCase(); const r=await SB.from("shares").select("owner").eq("member_email",ME); HOME=(r.data&&r.data[0]&&r.data[0].owner)||s.user.id; } if(!s){ loginView(authErr?("That sign-in link didn't work ("+authErr.replace(/\+/g," ")+"). Links work once and expire after an hour, so send yourself a new one."):""); return; } UID=s.user.id; render(); await loadTrips(); };
+  const go=async s=>{ if(s){ ME=(s.user.email||"").toLowerCase(); const r=await SB.from("shares").select("owner,name").eq("member_email",ME); HOME=(r.data&&r.data[0]&&r.data[0].owner)||s.user.id;
+    MYNAME=(s.user.user_metadata&&s.user.user_metadata.name)||(r.data&&r.data[0]&&r.data[0].name)||""; } if(!s){ loginView(authErr?("That sign-in link didn't work ("+authErr.replace(/\+/g," ")+"). Links work once and expire after an hour, so send yourself a new one."):""); return; } UID=s.user.id; render(); await loadTrips(); };
   const {data:{session}}=await SB.auth.getSession(); go(session);
   SB.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_IN"&&!UID) go(s); });
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&UID) loadTrips(); });
