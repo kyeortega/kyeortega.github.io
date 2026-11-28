@@ -205,8 +205,8 @@ button{cursor:pointer}
 @media (max-width:1000px){
   .plan{display:flex;flex-direction:column;gap:18px}
   .plan-main{display:contents}
-  .o1,.o2,.o3,.o4,.o5,.o6,.o7{min-width:0;max-width:100%}
-  .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}.o7{order:7}
+  .o1,.o2,.o3,.o4,.o5,.o6,.o7,.o8{min-width:0;max-width:100%}
+  .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}.o7{order:7}.o8{order:8}
   .plan-map{position:static;height:auto}
   .plan-map #map{flex:none;aspect-ratio:4/5;height:auto}
 }
@@ -485,6 +485,22 @@ body.noscroll{overflow:hidden}
 .byline{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;font-weight:800;color:var(--brown);background:var(--soft);border-radius:999px;padding:2px 10px 2px 4px;align-self:flex-start}
 .byline::before{content:attr(class);content:"";width:18px;height:18px;border-radius:50%;background:var(--accent)}
 .byline.by-mia::before{background:var(--sea,#3e9ccf)}
+.wx-mini{display:flex;gap:6px;flex-wrap:wrap}
+.wxm{display:inline-flex;align-items:center;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;color:var(--muted);font-weight:600;text-decoration:none}
+.wxm b{color:var(--brown);font-weight:800}
+.wxm.rainy{background:var(--info-bg);border-color:color-mix(in srgb,var(--sea,#3e9ccf) 40%,var(--line))}
+.wxm.pk-link{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.pack-sec > summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pack-sec > summary::-webkit-details-marker{display:none}
+.pack-sec:not([open]){gap:0}
+.pack-sum-l{display:flex;flex-direction:column;gap:2px}
+.pack-prog{display:flex;align-items:center;gap:10px}
+.pmeter{width:90px;height:8px;border-radius:999px;background:var(--soft);overflow:hidden}.pmeter span{display:block;height:100%;background:var(--accent);border-radius:999px}
+.chev{transition:transform .2s;color:var(--muted)}
+.pack-sec[open] .chev{transform:rotate(180deg)}
+.card.flash{animation:cardflash 1.6s ease-out}
+@keyframes cardflash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 70%,transparent)}25%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+.mk-hl .drop{transform:rotate(-45deg) scale(1.3);box-shadow:0 0 0 4px rgba(255,255,255,.9),0 3px 10px rgba(0,0,0,.4)}
 /* ===== Cozy island theme (overrides): cream paper, leaf green, sky blue, rounded type, chunky pressed buttons ===== */
 #view.cozy{
   --bg:#f6f0dc; --paper:#fffbee; --panel:#fffdf6; --ink:#4a3b2a; --muted:#7c6a55; --faint:#a3917a; --line:#e8dcbc; --soft:#f1e8cd; --grid:#eadfc0;
@@ -865,6 +881,11 @@ function renderPlan(el){
   if(!t.packing) mergePacking(t);
   const res=t.reservations||[];
   const pack=t.packing||[]; const packDone=pack.filter(p=>p.done).length;
+  const started=t.start&&t.start<=today(); const allPacked=pack.length&&packDone===pack.length;
+  let packPref=null; try{ packPref=localStorage.getItem("triphub.packOpen."+t.id); }catch(e){}
+  const packOpen=packPref!=null?packPref==="1":!(allPacked||started);
+  const packHint=allPacked?"All packed":started?"Trip's underway":"Built from the forecast and your plans";
+  const wxDays=days.map(d=>({d,w:wxFor(t,d.date)}));
   const countdown=(()=>{ if(!t.start) return ""; const n=Math.round((new Date(t.start+"T12:00")-new Date(today()+"T12:00"))/864e5); return n>0?`${n} day${n>1?"s":""} to go`:(t.end>=today()?"You're on this trip":""); })();
   el.innerHTML=`
   <div class="plan has-side ${sideOff?"side-off":""}">
@@ -873,11 +894,9 @@ function renderPlan(el){
      <div class="side-in">
       <a class="side-trip" href="#" data-sv="trips"><span class="label">Trip</span><b>${esc(t.name)}</b><span class="hint">${esc(t.start?niceDate(t.start).replace(/^\w+, /,"")+(t.end&&t.end!==t.start?" – "+niceDate(t.end).replace(/^\w+, /,""):""):"")}</span></a>
       <span class="side-h">Overview</span>
-      <a href="#s-book" data-sj>Bookings</a><a href="#s-budget" data-sj>Budget</a><a href="#s-pack" data-sj>Weather + packing</a><a href="#s-places" data-sj>Places to visit</a><a href="#s-notes" data-sj>Travel notes</a>
+      <a href="#s-book" data-sj>Bookings</a><a href="#s-budget" data-sj>Budget</a><a href="#s-places" data-sj>Places to visit</a><a href="#s-notes" data-sj>Travel notes</a><a href="#s-pack" data-sj>Packing list</a>
       <span class="side-h">Itinerary</span>
       ${days.map((d,i)=>`<a href="#day-${i+1}" data-sj data-sd="${i+1}" class="side-day ${i+1===activeDay?"on":""}"><span><i style="background:${dayColor(i+1)}"></i>${esc(sideDate(d.date))}</span><small>${esc(d.title||(dayPlaces(t,i+1).length?dayPlaces(t,i+1).length+(dayPlaces(t,i+1).length===1?" stop":" stops"):"Nothing planned yet"))}</small></a>`).join("")||`<span class="hint">Add trip dates to plan by day.</span>`}
-      <span class="side-h">More</span>
-      <a href="#" data-sv="trips">Travel log</a><a href="#" data-sv="been">Passport</a>
      </div>
    </nav>
    <div class="plan-main">
@@ -890,6 +909,7 @@ function renderPlan(el){
           <div><span class="label">Stay</span><span class="v">${esc(t.lodging||"—")}</span></div>
           <div><span class="label">Depart</span><span class="v">${esc(t.departure||"—")}</span></div>
         </div>
+        ${(t.weather||[]).length?`<div class="wx-mini" aria-label="Forecast">${wxDays.map(({d,w})=>`<span class="wxm ${w&&(w.rain||0)>=40?"rainy":""}" title="${esc(w&&w.summary||"")}"><b>${esc(new Date(d.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"}))}</b>${w?`${Math.round(w.hi)}°/${Math.round(w.lo)}° · ${w.rain||0}%`:"–"}</span>`).join("")}<a href="#s-pack" class="wxm pk-link" data-openpack><b>Packing</b><span id="packMini">${packDone}/${pack.length}</span></a></div>${t.weatherAsOf?`<span class="hint">Forecast as of ${esc(niceDate(t.weatherAsOf))}</span>`:""}`:`<div class="wx-mini"><a href="#s-pack" class="wxm pk-link" data-openpack><b>Packing</b><span id="packMini">${packDone}/${pack.length}</span></a></div>`}
         ${pastLessons.length?`<div class="flag info">You've been to ${esc(t.state)} before. <a href="#" id="seeL" data-trip="${esc(pastLessons[0].id)}" style="color:inherit">Read your notes from ${esc(pastLessons[0].name)}</a></div>`:""}
       </div>
       <div class="pass-stub">
@@ -899,7 +919,7 @@ function renderPlan(el){
     </section>
 
     <nav class="jump o2" aria-label="Sections">
-      <a href="#s-trips-all" id="allTrips">All trips</a><a href="#s-book">Bookings</a><a href="#s-budget">Budget</a><a href="#s-pack">Packing</a><a href="#s-places">Places</a><a href="#s-notes">Notes</a>
+      <a href="#s-book">Bookings</a><a href="#s-budget">Budget</a><a href="#s-pack" data-openpack>Packing</a><a href="#s-places">Places</a><a href="#s-notes">Notes</a>
       ${days.map((d,i)=>`<a href="#day-${i+1}" data-jd="${i+1}" class="${i+1===activeDay?"on":""}">Day ${i+1}</a>`).join("")}
     </nav>
 
@@ -909,15 +929,6 @@ function renderPlan(el){
       ${res.length?`<div class="res-list">${res.map((r,i)=>`<button class="res-row" data-res="${i}"><span class="res-i">${icon((RES[r.type]||RES.other).d,18)}</span><span class="res-t"><b>${esc(r.title)}</b><span class="muted">${esc([r.when,r.conf?"Conf. "+r.conf:"",+r.cost>0?money(r.cost):""].filter(Boolean).join(" · "))}</span>${r.note?`<span class="hint">${esc(r.note)}</span>`:""}</span></button>`).join("")}</div>`:`<p class="hint">Add your flight, lodging, rental car and tickets so everything's in one place.</p>`}
     </section>
 
-    <section class="sec o4" id="s-pack">
-      <div class="sec-h"><h2>Weather + packing</h2><span class="mono muted">${packDone}/${pack.length} packed</span></div>
-      ${(t.weather||[]).length?`<div class="wx-row">${days.map(d=>{const w=wxFor(t,d.date); return `<div class="wx-tile"><span class="label">${esc(niceDate(d.date))}</span>${w?`<b class="mono">${Math.round(w.hi)}° <span class="muted">/ ${Math.round(w.lo)}°</span></b><span class="${(w.rain||0)>=40?"rainy":"muted"}">${w.rain}% rain${w.summary?" · "+esc(w.summary):""}</span>${w.place?`<span class="hint">${esc(w.place)}</span>`:""}`:`<span class="hint">Forecast not out yet</span>`}</div>`;}).join("")}</div>${t.weatherAsOf?`<p class="hint">Forecast as of ${esc(niceDate(t.weatherAsOf))}. Ask Claude to refresh it the day before you leave.</p>`:""}`
-      :`<div class="climate"><p class="hint">No forecast saved yet. Ask Claude to add it, or enter what you expect:</p><div class="climate-f"><label>High °F<input id="c-hi" type="number" value="${esc(t.climate?.hi??"")}"></label><label>Low °F<input id="c-lo" type="number" value="${esc(t.climate?.lo??"")}"></label><label>Rain %<input id="c-rain" type="number" value="${esc(t.climate?.rain??"")}"></label><button class="btn small" id="c-save">Update list</button></div></div>`}
-      <div class="pack">
-        ${["Essentials","Travel day","Clothes","For this trip","My items"].map(g=>{const items=pack.map((p,i)=>({...p,i})).filter(p=>(p.custom?"My items":p.group)===g); if(!items.length) return ""; return `<div class="pack-g"><span class="label">${g}</span>${items.map(p=>`<label class="pk ${p.done?"done":""}"><input type="checkbox" data-pk="${p.i}" ${p.done?"checked":""}><span><span class="pk-i">${esc(p.item)}</span>${p.why?`<span class="pk-w">${esc(p.why)}</span>`:""}</span>${p.custom?`<button class="x" data-pkdel="${p.i}" aria-label="Remove ${esc(p.item)}">×</button>`:""}</label>`).join("")}</div>`;}).join("")}
-      </div>
-      <form class="pack-add" id="pkAdd"><input id="pk-new" placeholder="Add your own item" aria-label="Add your own item"><button class="btn small">Add</button><button type="button" class="btn small ghost" id="pkRe">Refresh suggestions</button></form>
-    </section>
 
     <section class="sec o4" id="s-budget">
       <div class="sec-h"><h2>Budget</h2><span class="hint">Booking costs count automatically</span></div>
@@ -940,6 +951,14 @@ function renderPlan(el){
       ${days.map((d,i)=>daySection(t,d,i+1,scheds[i],fpass)).join("")||`<div class="empty">Add trip dates to get day-by-day planning.</div>`}
       <p class="hint" style="max-width:70ch">Drive and walk times come from OpenStreetMap road routing (no live traffic), plus a few minutes to park. Transit times are estimates; use the Directions links for real schedules.</p>
     </section>
+    <details class="sec o8 pack-sec" id="s-pack" ${packOpen?"open":""}>
+      <summary class="sec-h pack-sum"><span class="pack-sum-l"><h2>Packing list</h2><span class="hint" id="packHint">${packHint}</span></span><span class="pack-prog"><span class="mono muted" id="packCount">${packDone}/${pack.length} packed</span><span class="pmeter"><span id="packBar" style="width:${pack.length?Math.round(packDone/pack.length*100):0}%"></span></span><span class="chev" aria-hidden="true">▾</span></span></summary>
+      ${(t.weather||[]).length?"":`<div class="climate"><p class="hint">No forecast saved yet. Ask Claude to add it, or enter what you expect:</p><div class="climate-f"><label>High °F<input id="c-hi" type="number" value="${esc(t.climate?.hi??"")}"></label><label>Low °F<input id="c-lo" type="number" value="${esc(t.climate?.lo??"")}"></label><label>Rain %<input id="c-rain" type="number" value="${esc(t.climate?.rain??"")}"></label><button class="btn small" id="c-save">Update list</button></div></div>`}
+      <div class="pack">
+        ${["Essentials","Travel day","Clothes","For this trip","My items"].map(g=>{const items=pack.map((p,i)=>({...p,i})).filter(p=>(p.custom?"My items":p.group)===g); if(!items.length) return ""; return `<div class="pack-g"><span class="label">${g}</span>${items.map(p=>`<label class="pk ${p.done?"done":""}"><input type="checkbox" data-pk="${p.i}" ${p.done?"checked":""}><span><span class="pk-i">${esc(p.item)}</span>${p.why?`<span class="pk-w">${esc(p.why)}</span>`:""}</span>${p.custom?`<button class="x" data-pkdel="${p.i}" aria-label="Remove ${esc(p.item)}">×</button>`:""}</label>`).join("")}</div>`;}).join("")}
+      </div>
+      <form class="pack-add" id="pkAdd"><input id="pk-new" placeholder="Add your own item" aria-label="Add your own item"><button class="btn small">Add</button><button type="button" class="btn small ghost" id="pkRe">Refresh suggestions</button></form>
+    </details>
    </div>
 
    <aside class="plan-map o6">
@@ -967,8 +986,11 @@ function renderPlan(el){
   el.querySelectorAll("[data-addres]").forEach(b=>b.onclick=()=>openRes(t,null,b.dataset.addres));
   el.querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>openRes(t,+b.dataset.res));
   el.querySelectorAll(".jump a:not(#allTrips)").forEach(a=>a.onclick=e=>{ e.preventDefault(); const x=document.querySelector(a.getAttribute("href")); if(x) x.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"}); if(a.dataset.jd) setDay(t,+a.dataset.jd); });
-  el.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{ const d=+b.dataset.md; if(mapScope!=="day"){ setScope("day"); if(d===activeDay){ drawMap(t); markMapTabs(); return; } } setDay(t,d); });
-  el.querySelectorAll("[data-pk]").forEach(c=>c.onchange=()=>{ t.packing[+c.dataset.pk].done=c.checked; c.closest(".pk").classList.toggle("done",c.checked); save(t.id); const m=el.querySelector("#s-pack .sec-h .mono"); if(m) m.textContent=`${t.packing.filter(p=>p.done).length}/${t.packing.length} packed`; });
+  el.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{ const d=+b.dataset.md; scrollToEl(document.getElementById("day-"+d)); if(mapScope!=="day"){ setScope("day"); if(d===activeDay){ drawMap(t); markMapTabs(); return; } } setDay(t,d); });
+  el.querySelectorAll("[data-pk]").forEach(c=>c.onchange=()=>{ t.packing[+c.dataset.pk].done=c.checked; c.closest(".pk").classList.toggle("done",c.checked); save(t.id); const dn=t.packing.filter(p=>p.done).length, tot=t.packing.length; const m=$("#packCount"); if(m) m.textContent=`${dn}/${tot} packed`; const mb=$("#packBar"); if(mb) mb.style.width=(tot?Math.round(dn/tot*100):0)+"%"; const mm=$("#packMini"); if(mm) mm.textContent=`${dn}/${tot}`;
+    if(tot&&dn===tot){ const h=$("#packHint"); if(h) h.textContent="All packed"; toast("All packed! The list will stay folded up."); try{localStorage.removeItem("triphub.packOpen."+t.id);}catch(e){} } });
+  const ps=$("#s-pack"); if(ps) ps.addEventListener("toggle",()=>{ try{localStorage.setItem("triphub.packOpen."+t.id,ps.open?"1":"0");}catch(e){} });
+  el.querySelectorAll("[data-openpack]").forEach(a=>a.addEventListener("click",e=>{ e.preventDefault(); const x=$("#s-pack"); if(x){ x.open=true; x.scrollIntoView({behavior:"smooth",block:"start"}); } }));
   el.querySelectorAll("[data-pkdel]").forEach(b=>b.onclick=e=>{ e.preventDefault(); t.packing.splice(+b.dataset.pkdel,1); save(t.id); render(); });
   $("#pkAdd").onsubmit=e=>{ e.preventDefault(); const v=$("#pk-new").value.trim(); if(!v) return; t.packing.push({id:"c-"+Date.now(),item:v,custom:true,done:false}); save(t.id); render(); setTimeout(()=>{const i=$("#pk-new"); if(i) i.focus();},0); };
   $("#pkRe").onclick=()=>{ mergePacking(t); save(t.id); render(); toast("Packing list updated from your plan and the weather"); };
@@ -983,7 +1005,7 @@ function renderPlan(el){
   wireBudget(t,el);
   wireMapControls(t);
   const stg=$("#sideT"); if(stg) stg.onclick=()=>{ sideOff=!sideOff; try{localStorage.setItem("triphub.side",sideOff?"off":"on");}catch(e){} render(); setTimeout(()=>LM&&LM.invalidateSize(),80); };
-  el.querySelectorAll("[data-sj]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const x=document.querySelector(a.getAttribute("href")); if(x) x.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"}); if(a.dataset.sd) setDay(t,+a.dataset.sd); });
+  el.querySelectorAll("[data-sj]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const x=document.querySelector(a.getAttribute("href")); if(x&&x.tagName==="DETAILS") x.open=true; if(x) x.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"}); if(a.dataset.sd) setDay(t,+a.dataset.sd); });
   el.querySelectorAll("[data-sv]").forEach(a=>a.onclick=e=>{ e.preventDefault(); setView(a.dataset.sv); window.scrollTo(0,0); });
   el.querySelectorAll("[data-dname]").forEach(inp=>inp.onchange=()=>{ const d=t.days[+inp.dataset.dname-1]; d.title=inp.value.trim(); save(t.id); const sm=document.querySelector(`.side-day[data-sd="${inp.dataset.dname}"] small`); if(sm) sm.textContent=d.title||"Unnamed day"; });
   el.querySelectorAll("[data-legset]").forEach(b=>b.onclick=e=>{ e.preventDefault(); const p=t.places.find(x=>x.id===b.dataset.legset); if(!p) return; p.legMode=b.dataset.lm||null; if(!p.legMode) delete p.legMode; save(t.id); render(); toast(b.dataset.lm?MODES[b.dataset.lm]+" for this stretch":"Back to the trip default"); });
@@ -993,10 +1015,21 @@ function renderPlan(el){
   drawMap(t);
   enableDrag(t);
   watchDays(t);
+  el.querySelectorAll(".day .card[data-pid]").forEach(c=>{ c.addEventListener("mouseenter",()=>hlMarker(c.dataset.pid,true)); c.addEventListener("mouseleave",()=>hlMarker(c.dataset.pid,false)); });
 }
 let dayObs=null;
 function setGmap(t){ const a=$("#gmap"); if(!a) return; const d=(t.days||[])[activeDay-1]; const pts=d?[d.start,...dayPlaces(t,activeDay),d.end||d.start].filter(p=>p&&p.lat!=null):[];
   if(pts.length<2){ a.hidden=true; return; } a.hidden=false; const m=t.mode||"drive"; a.href=gmap(pts,m); a.textContent=m==="transit"?"Open in Google Maps (first leg; use Directions per stop)":"Open Day "+activeDay+" in Google Maps"; }
+let MK={}, autoScroll=0;
+function scrollToEl(x,block){ if(!x) return; autoScroll=Date.now(); x.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:block||"start"}); }
+function flash(x){ if(!x) return; x.classList.remove("flash"); void x.offsetWidth; x.classList.add("flash"); setTimeout(()=>x.classList.remove("flash"),1800); }
+function focusStop(t,p){ selPlace=p.id; if(p.day&&p.day!==activeDay){ activeDay=p.day; if(mapScope==="day"){ markMapTabs(); } }
+  drawMap(t); setGmap(t); markMapTabs();
+  document.querySelectorAll(".card.sel").forEach(c=>c.classList.remove("sel"));
+  const c=document.querySelector(`.day .card[data-pid="${CSS.escape(p.id)}"]`)||document.querySelector(`.card[data-pid="${CSS.escape(p.id)}"]`);
+  if(c){ c.classList.add("sel"); scrollToEl(c,"center"); flash(c); } else openPlace(t,p);
+  const m=MK[p.id]; if(m) m.openTooltip(); }
+function hlMarker(id,on){ const m=MK[id]; if(!m) return; const el=m.getElement(); if(el) el.classList.toggle("mk-hl",on); m.setZIndexOffset(on?3000:(selPlace===id?2000:1000)); if(on) m.openTooltip(); else if(!m.getTooltip()?.options.permanent) m.closeTooltip(); }
 function setScope(v){ mapScope=v; try{localStorage.setItem("triphub.mapscope",v);}catch(e){} }
 function markMapTabs(){ document.querySelectorAll("[data-md]").forEach(b=>b.classList.toggle("on",mapScope==="day"&&+b.dataset.md===activeDay)); document.querySelectorAll("[data-mscope]").forEach(b=>b.classList.toggle("on",mapScope==="all")); const t=trips[curId]; const m=$("#mapTot"); if(m&&t) m.textContent=mapTotText(t); }
 function mapTotText(t,sc){ const days=t.days||[]; if(mapScope==="all"){ let tr=0,k=0; days.forEach((_,i)=>{ const s=sc?sc[i]:schedule(t,i+1); if(s){ tr+=s.travel; k+=s.km; } }); return "All days · "+dur(tr)+" · "+mi(k); }
@@ -1009,7 +1042,7 @@ function setDay(t,d){ if(d===activeDay) return; activeDay=d;
   drawMap(t); setGmap(t); }
 function watchDays(t){
   if(dayObs) dayObs.disconnect(); if(!("IntersectionObserver" in window)) return;
-  dayObs=new IntersectionObserver(es=>{ const v=es.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0]; if(v&&!document.querySelector(".ghost-card")) setDay(t,+v.target.dataset.day); },{rootMargin:"-30% 0px -55% 0px"});
+  dayObs=new IntersectionObserver(es=>{ const v=es.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0]; if(v&&!document.querySelector(".ghost-card")&&Date.now()-autoScroll>1200) setDay(t,+v.target.dataset.day); },{rootMargin:"-30% 0px -55% 0px"});
   document.querySelectorAll(".day").forEach(s=>dayObs.observe(s));
 }
 
@@ -1084,7 +1117,7 @@ function drawMap(t){
   const el=$("#map"); if(!el||!window.L) return;
   if(!LM||LM.getContainer()!==el){ if(LM) LM.remove();
     LM=L.map(el,{zoomControl:false,attributionControl:true}); L.control.zoom({position:"bottomright"}).addTo(LM); L.control.scale({position:"bottomleft",maxWidth:110}).addTo(LM); TL=null; setTiles(); LL=L.layerGroup().addTo(LM); }
-  LL.clearLayers();
+  LL.clearLayers(); MK={};
   TMODE=t.mode||"drive";
   const days=t.days||[]; const showDays=mapScope==="all"?days.map((_,i)=>i+1):[activeDay];
   const fitPts=[];
@@ -1098,7 +1131,7 @@ function drawMap(t){
       L.polyline(line,{color:col,weight:dim?3:5,opacity:dim?.55:.9,dashArray:(c&&c.geo)?(m==="walk"?"2 8":null):"8 8",lineCap:"round"}).bindTooltip(`${MODES[m]} ${dur(drive(a,b,m))} · ${mi(roadKm(a,b,m))}`,{sticky:true}).addTo(LL);
       if(!c&&m!=="transit") queueLeg(a,b,m); }
     if(day) [day.start,day.end].filter((p,i,arr)=>p&&p.lat!=null&&(i===0||!arr[0]||p.name!==arr[0].name)).forEach(p=>L.marker([p.lat,p.lng],{icon:houseIcon(),zIndexOffset:500}).bindTooltip(p.name).addTo(LL));
-    list.forEach((p,i)=>L.marker([p.lat,p.lng],{icon:dropIcon(i+1,col,selPlace===p.id,dim),zIndexOffset:dim?800:1000}).bindTooltip((mapScope==="all"?"Day "+d+" · ":"")+p.name,{permanent:mapScope==="day"&&list.length<=8&&(($("#map")||{}).clientWidth||0)>=480,direction:"right",offset:[12,-18],className:"lbl"}).on("click",()=>openPlace(t,p)).addTo(LL));
+    list.forEach((p,i)=>MK[p.id]=L.marker([p.lat,p.lng],{icon:dropIcon(i+1,col,selPlace===p.id,dim),zIndexOffset:selPlace===p.id?2000:dim?800:1000}).bindTooltip((mapScope==="all"?"Day "+d+" · ":"")+p.name,{permanent:mapScope==="day"&&list.length<=8&&(($("#map")||{}).clientWidth||0)>=480,direction:"right",offset:[12,-18],className:"lbl"}).on("click",()=>focusStop(t,p)).addTo(LL));
     seq.forEach(p=>fitPts.push([p.lat,p.lng])); });
   lastFit=fitPts; fitMap();
   setTimeout(()=>LM&&LM.invalidateSize(),60);
