@@ -384,10 +384,37 @@ body.noscroll{overflow:hidden}
 .lm-pop button.on{color:var(--accent)}
 
 
+
+/* Passport layout */
+.been-top{background:var(--panel);border-radius:24px;padding:22px 24px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:center}
+.been-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bstat{background:var(--paper);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.bstat b{font-family:var(--f-display);font-size:34px;line-height:1;color:var(--brown)}
+.bstat b small{font-size:15px;color:var(--muted);font-weight:700}
+.bstat > small{color:var(--muted);font-size:12px}
+.bmeter{height:10px;border-radius:999px;background:var(--soft);overflow:hidden}.bmeter span{display:block;height:100%;background:var(--accent);border-radius:999px}
+.been-card{background:var(--panel);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.bm-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.bm-h .been-add{flex:1 1 300px;max-width:440px;flex-wrap:nowrap}.bm-h .been-add input{flex:1 1 auto}
+.bm-body{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;align-items:stretch}
+.bm-list{background:var(--paper);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;max-height:520px;overflow:auto}
+.bm-lh{display:flex;align-items:center;justify-content:space-between}.bm-lh h3{margin:0;font-size:20px}
+.bm-legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:13px;font-weight:700;color:var(--muted)}
+.bm-legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--panel);border:1.5px solid var(--line)}.sw.on{background:var(--accent);border-color:var(--accent)}
+@media (max-width:900px){.been-top{grid-template-columns:1fr}.bm-body{grid-template-columns:1fr}.bm-list{max-height:none}}
+@media (max-width:480px){.been-top{padding:16px}.been-stats{grid-template-columns:1fr 1fr;gap:8px}.bstat b{font-size:28px}}
+#view.cozy .been-top,#view.cozy .been-card{border:3px solid var(--line);box-shadow:0 5px 0 var(--shadow)}
+#view.cozy .bstat,#view.cozy .bm-list{border:2.5px solid var(--line)}
+#view.cozy .bmap{border:3px solid color-mix(in srgb,var(--sea) 45%,var(--line));border-radius:22px;background:#bfe3f2}
+#view.cozy .bp{fill:#fffbee;stroke:#d9c9a0;stroke-width:.7}
+#view.cozy .bp:hover{fill:#d8efd9}
+#view.cozy .bp.on{fill:var(--accent);stroke:#2f7a46}
+#view.cozy .bchip{transform:none!important}
 /* ===== Cozy island theme (overrides): cream paper, leaf green, sky blue, rounded type, chunky pressed buttons ===== */
 #view.cozy{
   --bg:#f6f0dc; --paper:#fffbee; --panel:#fffdf6; --ink:#4a3b2a; --muted:#7c6a55; --faint:#a3917a; --line:#e8dcbc; --soft:#f1e8cd; --grid:#eadfc0;
-  --accent:#4fae6b; --accent-ink:#ffffff; --brown:#6b4f33; --sea:#3e9ccf; --sun:#f5c84b; --coral:#ef8a6b; --shadow:#d9c9a0;
+  --accent:#4fae6b; --accent-ink:#ffffff; --brown:#6b4f33; --sea:#3e9ccf; --sun:#f5c84b; --coral:#ef8a6b; --shadow:#d9c9a0; --ocean:#6fc3df; --ocean-dot:#8fd3ea; --ocean-edge:#4fa9c9;
   --warn:#a8650a; --warn-bg:#fff0c9; --bad:#c2483a; --bad-bg:#fde1da; --good:#2f8a4e; --good-bg:#e0f3e2; --info-bg:#e6f3f8;
   --k-tourist:#3e9ccf; --k-gem:#4fae6b; --k-food:#ef8a6b; --k-coffee:#a06a3e; --k-shop:#b07cd0; --k-event:#e8679a; --k-other:#8f8270;
   --f-display:"Baloo 2","Nunito","Arial Rounded MT Bold",system-ui,sans-serif;
@@ -397,18 +424,18 @@ body.noscroll{overflow:hidden}
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #view.cozy{
   --bg:#1d2740; --paper:#243152; --panel:#2a385c; --ink:#fbf3dc; --muted:#cfc3a6; --faint:#a99f86; --line:#3b4b74; --soft:#304068; --grid:#26335a;
-  --accent:#6cc985; --accent-ink:#12301b; --brown:#f8dca2; --sea:#7cc4ea; --sun:#f5d26b; --coral:#f4a189; --shadow:#141c30;
+  --accent:#6cc985; --accent-ink:#12301b; --brown:#f8dca2; --sea:#7cc4ea; --sun:#f5d26b; --coral:#f4a189; --shadow:#141c30; --ocean:#123a55; --ocean-dot:#18486a; --ocean-edge:#0d2c42;
   --warn:#ffcd73; --warn-bg:#4a3a17; --bad:#ff9c8f; --bad-bg:#4a2320; --good:#8ee0a4; --good-bg:#1d3a2a; --info-bg:#2b4568;
   --k-tourist:#7cc4ea; --k-gem:#6cc985; --k-food:#f4a189; --k-coffee:#d6a479; --k-shop:#cfa3ea; --k-event:#f28fb8; --k-other:#c9bda3;
   color-scheme:dark}}
 :root[data-theme="dark"] #view.cozy{
   --bg:#1d2740; --paper:#243152; --panel:#2a385c; --ink:#fbf3dc; --muted:#cfc3a6; --faint:#a99f86; --line:#3b4b74; --soft:#304068; --grid:#26335a;
-  --accent:#6cc985; --accent-ink:#12301b; --brown:#f8dca2; --sea:#7cc4ea; --sun:#f5d26b; --coral:#f4a189; --shadow:#141c30;
+  --accent:#6cc985; --accent-ink:#12301b; --brown:#f8dca2; --sea:#7cc4ea; --sun:#f5d26b; --coral:#f4a189; --shadow:#141c30; --ocean:#123a55; --ocean-dot:#18486a; --ocean-edge:#0d2c42;
   --warn:#ffcd73; --warn-bg:#4a3a17; --bad:#ff9c8f; --bad-bg:#4a2320; --good:#8ee0a4; --good-bg:#1d3a2a; --info-bg:#2b4568;
   --k-tourist:#7cc4ea; --k-gem:#6cc985; --k-food:#f4a189; --k-coffee:#d6a479; --k-shop:#cfa3ea; --k-event:#f28fb8; --k-other:#c9bda3;
   color-scheme:dark}
-#view.cozy{font-family:var(--f-body);font-weight:600;color:var(--ink);border-radius:32px;padding:20px;border:3px solid var(--line);box-shadow:0 5px 0 var(--shadow);background-color:var(--bg);
-  background-image:radial-gradient(circle at 12px 12px,var(--grid) 3.2px,transparent 3.6px),radial-gradient(circle at 44px 44px,var(--grid) 3.2px,transparent 3.6px);background-size:64px 64px}
+#view.cozy{font-family:var(--f-body);font-weight:600;color:var(--ink);border-radius:32px;padding:20px;border:3px solid var(--line);box-shadow:0 5px 0 var(--shadow);background-color:var(--ocean);
+  background-image:radial-gradient(circle at 12px 12px,var(--ocean-dot) 3.2px,transparent 3.6px),radial-gradient(circle at 44px 44px,var(--ocean-dot) 3.2px,transparent 3.6px);background-size:64px 64px;border-color:var(--ocean-edge)}
 #view.cozy h1,#view.cozy h2,#view.cozy h3,#view.cozy .brand h1,#view.cozy .trip-name,#view.cozy .col-h h3,#view.cozy .panel-h h3,#view.cozy .region-h h2,#view.cozy .tcard h3,#view.cozy .lesson h3,#view.cozy .dlg h2,#view.cozy .sec-h h2,#view.cozy .day-title h2,#view.cozy .page-h,#view.cozy .login h2{font-family:var(--f-display);text-transform:none;letter-spacing:0;font-weight:800;color:var(--brown)}
 #view.cozy .label{letter-spacing:.04em;font-weight:800;color:var(--faint)}
 #view.cozy .mono{font-family:var(--f-body);font-weight:800}
@@ -471,9 +498,6 @@ body.noscroll{overflow:hidden}
 #view.cozy .bchip:nth-child(even){transform:rotate(1.5deg);border-color:var(--sea);color:var(--sea)}
 #view.cozy .bchip:nth-child(3n){border-color:var(--accent);color:var(--accent)}
 #view.cozy .bchip small{color:var(--muted)}
-#view.cozy .bmap{border:3px solid var(--line);border-radius:22px;background:color-mix(in srgb,var(--sea) 22%,var(--paper))}
-#view.cozy .bp{fill:var(--paper);stroke:var(--line)}
-#view.cozy .bp.on{fill:var(--accent);stroke:color-mix(in srgb,var(--accent) 60%,#000)}
 /* journal */
 #view.cozy .journal{display:flex;flex-direction:column;gap:12px}
 #view.cozy .jentry{background:var(--paper);border:2.5px solid var(--line);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
@@ -1291,31 +1315,48 @@ function autoBeen(){ const c=new Map(), s=new Map(); const td=today();
     else { if(!c.has(US)) c.set(US,t.name); const st=t.region==="florida"?"Florida":(ALIAS[(t.state||"").toLowerCase()]||t.state); if(st&&!s.has(st)) s.set(st,t.name); } });
   return {c,s}; }
 function saveBeen(){ if(!db) return; db.doc("trips/__been").set({kind:"been",countries:BEEN.countries,states:BEEN.states}).catch(e=>toast("Couldn't save: "+(e.message||e))); }
+let beenScope="world"; try{ beenScope=localStorage.getItem("triphub.beenScope")||"world"; }catch(e){}
 function renderBeen(el){
   const {c:ac,s:as}=autoBeen();
   const countries=new Set([...BEEN.countries,...ac.keys()]); const states=new Set([...BEEN.states,...as.keys()]);
   if(states.size&&!countries.has(US)) countries.add(US);
+  const W=beenScope==="world";
+  const pc=Math.round(countries.size/195*100), ps=Math.round(states.size/50*100);
+  const chip=(k,auto,kind)=>`<span class="bchip">${esc(k===US?"United States":k)}${auto?`<small>${esc(auto)}</small>`:`<button data-rm${kind}="${esc(k)}" aria-label="Remove ${esc(k)}">×</button>`}</span>`;
+  const list=W?[...countries].sort().map(k=>chip(k,ac.get(k),"c")):[...states].sort().map(k=>chip(k,as.get(k),"s"));
   el.innerHTML=`<div class="been">
-    <span class="label">Passport</span>
-    <h2 class="page-h been-h">You've been to <span class="hl">${countries.size}</span> ${countries.size===1?"country":"countries"} and <span class="hl">${states.size}</span> U.S. ${states.size===1?"state":"states"}.</h2>
-    <p class="muted">Trips you log fill this in automatically. Tap the map or type a place to add the rest.</p>
-    <form class="been-add" id="beenAdd"><input id="bn" list="beenList" placeholder="Add a country or U.S. state (Mexico, Texas…)" aria-label="Add a country or state"><datalist id="beenList"></datalist><button class="btn primary">Add</button></form>
-    <section class="sec"><div class="sec-h"><h2>World</h2></div><div class="bmap" id="worldMap"><p class="hint">Loading map…</p></div>
-      <div class="chips-b">${[...countries].sort().map(k=>`<span class="bchip">${esc(k===US?"United States":k)}${ac.has(k)?`<small>${esc(ac.get(k))}</small>`:`<button data-rmc="${esc(k)}" aria-label="Remove ${esc(k)}">×</button>`}</span>`).join("")||`<span class="hint">None yet.</span>`}</div></section>
-    <section class="sec"><div class="sec-h"><h2>United States</h2></div><div class="bmap" id="usMap"><p class="hint">Loading map…</p></div>
-      <div class="chips-b">${[...states].sort().map(k=>`<span class="bchip">${esc(k)}${as.has(k)?`<small>${esc(as.get(k))}</small>`:`<button data-rms="${esc(k)}" aria-label="Remove ${esc(k)}">×</button>`}</span>`).join("")||`<span class="hint">None yet.</span>`}</div></section>
-    <p class="hint">Places with a trip name under them come from your trips and stay as long as the trip does.</p></div>`;
+    <section class="been-top">
+      <h2 class="page-h been-h">You've been to <span class="hl">${countries.size}</span> ${countries.size===1?"country":"countries"} and <span class="hl">${states.size}</span> U.S. ${states.size===1?"state":"states"}.</h2>
+      <div class="been-stats">
+        <div class="bstat"><span class="label">Countries</span><b>${countries.size}<small> of 195</small></b><div class="bmeter"><span style="width:${Math.max(pc,2)}%"></span></div><small>${pc}% of the world</small></div>
+        <div class="bstat"><span class="label">U.S. states</span><b>${states.size}<small> of 50</small></b><div class="bmeter"><span style="width:${Math.max(ps,2)}%"></span></div><small>${ps}% of the states</small></div>
+      </div>
+    </section>
+    <section class="been-card">
+      <div class="bm-h">
+        <div class="seg" role="tablist" aria-label="Map"><button role="tab" data-bscope="world" class="${W?"on":""}" aria-selected="${W}">World</button><button role="tab" data-bscope="us" class="${W?"":"on"}" aria-selected="${!W}">United States</button></div>
+        <form class="been-add" id="beenAdd"><input id="bn" list="beenList" placeholder="${W?"Add a country (Mexico, Italy…)":"Add a state (Texas, Ohio…)"}" aria-label="Add a place"><datalist id="beenList"></datalist><button class="btn primary">Add</button></form>
+      </div>
+      <div class="bm-body">
+        <div class="bmap" id="bMap"><p class="hint" style="padding:16px">Loading map…</p></div>
+        <aside class="bm-list"><div class="bm-lh"><h3>${W?"Countries":"States"}</h3><span class="count">${list.length}</span></div>
+          <div class="chips-b">${list.join("")||`<span class="hint">None yet. Tap the map to add one.</span>`}</div>
+          <p class="hint">Places with a trip name under them come from your Travel log.</p></aside>
+      </div>
+      <div class="bm-legend"><span><i class="sw on"></i>Been there</span><span><i class="sw"></i>Not yet</span><span class="hint">Tap a place on the map to add or remove it.</span></div>
+    </section></div>`;
+  el.querySelectorAll("[data-bscope]").forEach(b=>b.onclick=()=>{ beenScope=b.dataset.bscope; try{localStorage.setItem("triphub.beenScope",beenScope);}catch(e){} render(); });
   el.querySelectorAll("[data-rmc]").forEach(b=>b.onclick=()=>{ BEEN.countries=BEEN.countries.filter(x=>x!==b.dataset.rmc); saveBeen(); render(); });
   el.querySelectorAll("[data-rms]").forEach(b=>b.onclick=()=>{ BEEN.states=BEEN.states.filter(x=>x!==b.dataset.rms); saveBeen(); render(); });
   loadGeo().then(g=>{ if(!g||view!=="been") return;
-    const names=[...g.world.map(f=>f.properties.name),...g.states.map(f=>f.properties.name)]; const dl=$("#beenList"); if(dl) dl.innerHTML=[...new Set(names)].sort().map(n=>`<option value="${esc(n)}">`).join("");
+    const names=(W?g.world:g.states).map(f=>f.properties.name); const dl=$("#beenList"); if(dl) dl.innerHTML=[...new Set(names)].sort().map(n=>`<option value="${esc(n)}">`).join("");
     const toggle=(kind,name)=>{ const auto=kind==="c"?ac.has(name):as.has(name); if(auto){ toast(name+" comes from your "+(kind==="c"?ac.get(name):as.get(name))+" trip"); return; }
       const arr=kind==="c"?BEEN.countries:BEEN.states; const i=arr.indexOf(name); if(i>=0) arr.splice(i,1); else { arr.push(name); if(kind==="s"&&!BEEN.countries.includes(US)&&!ac.has(US)) BEEN.countries.push(US); } saveBeen(); render(); };
-    draw("#worldMap",g.world,d3.geoNaturalEarth1(),f=>countries.has(f.properties.name),f=>toggle("c",f.properties.name),960,500);
-    draw("#usMap",g.states,d3.geoAlbersUsa(),f=>states.has(f.properties.name),f=>toggle("s",f.properties.name),960,600);
+    if(W) draw("#bMap",g.world.filter(f=>f.properties.name!=="Antarctica"),d3.geoNaturalEarth1(),f=>countries.has(f.properties.name),f=>toggle("c",f.properties.name),960,480);
+    else draw("#bMap",g.states,d3.geoAlbersUsa(),f=>states.has(f.properties.name),f=>toggle("s",f.properties.name),960,560);
     $("#beenAdd").onsubmit=e=>{ e.preventDefault(); const raw=$("#bn").value.trim(); if(!raw) return; const v=ALIAS[raw.toLowerCase()]||raw;
       const st=g.states.find(f=>f.properties.name.toLowerCase()===v.toLowerCase()); const co=g.world.find(f=>f.properties.name.toLowerCase()===v.toLowerCase());
-      if(st){ if(!states.has(st.properties.name)) toggle("s",st.properties.name); else toast("Already on your map"); }
+      if(st){ if(!W){ beenScope="us"; } if(!states.has(st.properties.name)) toggle("s",st.properties.name); else toast("Already on your map"); }
       else if(co){ if(!countries.has(co.properties.name)) toggle("c",co.properties.name); else toast("Already on your map"); }
       else toast("Pick a country or U.S. state from the list (cities aren't on the map yet)"); };
   });
