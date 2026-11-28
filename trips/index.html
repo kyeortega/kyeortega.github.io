@@ -554,10 +554,15 @@ body.noscroll{overflow:hidden}
 .tc-link.plan{color:var(--sea);background:var(--info-bg);cursor:pointer}
 
 
-.top-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand tabs" "brand switch";align-items:start;column-gap:20px;row-gap:10px}
+.hero .brand{grid-area:brand;align-self:center}
+.top-r{display:contents}
+.hero .tabs{grid-area:tabs;justify-self:end}
+.hero .tswitch{grid-area:switch;justify-self:end}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"tabs" "brand" "switch"}.hero .tswitch{justify-self:start}}
 .tswitch{display:inline-flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 5px 4px 14px;font-weight:900;color:var(--muted);font-size:13px}
 .tswitch select{border:0;background:var(--brown);color:var(--paper);border-radius:999px;padding:8px 12px;font-weight:900;font-family:var(--f-display);font-size:16px;max-width:min(62vw,320px)}
-@media (max-width:560px){.top-r{width:100%}.tswitch{width:100%;justify-content:space-between}.tswitch select{flex:1;max-width:none;min-width:0}}
+@media (max-width:560px){.hero .tswitch{justify-self:stretch}.tswitch{justify-content:space-between}.tswitch select{flex:1;max-width:none;min-width:0}}
 @media (max-width:640px){.pass-stub{border-left:0;padding-left:0}}
 
 
