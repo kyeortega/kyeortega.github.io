@@ -512,6 +512,13 @@ body.noscroll{overflow:hidden}
 .pin-n b{position:absolute;inset:0;display:grid;place-items:center;transform:rotate(45deg);color:#fff;font:800 11px var(--f-body)}
 .drop-line{position:relative;margin:4px 0;height:30px;border:2px dashed var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);font-size:12px;font-weight:800;display:grid;place-items:center;pointer-events:none}
 @media (pointer:coarse){.grip{width:34px;height:40px;top:6px;right:4px;color:var(--muted)}.card{padding-right:40px!important}}
+.filt > summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700}
+.filt > summary::-webkit-details-marker{display:none}
+.filt-l{color:var(--muted)}.filt-v{display:inline-flex;align-items:center;gap:6px;color:var(--brown)}
+.filt[open] > summary .chev{transform:rotate(180deg)}
+.filt .filters{margin-top:10px}
+.day-f{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.add-stop{border-style:dashed!important;color:var(--accent)!important;border-color:color-mix(in srgb,var(--accent) 50%,var(--line))!important}
 /* ===== Cozy island theme (overrides): cream paper, leaf green, sky blue, rounded type, chunky pressed buttons ===== */
 #view.cozy{
   --bg:#f6f0dc; --paper:#fffbee; --panel:#fffdf6; --ink:#4a3b2a; --muted:#7c6a55; --faint:#a3917a; --line:#e8dcbc; --soft:#f1e8cd; --grid:#eadfc0;
@@ -891,6 +898,7 @@ function renderPlan(el){
   const pastLessons=Object.values(trips).filter(x=>x.id!==t.id && x.lessons && x.lessons.length && x.state && x.state===t.state);
   if(!t.packing) mergePacking(t);
   const res=t.reservations||[];
+  let filtOpen=false; try{ filtOpen=localStorage.getItem("triphub.filtOpen")==="1"; }catch(e){}
   const pack=t.packing||[]; const packDone=pack.filter(p=>p.done).length;
   const started=t.start&&t.start<=today(); const allPacked=pack.length&&packDone===pack.length;
   let packPref=null; try{ packPref=localStorage.getItem("triphub.packOpen."+t.id); }catch(e){}
@@ -948,7 +956,8 @@ function renderPlan(el){
 
     <section class="sec o5" id="s-places">
       <div class="sec-h"><h2>Places to visit</h2><button class="btn small" id="addP">+ Add place</button></div>
-      <div class="filters">${["all",...Object.keys(KINDS)].map(k=>`<button class="chip ${filter===k?"on":""}" data-f="${k}">${k==="all"?"All":`<span class="dot" style="background:var(${KINDS[k].c})"></span>${KINDS[k].l}`}</button>`).join("")}</div>
+      <details class="filt" ${filtOpen?"open":""}><summary><span class="filt-l">Filter</span><span class="filt-v">${filter==="all"?"All types":`<span class="dot" style="background:var(${KINDS[filter].c})"></span>${esc(KINDS[filter].l)}`}</span><span class="chev" aria-hidden="true">▾</span></summary>
+      <div class="filters">${["all",...Object.keys(KINDS)].map(k=>`<button class="chip ${filter===k?"on":""}" data-f="${k}">${k==="all"?"All":`<span class="dot" style="background:var(${KINDS[k].c})"></span>${KINDS[k].l}`}</button>`).join("")}</div></details>
       <div class="list pool-list" data-list="0">${pool.filter(fpass).map(p=>cardHTML(p,null,false,days.length)).join("")||`<div class="empty-col">${pool.length?"None match this filter.":"Every place has a day. Drag one back here to unplan it."}</div>`}</div>
       <details class="rank-box" ${(t.places||[]).some(p=>p.reddit)?"open":""}><summary><span class="label">Redditors' favorites, ranked</span></summary><div class="rank">${rankHTML(t)}</div></details>
     </section>
@@ -1007,7 +1016,9 @@ function renderPlan(el){
   $("#pkRe").onclick=()=>{ mergePacking(t); save(t.id); render(); toast("Packing list updated from your plan and the weather"); };
   if($("#c-save")) $("#c-save").onclick=()=>{ const n=id=>$(id).value===""?null:+$(id).value; const c={hi:n("#c-hi"),lo:n("#c-lo"),rain:n("#c-rain")}; t.climate=(c.hi!=null&&c.lo!=null)?c:null; mergePacking(t); save(t.id); render(); };
   $("#optAll").onclick=()=>{ snap(t); let saved=0; days.forEach((_,i)=>{const d=i+1, before=schedule(t,d).travel; optimize(t,d).forEach((p,k)=>p.order=k); saved+=before-schedule(t,d).travel;}); save(t.id); render(); toast(saved>0?"Saved about "+dur(saved)+" of driving":"Already the fastest order",saved>0); };
-  el.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f; render();});
+  el.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f; try{localStorage.setItem("triphub.filtOpen","0");}catch(e){} render();});
+  const fd=el.querySelector(".filt"); if(fd) fd.addEventListener("toggle",()=>{ try{localStorage.setItem("triphub.filtOpen",fd.open?"1":"0");}catch(e){} });
+  el.querySelectorAll("[data-addday]").forEach(b=>b.onclick=()=>openPlace(t,null,+b.dataset.addday));
   el.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{ snap(t); const d=+b.dataset.opt, s0=schedule(t,d); optimize(t,d).forEach((p,k)=>p.order=k); const s=schedule(t,d); lastDelta[d]=s.travel-s0.travel; activeDay=d; save(t.id); render(); toast(s0.travel-s.travel>0?"Day "+d+": saved "+dur(s0.travel-s.travel):(s.issues<s0.issues?"Day "+d+": fixed a timing conflict":"Day "+d+" is already the fastest order"),true); });
   el.querySelectorAll(".rank-i[data-pid], .card").forEach(c=>c.addEventListener("click",e=>{ if(c.dataset.dragged||e.target.closest("button")) return; const p=(t.places||[]).find(x=>x.id===c.dataset.pid); if(p) openPlace(t,p);}));
   el.querySelectorAll(".day-h").forEach(h=>h.addEventListener("click",e=>{ if(e.target.closest("button")) return; setDay(t,+h.dataset.dayh); }));
@@ -1072,7 +1083,7 @@ function daySection(t,d,n,s,fpass){
       ${rows.map((r,ri)=>(r.leg?`<div class="leg"><span>${legTxt(r)}</span></div>`:"")+cardHTML(r.p,r,!fpass(r.p),0,{n:ri+1,col:dayColor(n)})).join("")||`<div class="empty-col">Drag places here, or tap "Day ${n}" on a place above.</div>`}
       ${rows.length?`<div class="leg end"><span>${s.back?MODES[s.backMode]+" "+dur(s.back)+(s.backKm?" · "+mi(s.backKm):"")+" back to ":"Back at "}${esc((d.end||d.start)?.name||"lodging")} · about ${fmt(s.finish)}</span></div>`:""}
     </div>
-    ${rows.length>1?`<div class="day-f"><button class="btn small" data-opt="${n}">Optimize Day ${n}</button></div>`:""}
+    <div class="day-f"><button class="btn small add-stop" data-addday="${n}">+ Add a place</button>${rows.length>1?`<button class="btn small" data-opt="${n}">Optimize Day ${n}</button>`:""}</div>
   </section>`;
 }
 
@@ -1239,8 +1250,8 @@ function drop(t,pid,toDay,listEl,y){
 function dialog(html,onMount){ const s=document.createElement("div"); s.className="scrim"; s.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${html}</div>`; s.addEventListener("click",e=>{if(e.target===s) s.remove();}); document.body.appendChild(s); onMount(s,()=>s.remove()); const f=s.querySelector("input,select,textarea"); if(f) f.focus(); }
 const slug=s=>(s||"trip").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)+"-"+Math.random().toString(36).slice(2,6);
 
-function openPlace(t,p){
-  const isNew=!p; p=p||{id:"p-"+Math.random().toString(36).slice(2,9),kind:"gem",day:0,duration:60};
+function openPlace(t,p,day){
+  const isNew=!p; p=p||{id:"p-"+Math.random().toString(36).slice(2,9),kind:"gem",day:day||0,duration:60,order:day?dayPlaces(t,day).length:0};
   selPlace=p.id;
   const dayOpts=`<option value="0">Not placed</option>`+(t.days||[]).map((d,i)=>`<option value="${i+1}" ${p.day===i+1?"selected":""}>Day ${i+1} · ${esc(niceDate(d.date))}</option>`).join("");
   dialog(`<h2>${isNew?"Add a place":esc(p.name)}</h2>
