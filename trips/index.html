@@ -501,6 +501,15 @@ body.noscroll{overflow:hidden}
 .card.flash{animation:cardflash 1.6s ease-out}
 @keyframes cardflash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 70%,transparent)}25%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
 .mk-hl .drop{transform:rotate(-45deg) scale(1.3);box-shadow:0 0 0 4px rgba(255,255,255,.9),0 3px 10px rgba(0,0,0,.4)}
+.card{touch-action:pan-y!important;position:relative;padding-right:30px!important}
+.grip{position:absolute;top:10px;right:8px;width:22px;height:30px;display:grid;place-items:center;color:var(--faint);cursor:grab;touch-action:none;border-radius:6px}
+.grip svg{width:10px;height:18px;fill:currentColor}
+.card:hover .grip{color:var(--muted);background:var(--soft)}
+.nm-row{display:flex;align-items:flex-start;gap:8px}
+.pin-n{flex:none;position:relative;width:24px;height:24px;margin-top:-1px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--pc);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.pin-n b{position:absolute;inset:0;display:grid;place-items:center;transform:rotate(45deg);color:#fff;font:800 11px var(--f-body)}
+.drop-line{position:relative;margin:4px 0;height:30px;border:2px dashed var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);font-size:12px;font-weight:800;display:grid;place-items:center;pointer-events:none}
+@media (pointer:coarse){.grip{width:34px;height:40px;top:6px;right:4px;color:var(--muted)}.card{padding-right:40px!important}}
 /* ===== Cozy island theme (overrides): cream paper, leaf green, sky blue, rounded type, chunky pressed buttons ===== */
 #view.cozy{
   --bg:#f6f0dc; --paper:#fffbee; --panel:#fffdf6; --ink:#4a3b2a; --muted:#7c6a55; --faint:#a3917a; --line:#e8dcbc; --soft:#f1e8cd; --grid:#eadfc0;
@@ -1058,7 +1067,7 @@ function daySection(t,d,n,s,fpass){
       ${rows.length?`<span class="sum"><span class="flag info">${rows.length} stop${rows.length>1?"s":""}${delta?` · ${delta<0?"−":"+"}${dur(Math.abs(delta))} after your change`:""}</span>${b?`<span class="flag bad">${b} conflict${b>1?"s":""}</span>`:""}${wn?`<span class="flag warn">${wn} heads-up</span>`:""}${!b&&!wn?`<span class="flag good">Timing works</span>`:""}</span>`:""}</div>
     </div>
     <div class="list" data-list="${n}">
-      ${rows.map(r=>(r.leg?`<div class="leg"><span>${legTxt(r)}</span></div>`:"")+cardHTML(r.p,r,!fpass(r.p))).join("")||`<div class="empty-col">Drag places here, or tap "Day ${n}" on a place above.</div>`}
+      ${rows.map((r,ri)=>(r.leg?`<div class="leg"><span>${legTxt(r)}</span></div>`:"")+cardHTML(r.p,r,!fpass(r.p),0,{n:ri+1,col:dayColor(n)})).join("")||`<div class="empty-col">Drag places here, or tap "Day ${n}" on a place above.</div>`}
       ${rows.length?`<div class="leg end"><span>${s.back?MODES[s.backMode]+" "+dur(s.back)+(s.backKm?" · "+mi(s.backKm):"")+" back to ":"Back at "}${esc((d.end||d.start)?.name||"lodging")} · about ${fmt(s.finish)}</span></div>`:""}
     </div>
     ${rows.length>1?`<div class="day-f"><button class="btn small" data-opt="${n}">Optimize Day ${n}</button></div>`:""}
@@ -1086,7 +1095,7 @@ function openRes(t,i,type){
   });
 }
 
-function cardHTML(p,r,dim,nDays){
+function cardHTML(p,r,dim,nDays,pin){
   const k=KINDS[p.kind]||KINDS.other; const flags=(r?r.flags:[]).filter(f=>f[0]!=="info").map(f=>f[0]==="free"?["info",f[1]]:f);
   const tags=[]; if(p.fixed) tags.push(["info","Ticket "+fmt(toMin(p.fixed))]); else if(p.ticket) tags.push(["info","Book ahead"]); if(p.reddit) tags.push(["good","Reddit #"+p.reddit]);
   const hours=p.open||p.close?`${p.open?fmt(toMin(p.open)):"?"} – ${p.close?fmt(toMin(p.close)):"late"}`:"";
@@ -1094,13 +1103,13 @@ function cardHTML(p,r,dim,nDays){
   return `<div class="card ${selPlace===p.id?"sel":""}" data-pid="${esc(p.id)}" style="${dim?"opacity:.4":""}">
     ${r?`<div class="when"><b>${t[0]}</b><small>${t[1]}</small></div>`:""}
     <div class="card-b">
-      <span class="nm">${esc(p.name)}</span>
+      <span class="nm-row">${pin?`<span class="pin-n" style="--pc:${pin.col}" aria-label="Stop ${pin.n}"><b>${pin.n}</b></span>`:""}<span class="nm">${esc(p.name)}</span></span>
       <span class="kind"><span class="dot" style="background:var(${k.c})"></span>${esc(k.l)}${p.duration?` · ${dur(+p.duration)}`:""}</span>
       ${hours?`<span class="meta">Open ${esc(hours)}</span>`:""}
       ${tags.length?`<div class="tags">${tags.map(f=>`<span class="flag ${f[0]}">${esc(f[1])}</span>`).join("")}</div>`:""}
       ${flags.length?`<div class="flags">${flags.map(f=>`<span class="flag ${f[0]}">${esc(f[1])}</span>`).join("")}</div>`:""}
       ${nDays?`<div class="quick">Add to ${Array.from({length:nDays},(_,i)=>`<button type="button" data-qa="${i+1}" aria-label="Add ${esc(p.name)} to day ${i+1}">Day ${i+1}</button>`).join("")}</div>`:""}
-    </div></div>`;
+    </div><span class="grip" title="Drag to move" aria-hidden="true"><svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span></div>`;
 }
 
 function rankHTML(t){
@@ -1176,9 +1185,9 @@ function enableDrag(t){
   cols.querySelectorAll(".card").forEach(card=>{
     card.addEventListener("pointerdown",e=>{
       if(e.button>0||e.target.closest("button")) return;
-      const sx=e.clientX, sy=e.clientY; let ghost=null, moved=false, hl=null, timer=null;
-      const isTouch=e.pointerType==="touch"; let armed=!isTouch;
-      if(isTouch) timer=setTimeout(()=>{armed=true; card.style.borderColor="var(--accent)";},220);
+      const isTouch=e.pointerType!=="mouse"; if(isTouch&&!e.target.closest(".grip")) return;
+      const sx=e.clientX, sy=e.clientY; let ghost=null, moved=false, hl=null, timer=null; let armed=true; let line=null;
+      if(isTouch) e.preventDefault();
       const move=ev=>{
         if(!armed){ if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>8){cleanup();} return; }
         if(!moved && Math.hypot(ev.clientX-sx,ev.clientY-sy)<6) return;
@@ -1187,6 +1196,12 @@ function enableDrag(t){
         ghost.style.left=(ev.clientX-30)+"px"; ghost.style.top=(ev.clientY-20)+"px";
         const under=document.elementFromPoint(ev.clientX,ev.clientY); const list=under&&under.closest(".list");
         if(hl&&hl!==list) hl.classList.remove("drop-hl"); if(list){list.classList.add("drop-hl"); hl=list;}
+        if(!line){ line=document.createElement("div"); line.className="drop-line"; }
+        if(list){ const cs=[...list.querySelectorAll(".card")].filter(c=>c!==card); let i=cs.findIndex(c=>{const r=c.getBoundingClientRect(); return ev.clientY<r.top+r.height/2;});
+          if(i<0){ const endLeg=list.querySelector(".leg.end"); list.insertBefore(line,endLeg||null); }
+          else { let ref=cs[i]; const prev=ref.previousElementSibling; if(prev&&prev.classList.contains("leg")&&prev!==line) ref=prev; list.insertBefore(line,ref); }
+          line.textContent=list.dataset.list==="0"?"Move back to places":`Stop ${i<0?cs.length+1:i+1} · Day ${list.dataset.list}`; }
+        else if(line.parentNode) line.remove();
         if(ev.clientY>innerHeight-70) window.scrollBy(0,14); else if(ev.clientY<70) window.scrollBy(0,-14);
       };
       const up=ev=>{
@@ -1198,7 +1213,7 @@ function enableDrag(t){
         }
         cleanup();
       };
-      function cleanup(){ clearTimeout(timer); card.classList.remove("dragging"); card.style.borderColor=""; if(ghost) ghost.remove(); if(hl) hl.classList.remove("drop-hl"); window.removeEventListener("pointermove",move); window.removeEventListener("pointerup",up); window.removeEventListener("pointercancel",cleanup); }
+      function cleanup(){ clearTimeout(timer); if(line&&line.parentNode) line.remove(); card.classList.remove("dragging"); card.style.borderColor=""; if(ghost) ghost.remove(); if(hl) hl.classList.remove("drop-hl"); window.removeEventListener("pointermove",move); window.removeEventListener("pointerup",up); window.removeEventListener("pointercancel",cleanup); }
       window.addEventListener("pointermove",move,{passive:false}); window.addEventListener("pointerup",up); window.addEventListener("pointercancel",cleanup);
     });
   });
