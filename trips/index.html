@@ -395,7 +395,7 @@ body.noscroll{overflow:hidden}
 .bmeter{height:10px;border-radius:999px;background:var(--soft);overflow:hidden}.bmeter span{display:block;height:100%;background:var(--accent);border-radius:999px}
 .been-card{background:var(--panel);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .bm-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.bm-h .been-add{flex:1 1 300px;max-width:440px;flex-wrap:nowrap}.bm-h .been-add input{flex:1 1 auto}
+.bm-h .been-add{flex:1 1 300px;max-width:440px;flex-wrap:nowrap}.bm-h .been-add input{flex:1 1 0;min-width:0}.bm-h .been-add .btn{flex:none}
 .bm-body{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;align-items:stretch}
 .bm-list{background:var(--paper);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;max-height:520px;overflow:auto}
 .bm-lh{display:flex;align-items:center;justify-content:space-between}.bm-lh h3{margin:0;font-size:20px}
@@ -411,6 +411,51 @@ body.noscroll{overflow:hidden}
 #view.cozy .bp:hover{fill:#d8efd9}
 #view.cozy .bp.on{fill:var(--accent);stroke:#2f7a46}
 #view.cozy .bchip{transform:none!important}
+
+/* plan card + map panel layout */
+.nowrap{white-space:nowrap}
+.trip-pick{align-items:flex-start}
+.trip-pick .pass-actions{flex:none}
+.rtag{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;color:var(--muted);background:var(--paper)}
+.plan-map .day-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}
+.plan-map .day-tabs::-webkit-scrollbar{display:none}
+.plan-map .day-tabs button{flex:none;display:inline-flex;align-items:center;gap:6px}
+.plan-map .day-tabs button .dot{width:8px;height:8px}
+.plan-map .day-tabs button.on .dot{box-shadow:0 0 0 2px #fff}
+.map-sub .mono{font-size:14px}
+.map-wrap{position:relative;flex:1;min-height:0;display:flex}
+.plan-map .map-wrap #map{flex:1;height:auto;aspect-ratio:auto;min-height:320px}
+.map-ctl{position:absolute;top:10px;right:10px;z-index:1000;display:flex;flex-direction:column;gap:6px}
+.mc{position:relative;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 6px rgba(0,0,0,.18);color:var(--brown);cursor:pointer;padding:0}
+.mc:hover{border-color:var(--accent)}
+.mc svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mc select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.mc .cl{display:none}.mc.on .cl{display:inline}.mc.on .ex{display:none}
+.map-foot{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.map-foot .legend{font-size:12px;gap:4px 12px}
+@media (max-width:1000px){.plan-map .map-wrap{flex:none;aspect-ratio:4/5;max-height:78vh}.plan-map .map-wrap #map{min-height:0}}
+@media (max-width:640px){
+  .trip-name{font-size:32px}
+  .trip-pick .pass-actions .btn{padding:6px 10px;font-size:13px}
+  .pass-row{grid-template-columns:1fr!important;gap:8px}
+  .pass-row > div:nth-child(2){order:0!important;grid-column:auto!important}
+  .pass-row > div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:baseline;flex-direction:row}
+  .pass-stub{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .pass-stub .big-save{font-size:26px}
+  .map-foot #gmap{flex:1 1 100%;text-align:center;justify-content:center}
+}
+.plan-map.full .map-wrap{flex:1;aspect-ratio:auto;max-height:none}
+#view.cozy .mc{border:2.5px solid var(--line);box-shadow:0 3px 0 var(--shadow)}
+
+.been-top{grid-template-columns:repeat(3,minmax(0,1fr))!important;padding:16px!important;gap:12px!important}
+.blbl{pointer-events:none;font-family:var(--f-body);font-weight:800}
+.blbl text{fill:#6b5a44;paint-order:stroke;stroke:#fffbee;stroke-width:3px;stroke-linejoin:round}
+.blbl.st text{font-size:15px}.blbl.st text.on{fill:#fff;stroke:#2f7a46}
+.blbl.st .ld{stroke:#9b8a70;stroke-width:1}
+.blbl.cont text{font-size:20px;fill:#3f6f86;stroke:#d7eef7;stroke-width:4px;letter-spacing:.02em}
+.blbl.cont text.on{fill:#2f7a46}
+.blbl.cont .n{font-size:14px}
+@media (max-width:640px){.been-top{grid-template-columns:repeat(3,minmax(0,1fr))!important;padding:10px!important;gap:8px!important}.bstat{padding:10px}.bstat b{font-size:24px!important}.bstat b small{display:block;font-size:12px}.bstat > small{display:none}}
 /* ===== Cozy island theme (overrides): cream paper, leaf green, sky blue, rounded type, chunky pressed buttons ===== */
 #view.cozy{
   --bg:#f6f0dc; --paper:#fffbee; --panel:#fffdf6; --ink:#4a3b2a; --muted:#7c6a55; --faint:#a3917a; --line:#e8dcbc; --soft:#f1e8cd; --grid:#eadfc0;
@@ -802,19 +847,18 @@ function renderPlan(el){
    <div class="plan-main">
     <section class="pass o1">
       <div class="pass-main">
-        <div class="trip-pick"><h2 class="trip-name">${esc(t.name)}</h2></div>
-        <div class="pass-meta">${countdown?`<span class="count">${countdown}</span>`:""}<span class="muted">${esc(range(t))}</span><span class="muted">· ${esc(REGIONS[t.region]||"")}</span></div>
+        <div class="trip-pick"><h2 class="trip-name">${esc(t.name)}</h2><div class="pass-actions"><button class="btn small" id="et">Edit trip</button><button class="btn small" id="nt">+ New trip</button></div></div>
+        <div class="pass-meta">${countdown?`<span class="count">${countdown}</span>`:""}<span class="muted nowrap">${esc(range(t))}</span>${REGIONS[t.region]?`<span class="rtag">${esc(REGIONS[t.region])}</span>`:""}</div>
         <div class="pass-row">
           <div><span class="label">Arrive</span><span class="v">${esc(t.arrival||"—")}</span></div>
           <div><span class="label">Stay</span><span class="v">${esc(t.lodging||"—")}</span></div>
           <div><span class="label">Depart</span><span class="v">${esc(t.departure||"—")}</span></div>
         </div>
-        <div class="pass-actions"><button class="btn small" id="et">Edit trip</button><button class="btn small" id="nt">+ New trip</button></div>
         ${pastLessons.length?`<div class="flag info">You've been to ${esc(t.state)} before. <a href="#" id="seeL" data-trip="${esc(pastLessons[0].id)}" style="color:inherit">Read your notes from ${esc(pastLessons[0].name)}</a></div>`:""}
       </div>
       <div class="pass-stub">
         <div><span class="label">On the road</span><div class="big-save mono">${dur(totalTravel)}</div><span class="hint">all days, estimated</span></div>
-        <button class="btn primary" id="optAll">Optimize every day</button>
+        <button class="btn primary" id="optAll">Optimize days</button>
       </div>
     </section>
 
@@ -863,14 +907,18 @@ function renderPlan(el){
    </div>
 
    <aside class="plan-map o6">
-     <div class="map-h"><div class="day-tabs">${days.map((d,i)=>`<button class="${i+1===activeDay?"on":""}" data-md="${i+1}">Day ${i+1}</button>`).join("")}</div>
+     <div class="day-tabs" role="tablist" aria-label="Map days"><button data-mscope="all" class="${mapScope==="all"?"on":""}">All days</button>${days.map((d,i)=>`<button class="${mapScope==="day"&&i+1===activeDay?"on":""}" data-md="${i+1}"><span class="dot" style="background:${dayColor(i+1)}"></span>Day ${i+1}</button>`).join("")}</div>
+     <div class="map-sub"><span class="mono" id="mapTot">${mapTotText(t,scheds)}</span>
        <div class="modes" role="group" aria-label="How you get around">${Object.entries(MODES).map(([k,l])=>`<button class="${(t.mode||"drive")===k?"on":""}" data-mode="${k}" aria-pressed="${(t.mode||"drive")===k}">${l}</button>`).join("")}</div></div>
-     <div class="map-sub"><span class="mono" id="mapTot">${scheds[activeDay-1]?dur(scheds[activeDay-1].travel)+" · "+mi(scheds[activeDay-1].km):""}</span><a class="btn small" id="gmap" target="_blank" rel="noopener" href="#">Open live map</a></div>
-     <div class="map-tools"><div class="seg" role="group" aria-label="What the map shows"><button data-scope="day" class="${mapScope==="day"?"on":""}">This day</button><button data-scope="all" class="${mapScope==="all"?"on":""}">Whole trip</button></div>
-       <label class="mstyle"><span class="sr">Map style</span><select id="mapStyle"><option value="streets">Streets</option><option value="light">Light</option><option value="satellite">Satellite</option><option value="terrain">Terrain</option></select></label>
-       <button class="btn small" id="fitBtn">Fit to stops</button><button class="btn small" id="lodgeBtn">Lodging</button><button class="btn small" id="expandMap">Full screen</button></div>
-     <div id="map" role="region" aria-label="Route map"></div>
-     <div class="legend">${days.map((d,i)=>`<span><span class="dot" style="background:${dayColor(i+1)}"></span>Day ${i+1}</span>`).join("")}<span><span class="dot" style="background:var(--line)"></span>Other days</span><span><span class="dot" style="border:2px solid var(--muted)"></span>Not planned</span><span><span class="dot" style="background:var(--brown);border-radius:2px"></span>Lodging</span></div>
+     <div class="map-wrap"><div id="map" role="region" aria-label="Route map"></div>
+       <div class="map-ctl">
+         <label class="mc" title="Map style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".5"/></svg><span class="sr">Map style</span><select id="mapStyle"><option value="streets">Streets</option><option value="light">Light</option><option value="satellite">Satellite</option><option value="terrain">Terrain</option></select></label>
+         <button class="mc" id="fitBtn" title="Fit to stops" aria-label="Fit to stops"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+         <button class="mc" id="lodgeBtn" title="Go to lodging" aria-label="Go to lodging"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></button>
+         <button class="mc" id="expandMap" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ex" d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/><path class="cl" d="M6 6l12 12M18 6 6 18"/></svg></button>
+       </div></div>
+     <div class="map-foot"><a class="btn small" id="gmap" target="_blank" rel="noopener" href="#">Open live map</a>
+       <div class="legend"><span><span class="dot" style="border:2px solid var(--muted)"></span>Not planned</span><span><span class="dot" style="background:var(--line)"></span>Other days</span><span><span class="dot" style="background:var(--brown);border-radius:2px"></span>Lodging</span></div></div>
    </aside>
   </div>`;
 
@@ -883,7 +931,7 @@ function renderPlan(el){
   el.querySelectorAll("[data-addres]").forEach(b=>b.onclick=()=>openRes(t,null,b.dataset.addres));
   el.querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>openRes(t,+b.dataset.res));
   el.querySelectorAll(".jump a:not(#allTrips)").forEach(a=>a.onclick=e=>{ e.preventDefault(); const x=document.querySelector(a.getAttribute("href")); if(x) x.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"}); if(a.dataset.jd) setDay(t,+a.dataset.jd); });
-  el.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>setDay(t,+b.dataset.md));
+  el.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{ const d=+b.dataset.md; if(mapScope!=="day"){ setScope("day"); if(d===activeDay){ drawMap(t); markMapTabs(); return; } } setDay(t,d); });
   el.querySelectorAll("[data-pk]").forEach(c=>c.onchange=()=>{ t.packing[+c.dataset.pk].done=c.checked; c.closest(".pk").classList.toggle("done",c.checked); save(t.id); const m=el.querySelector("#s-pack .sec-h .mono"); if(m) m.textContent=`${t.packing.filter(p=>p.done).length}/${t.packing.length} packed`; });
   el.querySelectorAll("[data-pkdel]").forEach(b=>b.onclick=e=>{ e.preventDefault(); t.packing.splice(+b.dataset.pkdel,1); save(t.id); render(); });
   $("#pkAdd").onsubmit=e=>{ e.preventDefault(); const v=$("#pk-new").value.trim(); if(!v) return; t.packing.push({id:"c-"+Date.now(),item:v,custom:true,done:false}); save(t.id); render(); setTimeout(()=>{const i=$("#pk-new"); if(i) i.focus();},0); };
@@ -913,12 +961,15 @@ function renderPlan(el){
 let dayObs=null;
 function setGmap(t){ const a=$("#gmap"); if(!a) return; const d=(t.days||[])[activeDay-1]; const pts=d?[d.start,...dayPlaces(t,activeDay),d.end||d.start].filter(p=>p&&p.lat!=null):[];
   if(pts.length<2){ a.hidden=true; return; } a.hidden=false; const m=t.mode||"drive"; a.href=gmap(pts,m); a.textContent=m==="transit"?"Open in Google Maps (first leg; use Directions per stop)":"Open Day "+activeDay+" in Google Maps"; }
+function setScope(v){ mapScope=v; try{localStorage.setItem("triphub.mapscope",v);}catch(e){} }
+function markMapTabs(){ document.querySelectorAll("[data-md]").forEach(b=>b.classList.toggle("on",mapScope==="day"&&+b.dataset.md===activeDay)); document.querySelectorAll("[data-mscope]").forEach(b=>b.classList.toggle("on",mapScope==="all")); const t=trips[curId]; const m=$("#mapTot"); if(m&&t) m.textContent=mapTotText(t); }
+function mapTotText(t,sc){ const days=t.days||[]; if(mapScope==="all"){ let tr=0,k=0; days.forEach((_,i)=>{ const s=sc?sc[i]:schedule(t,i+1); if(s){ tr+=s.travel; k+=s.km; } }); return "All days · "+dur(tr)+" · "+mi(k); }
+  const s=sc?sc[activeDay-1]:schedule(t,activeDay); return s?"Day "+activeDay+" · "+dur(s.travel)+" · "+mi(s.km):""; }
 function setDay(t,d){ if(d===activeDay) return; activeDay=d;
-  document.querySelectorAll("[data-md]").forEach(b=>b.classList.toggle("on",+b.dataset.md===d));
+  markMapTabs();
   document.querySelectorAll("[data-jd]").forEach(b=>b.classList.toggle("on",+b.dataset.jd===d));
   document.querySelectorAll("[data-sd]").forEach(b=>b.classList.toggle("on",+b.dataset.sd===d));
   document.querySelectorAll(".day").forEach(s=>s.classList.toggle("active",+s.dataset.day===d));
-  const s=schedule(t,d); const m=$("#mapTot"); if(m) m.textContent=s?dur(s.travel)+" · "+mi(s.km):"";
   drawMap(t); setGmap(t); }
 function watchDays(t){
   if(dayObs) dayObs.disconnect(); if(!("IntersectionObserver" in window)) return;
@@ -1010,7 +1061,7 @@ function drawMap(t){
       L.polyline(line,{color:col,weight:dim?3:5,opacity:dim?.55:.9,dashArray:(c&&c.geo)?(m==="walk"?"2 8":null):"8 8",lineCap:"round"}).bindTooltip(`${MODES[m]} ${dur(drive(a,b,m))} · ${mi(roadKm(a,b,m))}`,{sticky:true}).addTo(LL);
       if(!c&&m!=="transit") queueLeg(a,b,m); }
     if(day) [day.start,day.end].filter((p,i,arr)=>p&&p.lat!=null&&(i===0||!arr[0]||p.name!==arr[0].name)).forEach(p=>L.marker([p.lat,p.lng],{icon:houseIcon(),zIndexOffset:500}).bindTooltip(p.name).addTo(LL));
-    list.forEach((p,i)=>L.marker([p.lat,p.lng],{icon:dropIcon(i+1,col,selPlace===p.id,dim),zIndexOffset:dim?800:1000}).bindTooltip((mapScope==="all"?"Day "+d+" · ":"")+p.name,{permanent:mapScope==="day"&&list.length<=8,direction:"right",offset:[12,-18],className:"lbl"}).on("click",()=>openPlace(t,p)).addTo(LL));
+    list.forEach((p,i)=>L.marker([p.lat,p.lng],{icon:dropIcon(i+1,col,selPlace===p.id,dim),zIndexOffset:dim?800:1000}).bindTooltip((mapScope==="all"?"Day "+d+" · ":"")+p.name,{permanent:mapScope==="day"&&list.length<=8&&(($("#map")||{}).clientWidth||0)>=480,direction:"right",offset:[12,-18],className:"lbl"}).on("click",()=>openPlace(t,p)).addTo(LL));
     seq.forEach(p=>fitPts.push([p.lat,p.lng])); });
   lastFit=fitPts; fitMap();
   setTimeout(()=>LM&&LM.invalidateSize(),60);
@@ -1029,10 +1080,10 @@ function lodgingPts(){ const t=trips[curId]; const d=(t&&t.days||[])[activeDay-1
 const dropIcon=(n,col,sel,dim)=>L.divIcon({className:"",html:`<span class="drop${sel?" sel":""}${dim?" dim":""}" style="--pc:${col}"><b>${n}</b></span>`,iconSize:[30,38],iconAnchor:[15,36]});
 function wireMapControls(t){
   const ms=$("#mapStyle"); if(ms){ ms.value=mapStyle; ms.onchange=()=>{ mapStyle=ms.value; try{localStorage.setItem("triphub.mapstyle",mapStyle);}catch(e){} setTiles(); }; }
-  document.querySelectorAll("[data-scope]").forEach(b=>b.onclick=()=>{ mapScope=b.dataset.scope; try{localStorage.setItem("triphub.mapscope",mapScope);}catch(e){} document.querySelectorAll("[data-scope]").forEach(x=>x.classList.toggle("on",x===b)); drawMap(t); });
+  document.querySelectorAll("[data-mscope]").forEach(b=>b.onclick=()=>{ setScope("all"); markMapTabs(); drawMap(t); });
   const fb=$("#fitBtn"); if(fb) fb.onclick=()=>fitMap();
   const lb=$("#lodgeBtn"); if(lb) lb.onclick=()=>fitMap("lodging");
-  const xb=$("#expandMap"); if(xb) xb.onclick=()=>{ const a=document.querySelector(".plan-map"); const on=a.classList.toggle("full"); document.body.classList.toggle("noscroll",on); xb.textContent=on?"Close map":"Full screen"; setTimeout(()=>{ LM&&LM.invalidateSize(); fitMap(); },80); };
+  const xb=$("#expandMap"); if(xb) xb.onclick=()=>{ const a=document.querySelector(".plan-map"); const on=a.classList.toggle("full"); document.body.classList.toggle("noscroll",on); xb.classList.toggle("on",on); xb.title=on?"Close full screen":"Full screen"; xb.setAttribute("aria-label",xb.title); setTimeout(()=>{ LM&&LM.invalidateSize(); fitMap(); },80); };
 }
 
 /* ---------- hosted: real road + walking times (OpenStreetMap routing) ---------- */
@@ -1326,11 +1377,9 @@ function renderBeen(el){
   const list=W?[...countries].sort().map(k=>chip(k,ac.get(k),"c")):[...states].sort().map(k=>chip(k,as.get(k),"s"));
   el.innerHTML=`<div class="been">
     <section class="been-top">
-      <h2 class="page-h been-h">You've been to <span class="hl">${countries.size}</span> ${countries.size===1?"country":"countries"} and <span class="hl">${states.size}</span> U.S. ${states.size===1?"state":"states"}.</h2>
-      <div class="been-stats">
-        <div class="bstat"><span class="label">Countries</span><b>${countries.size}<small> of 195</small></b><div class="bmeter"><span style="width:${Math.max(pc,2)}%"></span></div><small>${pc}% of the world</small></div>
-        <div class="bstat"><span class="label">U.S. states</span><b>${states.size}<small> of 50</small></b><div class="bmeter"><span style="width:${Math.max(ps,2)}%"></span></div><small>${ps}% of the states</small></div>
-      </div>
+      <div class="bstat"><span class="label">Countries</span><b>${countries.size}<small> of 195</small></b><div class="bmeter"><span style="width:${Math.max(pc,2)}%"></span></div><small>${pc}% of the world</small></div>
+      <div class="bstat"><span class="label">U.S. states</span><b>${states.size}<small> of 50</small></b><div class="bmeter"><span style="width:${Math.max(ps,2)}%"></span></div><small>${ps}% of the states</small></div>
+      <div class="bstat"><span class="label">Continents</span><b id="bCont">–<small> of 7</small></b><div class="bmeter"><span id="bContM" style="width:2%"></span></div><small id="bContL">&nbsp;</small></div>
     </section>
     <section class="been-card">
       <div class="bm-h">
@@ -1352,8 +1401,19 @@ function renderBeen(el){
     const names=(W?g.world:g.states).map(f=>f.properties.name); const dl=$("#beenList"); if(dl) dl.innerHTML=[...new Set(names)].sort().map(n=>`<option value="${esc(n)}">`).join("");
     const toggle=(kind,name)=>{ const auto=kind==="c"?ac.has(name):as.has(name); if(auto){ toast(name+" comes from your "+(kind==="c"?ac.get(name):as.get(name))+" trip"); return; }
       const arr=kind==="c"?BEEN.countries:BEEN.states; const i=arr.indexOf(name); if(i>=0) arr.splice(i,1); else { arr.push(name); if(kind==="s"&&!BEEN.countries.includes(US)&&!ac.has(US)) BEEN.countries.push(US); } saveBeen(); render(); };
-    if(W) draw("#bMap",g.world.filter(f=>f.properties.name!=="Antarctica"),d3.geoNaturalEarth1(),f=>countries.has(f.properties.name),f=>toggle("c",f.properties.name),960,480);
-    else draw("#bMap",g.states,d3.geoAlbersUsa(),f=>states.has(f.properties.name),f=>toggle("s",f.properties.name),960,560);
+    const cont=new Set(g.world.filter(f=>countries.has(f.properties.name)).map(continentOf));
+    const bc=$("#bCont"); if(bc){ bc.innerHTML=`${cont.size}<small> of 7</small>`; $("#bContM").style.width=Math.max(Math.round(cont.size/7*100),2)+"%"; $("#bContL").textContent=cont.size?[...cont].sort().join(", "):"None yet"; }
+    if(W) draw("#bMap",g.world.filter(f=>f.properties.name!=="Antarctica"),d3.geoNaturalEarth1(),f=>countries.has(f.properties.name),f=>toggle("c",f.properties.name),960,480,(svg,proj)=>{
+      const per={}; g.world.forEach(f=>{ if(countries.has(f.properties.name)){ const c=continentOf(f); per[c]=(per[c]||0)+1; } });
+      const gl=svg.append("g").attr("class","blbl cont");
+      CONT_LBL.forEach(([n,lon,lat])=>{ const [x,y]=proj([lon,lat]); const t=gl.append("text").attr("x",x).attr("y",y).attr("text-anchor","middle").attr("class",per[n]?"on":""); t.append("tspan").text(n); if(per[n]) t.append("tspan").attr("x",x).attr("dy","1.15em").attr("class","n").text(per[n]+" visited"); }); });
+    else draw("#bMap",g.states,d3.geoAlbersUsa(),f=>states.has(f.properties.name),f=>toggle("s",f.properties.name),960,560,(svg,proj,path,feats)=>{
+      const gl=svg.append("g").attr("class","blbl st"); const side=[];
+      feats.forEach(f=>{ const ab=ST_AB[f.properties.name]; if(!ab) return; const c=path.centroid(f); if(!c||isNaN(c[0])) return; const on=states.has(f.properties.name);
+        if(ST_SMALL.has(ab)) side.push({ab,c,on}); else { const tx=gl.append("text").attr("x",c[0]+(ST_NUDGE[ab]||[0,0])[0]).attr("y",c[1]+(ST_NUDGE[ab]||[0,0])[1]).attr("text-anchor","middle").attr("dy",".35em").text(ab); if(on) tx.attr("class","on"); } });
+      side.sort((a,b)=>a.c[1]-b.c[1]); let y0=-1e9; side.forEach(s=>{ let y=Math.max(s.c[1],y0+19); y0=y; const x=925;
+        gl.append("line").attr("x1",s.c[0]).attr("y1",s.c[1]).attr("x2",x-14).attr("y2",y).attr("class","ld");
+        const tx=gl.append("text").attr("x",x).attr("y",y).attr("text-anchor","middle").attr("dy",".35em").text(s.ab); if(s.on) tx.attr("class","on"); }); });
     $("#beenAdd").onsubmit=e=>{ e.preventDefault(); const raw=$("#bn").value.trim(); if(!raw) return; const v=ALIAS[raw.toLowerCase()]||raw;
       const st=g.states.find(f=>f.properties.name.toLowerCase()===v.toLowerCase()); const co=g.world.find(f=>f.properties.name.toLowerCase()===v.toLowerCase());
       if(st){ if(!W){ beenScope="us"; } if(!states.has(st.properties.name)) toggle("s",st.properties.name); else toast("Already on your map"); }
@@ -1362,13 +1422,25 @@ function renderBeen(el){
   });
   $("#beenAdd").onsubmit=e=>{ e.preventDefault(); toast("Map is still loading"); };
 }
-function draw(sel,features,proj,isOn,onClick,W,H){
+const CONT_LBL=[["North America",-100,47],["South America",-60,-17],["Europe",18,53],["Africa",18,4],["Asia",92,46],["Oceania",134,-26]];
+function continentOf(f){ const n=f.properties.name; const O={"Russia":"Europe","Turkey":"Asia","Greenland":"North America","Fr. S. Antarctic Lands":"Africa","Cyprus":"Asia","Georgia":"Asia","Armenia":"Asia","Azerbaijan":"Asia","Kazakhstan":"Asia","Egypt":"Africa","Panama":"North America","Trinidad and Tobago":"South America","New Zealand":"Oceania","Papua New Guinea":"Oceania","Indonesia":"Asia","Timor-Leste":"Asia","Antarctica":"Antarctica"}; if(O[n]) return O[n];
+  const [lon,lat]=d3.geoCentroid(f);
+  if(lon<-25) return (lat<12&&lon>-82)?"South America":"North America";
+  if(lon>110&&lat<-8) return "Oceania"; if(lon>150||lon<-150) return "Oceania";
+  if(lon<=52&&lat<=37&&!(lon>34&&lat>12)) return "Africa";
+  if(lon>-25&&lon<=45&&lat>35) return "Europe";
+  return "Asia"; }
+const ST_AB={"Alabama":"AL","Alaska":"AK","Arizona":"AZ","Arkansas":"AR","California":"CA","Colorado":"CO","Connecticut":"CT","Delaware":"DE","District of Columbia":"DC","Florida":"FL","Georgia":"GA","Hawaii":"HI","Idaho":"ID","Illinois":"IL","Indiana":"IN","Iowa":"IA","Kansas":"KS","Kentucky":"KY","Louisiana":"LA","Maine":"ME","Maryland":"MD","Massachusetts":"MA","Michigan":"MI","Minnesota":"MN","Mississippi":"MS","Missouri":"MO","Montana":"MT","Nebraska":"NE","Nevada":"NV","New Hampshire":"NH","New Jersey":"NJ","New Mexico":"NM","New York":"NY","North Carolina":"NC","North Dakota":"ND","Ohio":"OH","Oklahoma":"OK","Oregon":"OR","Pennsylvania":"PA","Rhode Island":"RI","South Carolina":"SC","South Dakota":"SD","Tennessee":"TN","Texas":"TX","Utah":"UT","Vermont":"VT","Virginia":"VA","Washington":"WA","West Virginia":"WV","Wisconsin":"WI","Wyoming":"WY"};
+const ST_SMALL=new Set(["VT","NH","MA","RI","CT","NJ","DE","MD","DC"]);
+const ST_NUDGE={"MI":[12,22],"FL":[14,6],"LA":[-8,0],"KY":[4,2],"HI":[0,0],"ID":[0,14],"WV":[-2,4]};
+function draw(sel,features,proj,isOn,onClick,W,H,labels){
   const box=$(sel); if(!box) return; box.innerHTML="";
   proj.fitSize([W,H],{type:"FeatureCollection",features}); const path=d3.geoPath(proj);
   const svg=d3.select(box).append("svg").attr("viewBox",`0 0 ${W} ${H}`).attr("role","img");
   svg.append("g").selectAll("path").data(features).join("path").attr("d",path).attr("class",f=>"bp"+(isOn(f)?" on":"")).attr("tabindex",0)
     .on("click",(e,f)=>onClick(f)).on("keydown",(e,f)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); onClick(f);} })
     .append("title").text(f=>f.properties.name+(isOn(f)?" (been there)":""));
+  if(labels) labels(svg,proj,path,features);
 }
 
 /* ---------- trip journal: photos + notes ---------- */
