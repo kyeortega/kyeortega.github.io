@@ -10,6 +10,10 @@
 <title>Kye's PlanPort</title>
 <link rel="icon" type="image/svg+xml" href="/trips/favicon.svg">
 <link rel="apple-touch-icon" href="/trips/apple-touch-icon.png">
+<link rel="manifest" href="/trips/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PlanPort"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f0e2c4">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&family=Big+Shoulders+Display:wght@700;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
@@ -338,6 +342,8 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 .pool-rows .card.prow:last-child{border-bottom:0!important}
 .prow-t{display:flex;flex-direction:column;min-width:0;line-height:1.3}
 .prow-t b{font-weight:700}
+.greviews{color:var(--accent);font-weight:700;text-decoration:none;white-space:nowrap}
+.greviews:hover{text-decoration:underline}
 .bestfit{align-self:flex-start;margin-top:4px;border:1px solid color-mix(in srgb,var(--good,#3f6e4b) 35%,var(--line));background:color-mix(in srgb,var(--good,#3f6e4b) 10%,var(--panel));color:var(--good,#3f6e4b);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;cursor:pointer}
 .bestfit:hover{background:var(--good,#3f6e4b);color:#fff}
 .bestfit.none{border-color:var(--line);background:var(--soft);color:var(--faint);cursor:default;font-weight:600}
@@ -449,6 +455,7 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 .leaflet-tooltip.lbl{background:var(--panel);color:var(--ink);border:1px solid var(--line);font:600 12px var(--f-body);box-shadow:0 1px 3px rgba(0,0,0,.15);padding:2px 7px}
 .leaflet-tooltip.lbl::before{display:none}
 .leaflet-container{font-family:var(--f-body)}
+.login form#cf{display:flex;flex-direction:column;gap:10px}
 .login{max-width:440px;margin:40px auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:12px}
 .login h2{font-size:34px;font-weight:900;text-transform:uppercase;color:var(--brown)}
 .login form{display:flex;gap:8px;flex-wrap:wrap}
@@ -1278,7 +1285,7 @@ function renderPlan(el){
   const fd=el.querySelector(".filt"); if(fd) fd.addEventListener("toggle",()=>{ try{localStorage.setItem("triphub.filtOpen",fd.open?"1":"0");}catch(e){} });
   el.querySelectorAll("[data-addday]").forEach(b=>b.onclick=()=>openPlace(t,null,+b.dataset.addday));
   el.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{ snap(t); const d=+b.dataset.opt, s0=schedule(t,d); optimize(t,d).forEach((p,k)=>p.order=k); const s=schedule(t,d); lastDelta[d]=s.travel-s0.travel; activeDay=d; save(t.id); render(); toast(s0.travel-s.travel>0?"Day "+d+": saved "+dur(s0.travel-s.travel):(s.issues<s0.issues?"Day "+d+": fixed a timing conflict":"Day "+d+" is already the fastest order"),true); });
-  el.querySelectorAll(".rank-i[data-pid], .card").forEach(c=>c.addEventListener("click",e=>{ if(c.dataset.dragged||e.target.closest("button")) return; const p=(t.places||[]).find(x=>x.id===c.dataset.pid); if(p) openPlace(t,p);}));
+  el.querySelectorAll(".rank-i[data-pid], .card").forEach(c=>c.addEventListener("click",e=>{ if(c.dataset.dragged||e.target.closest("button,a")) return; const p=(t.places||[]).find(x=>x.id===c.dataset.pid); if(p) openPlace(t,p);}));
   el.querySelectorAll(".day-h").forEach(h=>h.addEventListener("click",e=>{ if(e.target.closest("button")) return; setDay(t,+h.dataset.dayh); }));
   const rc=el.querySelector("#rdCancel"); if(rc) rc.onclick=()=>{ t.reddit=null; delete t.reddit; save(t.id); render(); };
   const rn=el.querySelector("#rdNow"); if(rn) rn.addEventListener("click",()=>{ t.reddit.askedAt=new Date().toISOString(); save(t.id); setTimeout(render,50); });
@@ -1421,7 +1428,7 @@ function poolHTML(t,pool,days){
   const openK=PLACE_OPEN[t.id]===null?null:kinds.includes(PLACE_OPEN[t.id])?PLACE_OPEN[t.id]:kinds[0];
   const row=p=>{ const fx=toMin(p.fixed); const hrs=fx!=null?"🎟 "+shortT(fx):(p.open||p.close)?`Open ${p.open?shortT(toMin(p.open)):"?"}–${p.close?shortT(toMin(p.close)):"late"}`:"Hours not saved"; const bits=[hrs,p.reddit?"Reddit #"+p.reddit:""].filter(Boolean); const bf=days.length?bestDay(t,p):null;
     const popts=days.map((d,i)=>`<option value="${i+1}">Day ${i+1}${d.date?" · "+esc(niceDate(d.date).split(",")[0]):""}${d.title?" · "+esc(d.title):""}${bf&&bf.d===i+1?" ★ best fit":""}</option>`).join("");
-    return `<div class="card prow ${selPlace===p.id?"sel":""}" data-pid="${esc(p.id)}"><span class="prow-t"><b>${esc(p.name)}</b><span class="hint">${esc(bits.join(" · "))}</span>${days.length?(bf?`<button type="button" class="bestfit" data-bf="${bf.d}" title="Adds about ${bf.extra} min of travel to Day ${bf.d}">★ Best fit: Day ${bf.d}${bf.extra?` · +${bf.extra} min`:" · on the way"}</button>`:`<span class="bestfit none">Doesn't fit a day as planned</span>`):""}</span>${days.length?`<label class="qa"><span class="qa-pill" aria-hidden="true">+ Day<svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><select data-qa aria-label="Add ${esc(p.name)} to a day"><option value="" selected>Add to which day?</option>${popts}</select></label>`:""}<span class="grip" title="Drag to a day" aria-hidden="true"><svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span></div>`; };
+    return `<div class="card prow ${selPlace===p.id?"sel":""}" data-pid="${esc(p.id)}"><span class="prow-t"><b>${esc(p.name)}</b><span class="hint">${esc(bits.join(" · "))} · <a class="greviews" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.name,(t.cities||[])[0]||mainPlace(t)].filter(Boolean).join(", "))}" target="_blank" rel="noopener" title="Open this place's Google reviews">★ Google reviews</a></span>${days.length?(bf?`<button type="button" class="bestfit" data-bf="${bf.d}" title="Adds about ${bf.extra} min of travel to Day ${bf.d}">★ Best fit: Day ${bf.d}${bf.extra?` · +${bf.extra} min`:" · on the way"}</button>`:`<span class="bestfit none">Doesn't fit a day as planned</span>`):""}</span>${days.length?`<label class="qa"><span class="qa-pill" aria-hidden="true">+ Day<svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><select data-qa aria-label="Add ${esc(p.name)} to a day"><option value="" selected>Add to which day?</option>${popts}</select></label>`:""}<span class="grip" title="Drag to a day" aria-hidden="true"><svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span></div>`; };
   return `<div class="list pool-list" data-list="0">${kinds.map(k=>{ const items=pool.filter(p=>(KINDS[p.kind]?p.kind:"other")===k); return `<details class="pool-g" name="placeacc" data-poolg="${k}" ${k===openK?"open":""}><summary><span class="dot" style="background:var(${KINDS[k].c})"></span><span>${esc(KIND_PL[k]||KINDS[k].l)}</span><b>${items.length}</b><span class="chev" aria-hidden="true">▾</span></summary><div class="pool-rows">${items.map(row).join("")}</div></details>`; }).join("")}</div>`;
 }
 function cardHTML(p,r,dim,nDays,pin){
@@ -1523,7 +1530,7 @@ function enableDrag(t){
   const cols=document.querySelector(".plan-main"); if(!cols) return;
   cols.querySelectorAll(".card").forEach(card=>{
     card.addEventListener("pointerdown",e=>{
-      if(e.button>0||e.target.closest("button,select,label.qa")) return;
+      if(e.button>0||e.target.closest("button,select,label.qa,a")) return;
       const isTouch=e.pointerType!=="mouse"; if(isTouch&&!e.target.closest(".grip")) return;
       const sx=e.clientX, sy=e.clientY; let ghost=null, moved=false, hl=null, timer=null; let armed=true; let line=null;
       if(isTouch) e.preventDefault();
@@ -2083,10 +2090,13 @@ function openMemory(t,e){
 let rzT; window.addEventListener("resize",()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ if(LM) LM.invalidateSize(); },150); });
 const CFG=window.TRIPHUB_CONFIG||{};
 let SB=null, UID=null, HOME=null, ME="", MYNAME="";
-function loginView(msg){
-  $("#view").innerHTML=`<div class="login"><h2>Sign in</h2><p class="muted">Your trips are private. Enter your email and we'll send a one-tap sign-in link. You stay signed in on this device.</p>
-  <form id="lf"><input id="lemail" type="email" required placeholder="you@email.com" autocomplete="email" aria-label="Email"><button class="btn primary">Email me a link</button></form>${msg?`<p class="hint" role="status">${esc(msg)}</p>`:""}</div>`;
-  $("#lf").onsubmit=async e=>{ e.preventDefault(); const email=$("#lemail").value.trim(); const {error}=await SB.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}}); loginView(error?("Couldn't send the link: "+error.message):"Check your email for the sign-in link. You can close this tab."); };
+function loginView(msg,sentTo){
+  const app=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  $("#view").innerHTML=`<div class="login"><h2>Sign in</h2><p class="muted">Your trips are private. Enter your email and we'll send you a sign-in email. You stay signed in on this device.</p>
+  ${sentTo?`<form id="cf"><p class="muted" style="margin:0">Sent to <b>${esc(sentTo)}</b>. ${app?"Type the 6-digit code from the email here (the link in it opens in Safari, not this app).":"Tap the link in the email, or type its 6-digit code here."}</p><input id="lcode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="8" placeholder="123456" aria-label="Sign-in code"><button class="btn primary">Sign in</button><button type="button" class="btn ghost" id="lback">Use a different email</button></form>`:
+  `<form id="lf"><input id="lemail" type="email" required placeholder="you@email.com" autocomplete="email" aria-label="Email"><button class="btn primary">Email me a sign-in</button></form>`}${msg?`<p class="hint" role="status">${esc(msg)}</p>`:""}</div>`;
+  if($("#lf")) $("#lf").onsubmit=async e=>{ e.preventDefault(); const email=$("#lemail").value.trim(); const {error}=await SB.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}}); if(error) loginView("Couldn't send it: "+error.message); else { try{localStorage.setItem("triphub.loginEmail",email);}catch(_){} loginView("",email); } };
+  if($("#cf")){ $("#lback").onclick=()=>loginView(); $("#cf").onsubmit=async e=>{ e.preventDefault(); const token=$("#lcode").value.replace(/\D/g,""); if(token.length<6){ $("#lcode").focus(); return; } const {error}=await SB.auth.verifyOtp({email:sentTo,token,type:"email"}); if(error) loginView("That code didn't work. Check the newest email, or send a new one.",sentTo); else location.reload(); }; setTimeout(()=>{const c=$("#lcode"); if(c) c.focus();},50); }
 }
 function tkey(id,owner){ return !owner||owner===UID?id:id+"~"+owner.slice(0,8); }
 const rid=t=>t&&(t._rid||t.id);
