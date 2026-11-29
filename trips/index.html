@@ -306,6 +306,10 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 .climate-f label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}
 .climate-f input{width:90px;border:1px solid var(--line);background:var(--paper);border-radius:9px;padding:7px 9px}
 .pack{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 20px}
+.pack.wide{display:block;column-count:2;column-gap:32px}
+.pack.wide details.pack-g{break-inside:avoid;display:block;border-top:0!important;padding-top:0!important;margin-bottom:18px}
+.pack.wide details.pack-g > summary{cursor:default;border-bottom:1px solid var(--line);padding-bottom:6px}
+.pack.wide details.pack-g > summary .chev{display:none}
 .pack-g{display:flex;flex-direction:column;gap:2px}
 .pk{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;border-radius:8px;cursor:pointer}
 .pk:hover{background:var(--paper)}
@@ -1100,7 +1104,7 @@ function mergePacking(t){
   const keep=old.filter(o=>o.custom);
   t.packs[packKey()]=[...gen.map(g=>{const o=old.find(x=>x.id===g.id); return {...g,done:o?!!o.done:false};}),...keep];
 }
-const PACK_OPEN={}, PACK_SHOW={};
+const PACK_OPEN={}, PACK_SHOW={}; const PACK_WIDE=window.matchMedia("(min-width:820px)"); try{ PACK_WIDE.addEventListener("change",()=>{ if(typeof render==="function"&&view==="plan") render(); }); }catch(e){}
 const PACK_ICON={"Essentials":"M3 7h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zm0 0 12-3v3m1 6h4","Travel day":"M2 13l20-6-2-2-8 2-6-5-2 1 4 6-4 1-2-2-1 1 2 3z","Clothes":"M8 3 3 6l2 4 2-1v11h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0z","For this trip":"M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z","My items":"M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"};
 
 /* live forecast (Open-Meteo, free, no key): refreshes itself while a trip is within 16 days */
@@ -1174,8 +1178,8 @@ function renderPlan(el){
     <details class="sec o1 pack-sec fold" id="s-pack" data-fold="pack" ${foldOpen("pack",false)||PACK_SHOW[t.id]?"open":""}>
       <summary class="sec-h pack-sum"><span class="sec-ic">${icon("M4 8h16v12H4zM9 8V5h6v3M4 13h16",20)}</span><span class="pack-sum-l"><h2>Packing list</h2><span class="hint" id="packHint">${packHint}</span></span><span class="pack-prog"><span class="mono muted" id="packCount">${packDone}/${pack.length} packed</span><span class="pmeter"><span id="packBar" style="width:${pack.length?Math.round(packDone/pack.length*100):0}%"></span></span><span class="chev" aria-hidden="true">▾</span></span></summary>
       ${(t.weather||[]).length?"":`<div class="climate"><p class="hint">No forecast saved yet. Ask Claude to add it, or enter what you expect:</p><div class="climate-f"><label>High °F<input id="c-hi" type="number" value="${esc(t.climate?.hi??"")}"></label><label>Low °F<input id="c-lo" type="number" value="${esc(t.climate?.lo??"")}"></label><label>Rain %<input id="c-rain" type="number" value="${esc(t.climate?.rain??"")}"></label><button class="btn small" id="c-save">Update list</button></div></div>`}
-      <div class="pack">
-        ${(()=>{ const gs=["Essentials","Travel day","Clothes","For this trip","My items"].filter(g=>pack.some(p=>(p.custom?"My items":p.group)===g)); const openG=gs.includes(PACK_OPEN[t.id])?PACK_OPEN[t.id]:gs[0]; return gs.map(g=>{const items=pack.map((p,i)=>({...p,i})).filter(p=>(p.custom?"My items":p.group)===g); const dn=items.filter(p=>p.done).length; return `<details class="pack-g" name="packacc" data-packg="${esc(g)}" ${g===openG?"open":""}><summary class="pack-gh"><span class="pack-gi">${icon(PACK_ICON[g]||PACK_ICON["My items"],16)}</span><span class="label">${g}</span><span class="mono muted">${dn}/${items.length}</span><span class="chev" aria-hidden="true">▾</span></summary>${items.map(p=>`<label class="pk ${p.done?"done":""}"><input type="checkbox" data-pk="${p.i}" ${p.done?"checked":""}><span><span class="pk-i">${esc(p.item)}</span>${p.why?`<span class="pk-w">${esc(p.why)}</span>`:""}</span>${p.custom?`<button class="x" data-pkdel="${p.i}" aria-label="Remove ${esc(p.item)}">×</button>`:""}</label>`).join("")}</details>`;}).join(""); })()}
+      <div class="pack ${PACK_WIDE.matches?"wide":""}">
+        ${(()=>{ const gs=["Essentials","Travel day","Clothes","For this trip","My items"].filter(g=>pack.some(p=>(p.custom?"My items":p.group)===g)); const openG=gs.includes(PACK_OPEN[t.id])?PACK_OPEN[t.id]:gs[0]; const wide=PACK_WIDE.matches; return gs.map(g=>{const items=pack.map((p,i)=>({...p,i})).filter(p=>(p.custom?"My items":p.group)===g); const dn=items.filter(p=>p.done).length; return `<details class="pack-g ${wide?"fixed":""}" ${wide?"":'name="packacc"'} data-packg="${esc(g)}" ${wide||g===openG?"open":""}><summary class="pack-gh"><span class="pack-gi">${icon(PACK_ICON[g]||PACK_ICON["My items"],16)}</span><span class="label">${g}</span><span class="mono muted">${dn}/${items.length}</span><span class="chev" aria-hidden="true">▾</span></summary>${items.map(p=>`<label class="pk ${p.done?"done":""}"><input type="checkbox" data-pk="${p.i}" ${p.done?"checked":""}><span><span class="pk-i">${esc(p.item)}</span>${p.why?`<span class="pk-w">${esc(p.why)}</span>`:""}</span>${p.custom?`<button class="x" data-pkdel="${p.i}" aria-label="Remove ${esc(p.item)}">×</button>`:""}</label>`).join("")}</details>`;}).join(""); })()}
       </div>
       <form class="pack-add" id="pkAdd"><input id="pk-new" placeholder="Add your own item" aria-label="Add your own item"><button class="btn small">Add</button></form>
     </details>`}
@@ -1247,7 +1251,8 @@ function renderPlan(el){
   el.querySelectorAll("[data-openpack]").forEach(a=>a.addEventListener("click",e=>{ e.preventDefault(); const x=$("#s-pack"); if(x){ x.open=true; x.scrollIntoView({behavior:"smooth",block:"start"}); } }));
   el.querySelectorAll("[data-pkdel]").forEach(b=>b.onclick=e=>{ e.preventDefault(); myPack(t).splice(+b.dataset.pkdel,1); save(t.id); render(); });
   const psb=$("#packShow"); if(psb) psb.onclick=()=>{ PACK_SHOW[t.id]=true; render(); };
-  el.querySelectorAll("details[data-packg]").forEach(d=>d.addEventListener("toggle",()=>{ if(!d.open) return; PACK_OPEN[t.id]=d.dataset.packg; el.querySelectorAll("details[data-packg]").forEach(o=>{ if(o!==d&&o.open) o.open=false; }); }));
+  el.querySelectorAll("details.pack-g.fixed > summary").forEach(sm=>sm.addEventListener("click",e=>e.preventDefault()));
+  el.querySelectorAll("details[data-packg]").forEach(d=>d.addEventListener("toggle",()=>{ if(!d.open||d.classList.contains("fixed")) return; PACK_OPEN[t.id]=d.dataset.packg; el.querySelectorAll("details[data-packg]").forEach(o=>{ if(o!==d&&o.open) o.open=false; }); }));
   if($("#pkAdd")) $("#pkAdd").onsubmit=e=>{ e.preventDefault(); const v=$("#pk-new").value.trim(); if(!v) return; myPack(t).push({id:"c-"+Date.now(),item:v,custom:true,done:false}); PACK_OPEN[t.id]="My items"; save(t.id); render(); setTimeout(()=>{const i=$("#pk-new"); if(i) i.focus();},0); };
 
   if($("#c-save")) $("#c-save").onclick=()=>{ const n=id=>$(id).value===""?null:+$(id).value; const c={hi:n("#c-hi"),lo:n("#c-lo"),rain:n("#c-rain")}; t.climate=(c.hi!=null&&c.lo!=null)?c:null; mergePacking(t); save(t.id); render(); };
