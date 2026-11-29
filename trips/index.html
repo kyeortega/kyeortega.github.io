@@ -1466,7 +1466,7 @@ function renderTrips(el){
   el.querySelectorAll("[data-open]").forEach(c=>{ c.onclick=e=>{ if(e.target.closest("button")) return; openJ(c.dataset.open); }; c.onkeydown=e=>{ if(e.target===c&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); openJ(c.dataset.open); } }; });
   el.querySelectorAll("[data-jr]").forEach(b=>b.onclick=()=>openJ(b.dataset.jr));
   el.querySelectorAll("[data-more]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.more;
-    popMenu(b,[...(trips[id]&&!trips[id]._sharedBy?[["Share this trip",()=>openShare(id)]]:[]),["Rename or change dates",()=>openNewTrip(trips[id])],["Add a travel note",()=>openReflect(id)],["Open journal",()=>openJ(id)],["Open itinerary",()=>{ curId=id; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} setView("plan"); window.scrollTo(0,0); }]]); });
+    popMenu(b,[...(trips[id]&&!trips[id]._sharedBy?[["Share this trip",()=>openShare(id)]]:[]),["Edit trip (name, dates, cities)",()=>openNewTrip(trips[id])],["Add a travel note",()=>openReflect(id)],["Open journal",()=>openJ(id)],["Open itinerary",()=>{ curId=id; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} setView("plan"); window.scrollTo(0,0); }]]); });
   el.querySelectorAll("[data-plan]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); curId=b.dataset.plan; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} setView("plan"); window.scrollTo(0,0); });
   fillCovers(el);
   if(!GEO&&all.some(t=>t.region==="international"&&!CONT_FALLBACK[(t.state||"").toLowerCase()])) loadGeo().then(g=>{ if(g&&view==="trips") render(); });
