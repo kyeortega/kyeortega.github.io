@@ -1413,6 +1413,7 @@ function renderPlan(el){
   el.querySelectorAll(".rank-i[data-pid], .card").forEach(c=>c.addEventListener("click",e=>{ if(c.dataset.dragged||e.target.closest("button,a,select,label")) return; const p=(t.places||[]).find(x=>x.id===c.dataset.pid); if(!p) return;
     if(NARROW.matches&&c.closest(".day")&&selPlace!==p.id&&typeof LM!=="undefined"&&LM&&p.lat!=null&&!(document.querySelector(".plan-map")||{classList:{contains:()=>true}}).classList.contains("mini")){ selPlace=p.id; document.querySelectorAll(".card.sel").forEach(x=>x.classList.remove("sel")); c.classList.add("sel"); LM.panTo([p.lat,p.lng],{animate:true}); Object.keys(MK).forEach(k=>hlMarker(k,k===p.id)); try{ if(!localStorage.getItem("triphub.tapTip")){ toast("Shown on the map. Tap again for details"); localStorage.setItem("triphub.tapTip","1"); } }catch(_){} return; }
     openPlace(t,p);}));
+  accAnchor(el);
   const mm=el.querySelector("#mapMini"); if(mm) mm.onclick=()=>{ const pm=el.querySelector(".plan-map"); const on=!pm.classList.contains("mini"); pm.classList.toggle("mini",on); mm.textContent=on?"Show map":"Hide map"; try{localStorage.setItem("triphub.mapMini",on?"1":"0");}catch(e){} setMapH(); if(!on&&LM) setTimeout(()=>LM.invalidateSize(),60); };
   setMapH(); setTimeout(setMapH,300); try{ if(!window.__mapRO&&window.ResizeObserver){ window.__mapRO=new ResizeObserver(()=>setMapH()); } const pm=el.querySelector(".plan-map"); if(pm&&window.__mapRO){ window.__mapRO.disconnect(); window.__mapRO.observe(pm); } }catch(e){}
   el.querySelectorAll(".day-h").forEach(h=>h.addEventListener("click",e=>{ if(e.target.closest("button")) return; setDay(t,+h.dataset.dayh); }));
@@ -1446,6 +1447,8 @@ let dayObs=null;
 function setGmap(t){ const a=$("#gmap"); if(!a) return; const d=(t.days||[])[activeDay-1]; const pts=d?[d.start,...dayPlaces(t,activeDay),d.end||d.start].filter(p=>p&&p.lat!=null):[];
   if(pts.length<2){ a.hidden=true; return; } a.hidden=false; const m=t.mode||"drive"; a.href=gmap(pts,m); a.textContent=m==="transit"?"Open in Google Maps (first leg; use Directions per stop)":"Open Day "+activeDay+" in Google Maps"; }
 let MK={}, autoScroll=0;
+function accAnchor(root){ if(!root||root.__acc) return; root.__acc=1;
+  root.addEventListener("click",e=>{ const sm=e.target.closest("details[name] > summary"); if(!sm) return; const d=sm.parentElement; window.__accA={el:d,top:sm.getBoundingClientRect().top}; const fix=()=>{ const a=window.__accA; if(!a||a.el!==d) return; const dy=sm.getBoundingClientRect().top-a.top; if(Math.abs(dy)>1) window.scrollBy(0,dy); }; setTimeout(fix,0); requestAnimationFrame(()=>{ fix(); requestAnimationFrame(()=>{ fix(); setTimeout(()=>{ fix(); window.__accA=null; },60); }); }); },true); }
 function mapMini(){ try{ return localStorage.getItem("triphub.mapMini")==="1"; }catch(e){ return false; } }
 const NARROW=window.matchMedia("(max-width:1000px)");
 function stickyTop(){ if(!NARROW.matches) return 0; const pm=document.querySelector(".plan-map:not(.full)"), j=document.querySelector(".jump"); return (pm?pm.offsetHeight:0)+(j&&getComputedStyle(j).display!=="none"?j.offsetHeight:0); }
