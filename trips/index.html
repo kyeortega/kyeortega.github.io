@@ -120,7 +120,7 @@ button{cursor:pointer}
 .leg.end{padding-top:8px}
 
 .card{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;touch-action:none;user-select:none;cursor:grab}
-.col.pool .card{grid-template-columns:minmax(0,1fr)}
+.col.pool .card,.card.notime{grid-template-columns:minmax(0,1fr)}
 .card:hover{border-color:var(--accent)}
 .card.sel{border-color:var(--accent)}
 .card.dragging{opacity:.35}
@@ -1076,12 +1076,12 @@ function daySection(t,d,n,s,fpass){
     <div class="day-h" data-dayh="${n}">
       <div class="day-eyebrow"><span class="dbadge" style="background:${dayColor(n)}">Day ${n}</span>${wxChip(w)}</div>
       <div class="day-title"><div class="dt-col"><h2>${esc(longDate(d.date))}</h2><input class="day-name" data-dname="${n}" value="${esc(d.title||"")}" placeholder="Name this day (Downtown + theatre)" aria-label="Name for day ${n}"></div>${rows.length?`<span class="day-tot">${icon(LEGICON[t.mode||"drive"],16)} ${dur(s.travel)} · ${mi(s.km)}</span>`:""}</div>
-      <div class="day-sub"><span class="endpoint"><span class="sq"></span>Leave ${esc(d.start?.name||"lodging")} at ${fmt(toMin(d.startTime)??540)}</span>
+      <div class="day-sub"><span class="endpoint"><span class="sq"></span>Start from ${esc(d.start?.name||"lodging")}</span>
       ${rows.length?`<span class="sum"><span class="flag info">${rows.length} stop${rows.length>1?"s":""}${delta?` · ${delta<0?"−":"+"}${dur(Math.abs(delta))} after your change`:""}</span>${b?`<span class="flag bad">${b} conflict${b>1?"s":""}</span>`:""}${wn?`<span class="flag warn">${wn} heads-up</span>`:""}${!b&&!wn?`<span class="flag good">Timing works</span>`:""}</span>`:""}</div>
     </div>
     <div class="list" data-list="${n}">
       ${rows.map((r,ri)=>(r.leg?`<div class="leg"><span>${legTxt(r)}</span></div>`:"")+cardHTML(r.p,r,!fpass(r.p),0,{n:ri+1,col:dayColor(n)})).join("")||`<div class="empty-col">Drag places here, or tap "Day ${n}" on a place above.</div>`}
-      ${rows.length?`<div class="leg end"><span>${s.back?MODES[s.backMode]+" "+dur(s.back)+(s.backKm?" · "+mi(s.backKm):"")+" back to ":"Back at "}${esc((d.end||d.start)?.name||"lodging")} · about ${fmt(s.finish)}</span></div>`:""}
+      ${rows.length?`<div class="leg end"><span>${s.back?MODES[s.backMode]+" "+dur(s.back)+(s.backKm?" · "+mi(s.backKm):"")+" back to ":"Back at "}${esc((d.end||d.start)?.name||"lodging")}</span></div>`:""}
     </div>
     <div class="day-f"><button class="btn small add-stop" data-addday="${n}">+ Add a place</button>${rows.length>1?`<button class="btn small" data-opt="${n}">Optimize Day ${n}</button>`:""}</div>
   </section>`;
@@ -1109,12 +1109,13 @@ function openRes(t,i,type){
 }
 
 function cardHTML(p,r,dim,nDays,pin){
-  const k=KINDS[p.kind]||KINDS.other; const flags=(r?r.flags:[]).filter(f=>f[0]!=="info").map(f=>f[0]==="free"?["info",f[1]]:f);
-  const tags=[]; if(p.fixed) tags.push(["info","Ticket "+fmt(toMin(p.fixed))]); else if(p.ticket) tags.push(["info","Book ahead"]); if(p.reddit) tags.push(["good","Reddit #"+p.reddit]);
+  const k=KINDS[p.kind]||KINDS.other; const flags=(r?r.flags:[]).filter(f=>f[0]!=="info"&&f[0]!=="free");
+  const tags=[]; if(p.fixed) tags.push(["info","Ticket · starts "+fmt(toMin(p.fixed))]); else if(p.ticket) tags.push(["info","Book ahead"]); if(p.reddit) tags.push(["good","Reddit #"+p.reddit]);
   const hours=p.open||p.close?`${p.open?fmt(toMin(p.open)):"?"} – ${p.close?fmt(toMin(p.close)):"late"}`:"";
-  const t=r?fmt(r.start).split(" "):null;
-  return `<div class="card ${selPlace===p.id?"sel":""}" data-pid="${esc(p.id)}" style="${dim?"opacity:.4":""}">
-    ${r?`<div class="when"><b>${t[0]}</b><small>${t[1]}</small></div>`:""}
+  const fx=toMin(p.fixed); const t=fx!=null?fmt(fx).split(" "):null;
+  if(r&&fx!=null){ const by=fx-(r.leg||0)-15; tags.push(["warn","Leave "+(r.from&&r.from.name?r.from.name:"your last stop")+" by "+fmt(by)+(r.leg?" ("+dur(r.leg)+" trip + 15 min to settle in)":"")]); }
+  return `<div class="card ${selPlace===p.id?"sel":""} ${r&&t?"":"notime"}" data-pid="${esc(p.id)}" style="${dim?"opacity:.4":""}">
+    ${r&&t?`<div class="when"><b>${t[0]}</b><small>${t[1]}</small></div>`:""}
     <div class="card-b">
       <span class="nm-row">${pin?`<span class="pin-n" style="--pc:${pin.col}" aria-label="Stop ${pin.n}"><b>${pin.n}</b></span>`:""}<span class="nm">${esc(p.name)}</span></span>
       <span class="kind"><span class="dot" style="background:var(${k.c})"></span>${esc(k.l)}${p.duration?` · ${dur(+p.duration)}`:""}</span>
