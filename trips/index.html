@@ -867,9 +867,9 @@ function renderSwitch(){
   const w=$("#tswitch"), sel=$("#tripSel"); if(!w||!sel) return;
   const up=Object.values(trips).filter(t=>!isPast(t)).sort((a,b)=>(a.start||"9").localeCompare(b.start||"9"));
   const cur=trips[curId]; const list=cur&&isPast(cur)?[cur,...up]:up;
-  w.hidden=!(loaded&&list.length);
-  sel.innerHTML=list.map(t=>`<option value="${esc(t.id)}" ${t.id===curId?"selected":""}>${esc(t.name)}${isPast(t)?" (past trip)":t.start?" · "+esc(niceDate(t.start).replace(/^\w+, /,"")):""}</option>`).join("")+`<option value="__log">See all trips…</option>`;
-  sel.onchange=()=>{ if(sel.value==="__log"){ setView("trips"); window.scrollTo(0,0); return; } curId=sel.value; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} if(view!=="plan") setView("plan"); else render(); window.scrollTo(0,0); };
+  w.hidden=!(loaded&&list.length&&view==="plan");
+  sel.innerHTML=list.map(t=>`<option value="${esc(t.id)}" ${t.id===curId?"selected":""}>${esc(t.name)}${isPast(t)?" (past trip)":t.start?" · "+esc(niceDate(t.start).replace(/^\w+, /,"")):""}</option>`).join("");
+  sel.onchange=()=>{ curId=sel.value; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} if(view!=="plan") setView("plan"); else render(); window.scrollTo(0,0); };
 }
 
 const RES={flight:{l:"Flight",d:"M2 13l20-6-2-2-8 2-6-5-2 1 4 6-4 1-2-2-1 1 2 3z"},lodging:{l:"Lodging",d:"M3 18V7m0 7h18v4M3 11h7v3m11 0v-3a3 3 0 0 0-3-3h-6v6"},car:{l:"Rental car",d:"M4 15l2-6h12l2 6v3h-2m-12 0H4v-3m0 0h16M7 18a1.5 1.5 0 1 0 0 .1M17 18a1.5 1.5 0 1 0 0 .1"},train:{l:"Train / bus",d:"M7 3h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm-2 8h14M8 21l2-4m6 4-2-4"},ticket:{l:"Tickets",d:"M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 0 0-4V4H3zm11-4v16"},other:{l:"Other",d:"M5 12h.01M12 12h.01M19 12h.01"}};
