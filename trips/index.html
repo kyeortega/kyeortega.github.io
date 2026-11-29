@@ -1157,8 +1157,8 @@ async function lookupFlight(no,date){ const {data,error}=await SB.functions.invo
   if(error){ let msg="Couldn't look up that flight."; try{ const b=await error.context.json(); if(b&&b.message) msg=b.message; }catch(_){} throw new Error(msg); } return data; }
 function applyFlight(r,f,date){ const leg=(f.legs||[])[0]; if(!leg) return false; const d=leg.dep||{}, a=leg.arr||{};
   r.flight={no:r.flight&&r.flight.no||leg.number,date,airline:leg.airline,status:leg.status,dep:d,arr:a,checkedAt:f.checkedAt};
-  r.title=`${leg.airline||""} ${leg.number} · ${d.iata||"?"} → ${a.iata||"?"}`.trim();
-  r.when=`${fday(d.scheduled)} · ${ftime(d.scheduled)} → ${ftime(a.scheduled)}`; return true; }
+  const ap=x=>x.iata||x.name||"?"; r.title=`${leg.airline||""} ${leg.number} · ${ap(d)} → ${ap(a)}`.trim();
+  r.when=`${fday(d.scheduled||a.scheduled||date)} · ${ftime(d.scheduled)||"time TBD"} → ${ftime(a.scheduled)||"time TBD"}`; r.flight.partial=!d.scheduled||!a.scheduled; return true; }
 function flightLine(r){ const f=r.flight; if(!f) return ""; const d=f.dep||{}, a=f.arr||{}; const moved=x=>x.revised&&ftime(x.revised)!==ftime(x.scheduled);
   const dep=[moved(d)?"Now departs "+ftime(d.revised):"",d.terminal?"Terminal "+d.terminal:"",d.gate?"Gate "+d.gate:""].filter(Boolean).join(", ");
   const arr=[moved(a)?"now arrives "+ftime(a.revised):"",a.terminal?"Terminal "+a.terminal:"",a.belt?"Bags at "+a.belt:""].filter(Boolean).join(", ");
@@ -1166,7 +1166,7 @@ function flightLine(r){ const f=r.flight; if(!f) return ""; const d=f.dep||{}, a
 let FLbusy={};
 async function refreshFlights(t){ const td=today(); const now=Date.now(); let changed=false;
   for(const r of (t.reservations||[])){ const f=r.flight; if(!f||!f.date||!f.no) continue;
-    const dd=Math.round((new Date(f.date+"T12:00")-new Date(td+"T12:00"))/864e5); if(dd<0||dd>1) continue;
+    const dd=Math.round((new Date(f.date+"T12:00")-new Date(td+"T12:00"))/864e5); if(dd<0||dd>(f.partial?7:1)) continue;
     if(f.checkedAt&&now-Date.parse(f.checkedAt)<30*6e4) continue; const k=t.id+f.no+f.date; if(FLbusy[k]) continue; FLbusy[k]=1;
     try{ const res=await lookupFlight(f.no,f.date); if(applyFlight(r,res,f.date)) changed=true; }catch(e){} finally{ delete FLbusy[k]; } }
   if(changed){ save(t.id); if(view==="plan"&&curId===t.id&&!document.querySelector(".scrim,.ghost-card")){ const y=window.scrollY; render(); window.scrollTo(0,y); } } }
@@ -1188,7 +1188,7 @@ function openRes(t,i,type){
     const ty=s.querySelector("#r-type"); ty.onchange=()=>{ s.querySelector("#flBox").hidden=ty.value!=="flight"; };
     s.querySelector("#flGo").onclick=async()=>{ const no=s.querySelector("#r-fno").value.trim(), dt=s.querySelector("#r-fdate").value, m=s.querySelector("#flMsg"); if(!no||!dt){ m.textContent="Add the flight number and date first."; return; }
       m.textContent="Looking up "+no.toUpperCase()+"…"; const b=s.querySelector("#flGo"); b.disabled=true;
-      try{ const f=await lookupFlight(no,dt); r.flight={no:no.toUpperCase().replace(/\s/g,""),date:dt}; if(applyFlight(r,f,dt)){ s.querySelector("#r-title").value=r.title; s.querySelector("#r-when").value=r.when; m.textContent=flightLine(r)||"Flight found. Times are filled in below."; } else m.textContent="No flight found with that number on that date."; }
+      try{ const f=await lookupFlight(no,dt); r.flight={no:no.toUpperCase().replace(/\s/g,""),date:dt}; if(applyFlight(r,f,dt)){ s.querySelector("#r-title").value=r.title; s.querySelector("#r-when").value=r.when; m.textContent=r.flight.partial?"Found it, but the airline hasn't published every time yet. It'll fill in when you open the trip closer to the date.":(flightLine(r)||"Flight found. Times are filled in below."); } else m.textContent="No flight found with that number on that date."; }
       catch(e){ m.textContent=e.message; } b.disabled=false; };
     if(s.querySelector("#del")) s.querySelector("#del").onclick=()=>{ t.reservations.splice(i,1); mergePacking(t); save(t.id); close(); render(); };
     s.querySelector("#ok").onclick=()=>{ const v=x=>s.querySelector(x).value.trim(); if(!v("#r-title")){ s.querySelector("#r-title").focus(); return; }
