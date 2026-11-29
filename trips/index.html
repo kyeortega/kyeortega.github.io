@@ -300,34 +300,48 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 
 
 /* budget */
-.bud-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
-.bud-big{display:flex;flex-direction:column;gap:2px}
+.bud-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.bud-nums{display:flex;flex-direction:column;gap:2px}
+.bud-of{font-weight:600;color:var(--muted)}
+.linkish{border:0;background:none;padding:0 0 0 6px;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer;font-size:inherit}
+.bud-left{display:flex;flex-direction:column;align-items:flex-end;text-align:right;line-height:1.2}
+.bud-left b{font-size:22px;color:var(--good,#3f6e4b)}
+.bud-left span{font-weight:700;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.bud-left small{color:var(--faint);font-weight:600;font-size:12.5px;margin-top:2px}
+.bud-left.over b{color:var(--bad)}
 .over{color:var(--bad);font-weight:600}
-.bud-set{display:flex;flex-direction:column;gap:4px}
+.bud-setrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .bud-in{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:4px 12px;font-weight:700}
-.bud-in input{border:0;background:transparent;width:90px;font-weight:700;padding:3px 0;color:var(--ink)}
-.meter{height:12px;border-radius:999px;background:var(--soft);overflow:hidden}
-.meter span{display:block;height:100%;border-radius:999px}
-.bud-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}
-@media (max-width:640px){.bud-grid{grid-template-columns:1fr}}
-.bud-days,.bud-cats{display:flex;flex-direction:column;gap:8px;min-width:0}
-.bd-row{display:grid;grid-template-columns:78px minmax(0,1fr) 72px;gap:10px;align-items:center}
+.bud-in input{border:0;background:transparent;width:110px;font-weight:700;padding:3px 0;color:var(--ink)}
+.bud-bar{display:flex;height:14px;border-radius:999px;background:var(--soft);overflow:hidden;gap:2px}
+.bud-bar span{display:block;height:100%;min-width:3px}
+.bud-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;font-weight:600}
+.bl{display:inline-flex;align-items:center;gap:6px}
+.bl b{font-weight:700}
+.bud-days{display:flex;flex-direction:column;gap:8px;min-width:0}
+.bd-row{display:grid;grid-template-columns:64px minmax(0,1fr) 72px;gap:10px;align-items:center}
 .bd-row .mono{text-align:right}
 .bd-l{font-weight:600;display:flex;flex-direction:column;line-height:1.15}
 .bd-l small{font-size:11px;color:var(--faint);font-weight:600}
-.bd-bar{position:relative;height:14px;background:var(--soft);border-radius:6px;overflow:visible}
+.bd-bar{position:relative;height:12px;background:var(--soft);border-radius:6px;overflow:visible}
 .bd-bar > span{display:block;height:100%;border-radius:6px;min-width:2px}
 .bd-bar i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--brown);border-radius:2px}
-.bc-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center}
-.exp-add{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
-.exp-add .full{grid-column:1/-1}
-.exp-add input,.exp-add select{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 10px;min-width:0;width:100%;color:var(--ink)}
+.exp-wrap > summary{list-style:none;display:inline-flex;cursor:pointer}
+.exp-wrap > summary::-webkit-details-marker{display:none}
+.exp-wrap[open] > summary{display:none}
+.exp-add{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
+.exp-add input,.exp-add select{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:9px 10px;min-width:0;width:100%;color:var(--ink)}
 .exp-add .amt{display:flex;align-items:center;gap:4px;font-weight:700;border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:0 0 0 10px}
 .exp-add .amt input{border:0;padding-left:0;font-weight:700}
-.exp-add #e-note{grid-column:span 2}
-@media (max-width:560px){.exp-add{grid-template-columns:1fr 1fr}.exp-add #e-note{grid-column:1/-1}.exp-add .amt{grid-column:1/-1}}
+.exp-add button{grid-column:1/-1;justify-self:start}
+.exp-g{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:0 12px}
+.exp-g > summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto 16px;gap:10px;align-items:center;padding:11px 0;cursor:pointer;font-weight:700}
+.exp-g > summary::-webkit-details-marker{display:none}
+.exp-g > summary .chev{transition:transform .2s;color:var(--faint)}
+.exp-g[open] > summary .chev{transform:rotate(180deg)}
+.exp-g[open] > summary{border-bottom:1px solid var(--line)}
 .exp-list{display:flex;flex-direction:column}
-.exp{display:grid;grid-template-columns:12px minmax(0,1fr) auto 24px;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line)}
+.exp{display:grid;grid-template-columns:12px minmax(0,1fr) auto 24px;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line)}
 .exp:last-child{border-bottom:0}
 .exp-t{display:flex;flex-direction:column;min-width:0}
 .exp .x,.pk .x{border:0;background:transparent;color:var(--faint);font-size:18px;line-height:1}
@@ -1085,7 +1099,7 @@ function renderPlan(el){
 
 
     <details class="sec o4 fold" id="s-budget" data-fold="budget" ${foldOpen("budget",false)?"open":""}>
-      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Budget</h2><span class="hint">Booking costs count automatically</span></span><span class="chev" aria-hidden="true">▾</span></summary>
+      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Budget</h2><span class="hint">${esc(budgetSum(t))}</span></span><span class="chev" aria-hidden="true">▾</span></summary>
       ${budgetHTML(t)}
     </details>
 
@@ -1541,48 +1555,56 @@ function spendRows(t){
   const pre=(t.reservations||[]).filter(r=>+r.cost>0).map((r,i)=>({amount:+r.cost,cat:RES2CAT[r.type]||"other",note:r.title,day:0,booked:true,ri:i}));
   return [...pre,...(t.expenses||[]).map((e,i)=>({...e,amount:+e.amount,ei:i}))];
 }
+function budgetSum(t){ const tot=spendRows(t).reduce((a,r)=>a+r.amount,0), b=+t.budget||0; return b?`${money(tot)} of ${money(b)}${tot>b?" · over":""}`:tot?`${money(tot)} booked · no budget yet`:"No spending yet"; }
+const BUD_UI={};
 function budgetHTML(t){
   const days=t.days||[]; const rows=spendRows(t); const total=rows.reduce((a,r)=>a+r.amount,0); const budget=+t.budget||0;
-  const pct=budget?Math.min(100,total/budget*100):0; const over=budget&&total>budget;
+  const over=budget&&total>budget; const ui=BUD_UI[t.id]||(BUD_UI[t.id]={});
+  const prepaid=rows.filter(r=>!r.day).reduce((a,r)=>a+r.amount,0), onTrip=total-prepaid;
   const perDay=days.map((_,i)=>rows.filter(r=>r.day===i+1).reduce((a,r)=>a+r.amount,0));
-  const prepaid=rows.filter(r=>!r.day).reduce((a,r)=>a+r.amount,0);
+  const curIdx=days.findIndex(d=>d.date===today()); const curDay=curIdx>=0?curIdx+1:activeDay;
+  const daysLeft=curIdx>=0?days.length-curIdx:(days[0]&&days[0].date>today()?days.length:0);
+  const left=budget-total; const perDayLeft=budget&&daysLeft?left/daysLeft:0;
+  const byCat=Object.keys(CATS).map(k=>[k,rows.filter(r=>r.cat===k).reduce((a,r)=>a+r.amount,0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  const scale=Math.max(budget,total)||1;
+  const editing=!budget||ui.edit;
+  const hero=`<div class="bud-hero">
+    <div class="bud-nums"><span class="label">Spent so far</span><b class="big-save mono">${money(total)}</b>${budget&&!ui.edit?`<span class="bud-of">of ${money(budget)} <button type="button" class="linkish" id="b-edit">Edit</button></span>`:""}</div>
+    ${budget?`<div class="bud-left ${over?"over":""}"><b class="mono">${money(Math.abs(left))}</b><span>${over?"over budget":"left"}</span>${!over&&perDayLeft?`<small>about ${money(Math.floor(perDayLeft))} a day for ${daysLeft} day${daysLeft===1?"":"s"}</small>`:""}</div>`:""}
+  </div>
+  ${editing?`<form class="bud-setrow" id="b-form"><label class="bud-in">$<input id="b-total" type="number" min="0" step="10" inputmode="decimal" value="${budget||""}" placeholder="Trip budget" aria-label="Trip budget in dollars"></label><button class="btn small primary">${budget?"Save":"Set budget"}</button>${budget?`<button type="button" class="btn small ghost" id="b-cancel">Cancel</button>`:`<span class="hint">Set a total to see what's left each day.</span>`}</form>`:""}
+  ${total||budget?`<div class="bud-bar" role="img" aria-label="${byCat.map(([k,v])=>CATS[k].l+" "+money(v)).join(", ")}${budget?", of "+money(budget):""}">${byCat.map(([k,v])=>`<span style="width:${v/scale*100}%;background:var(${CATS[k].c})"></span>`).join("")}</div>`:""}
+  ${byCat.length?`<div class="bud-legend">${byCat.map(([k,v])=>`<span class="bl"><span class="dot" style="background:var(${CATS[k].c})"></span>${CATS[k].l.replace(" + "," & ")}<b class="mono">${money(v)}</b></span>`).join("")}</div>`:""}`;
   const dayBudget=budget&&days.length?(budget-prepaid)/days.length:0;
   const maxBar=Math.max(1,...perDay,dayBudget);
-  const byCat=Object.keys(CATS).map(k=>[k,rows.filter(r=>r.cat===k).reduce((a,r)=>a+r.amount,0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
-  const curDay=(()=>{const i=days.findIndex(d=>d.date===today()); return i>=0?i+1:activeDay;})();
-  return `
-  <div class="bud-top">
-    <div class="bud-big"><span class="label">Spent so far</span><b class="big-save mono">${money(total)}</b>
-      <span class="${over?"over":"muted"}">${budget?(over?money(total-budget)+" over your "+money(budget)+" budget":money(budget-total)+" left of "+money(budget)):"No budget set yet"}</span></div>
-    <label class="bud-set"><span class="label">Trip budget</span><span class="bud-in">$<input id="b-total" type="number" min="0" step="10" inputmode="decimal" value="${budget||""}" placeholder="1200" aria-label="Trip budget in dollars"></span></label>
-  </div>
-  ${budget?`<div class="meter" role="img" aria-label="${Math.round(total/budget*100)}% of budget used"><span style="width:${pct}%;background:var(${over?"--bad":"--accent"})"></span></div>`:""}
-  <div class="bud-grid">
-    <div class="bud-days"><span class="label">By day</span>
-      ${prepaid?`<div class="bd-row"><span class="bd-l">Booked ahead</span><span class="bd-bar"><span style="width:${Math.min(100,prepaid/Math.max(maxBar,prepaid)*100)}%;background:var(--faint)"></span></span><span class="mono">${money(prepaid)}</span></div>`:""}
-      ${days.map((d,i)=>{const v=perDay[i]; const ov=dayBudget&&v>dayBudget; return `<div class="bd-row"><span class="bd-l">Day ${i+1}<small>${esc(niceDate(d.date).split(",")[0])}</small></span><span class="bd-bar">${dayBudget?`<i style="left:${dayBudget/maxBar*100}%" title="Daily target"></i>`:""}<span style="width:${v/maxBar*100}%;background:var(${ov?"--bad":"--accent"})"></span></span><span class="mono ${ov?"over":""}">${money(v)}</span></div>`;}).join("")}
-      ${dayBudget?`<p class="hint">Line = daily target of ${money(dayBudget)} after what's booked ahead.</p>`:""}
-    </div>
-    <div class="bud-cats"><span class="label">By category</span>
-      ${byCat.length?byCat.map(([k,v])=>`<div class="bc-row"><span class="dot" style="background:var(${CATS[k].c})"></span><span>${CATS[k].l}</span><span class="mono">${money(v)}</span></div>`).join(""):`<p class="hint">Nothing logged yet.</p>`}
-    </div>
-  </div>
+  const daysHTML=onTrip>0?`<div class="bud-days"><span class="label">On the trip</span>
+      ${days.map((d,i)=>{const v=perDay[i]; const ov=dayBudget&&v>dayBudget; return `<div class="bd-row"><span class="bd-l">Day ${i+1}<small>${esc(niceDate(d.date).split(",")[0])}</small></span><span class="bd-bar">${dayBudget?`<i style="left:${Math.min(100,dayBudget/maxBar*100)}%" title="Daily target"></i>`:""}<span style="width:${v/maxBar*100}%;background:var(${ov?"--bad":"--accent"})"></span></span><span class="mono ${ov?"over":""}">${money(v)}</span></div>`;}).join("")}
+      ${dayBudget?`<p class="hint">The line marks an even split of what's left after bookings.</p>`:""}</div>`:"";
+  const form=`<details class="exp-wrap" id="expWrap" ${ui.log?"open":""}><summary class="btn small exp-open">+ Log a purchase</summary>
   <form class="exp-add" id="expAdd">
-    <span class="label full">Log a purchase</span>
     <label class="amt">$<input id="e-amt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Amount"></label>
-    <input id="e-note" placeholder="What was it? (Hofer's breakfast)" aria-label="What was it">
+    <input id="e-note" placeholder="What was it?" aria-label="What was it">
     <select id="e-cat" aria-label="Category">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join("")}</select>
     <select id="e-day" aria-label="Day">${days.map((d,i)=>`<option value="${i+1}" ${i+1===curDay?"selected":""}>Day ${i+1} · ${esc(niceDate(d.date))}</option>`).join("")}<option value="0">Before the trip</option></select>
     <input id="e-who" list="whoList" placeholder="Paid by" aria-label="Paid by" value="Me"><datalist id="whoList"><option value="Me"><option value="Split"></datalist>
     <button class="btn primary small">Add</button>
-  </form>
-  ${rows.length?`<div class="exp-list">${[...rows].sort((a,b)=>(a.day||0)-(b.day||0)).map(r=>`<div class="exp"><span class="dot" style="background:var(${(CATS[r.cat]||CATS.other).c})"></span><span class="exp-t"><b>${esc(r.note||CATS[r.cat]?.l||"Expense")}</b><span class="hint">${r.day?"Day "+r.day:"Booked ahead"}${r.who?" · "+esc(r.who):""}${r.booked?" · from Bookings":""}</span></span><span class="mono">${money(r.amount)}</span>${r.booked?"":`<button class="x" data-edel="${r.ei}" aria-label="Remove ${esc(r.note||"expense")}">×</button>`}</div>`).join("")}</div>`:""}`;
+  </form></details>`;
+  const rowHTML=r=>`<div class="exp"><span class="dot" style="background:var(${(CATS[r.cat]||CATS.other).c})"></span><span class="exp-t"><b>${esc(r.note||CATS[r.cat]?.l||"Expense")}</b>${r.booked?"":`<span class="hint">${r.day?"Day "+r.day:"Before the trip"}${r.who?" · "+esc(r.who):""}</span>`}</span><span class="mono">${money(r.amount)}</span>${r.booked?"<span></span>":`<button class="x" data-edel="${r.ei}" aria-label="Remove ${esc(r.note||"expense")}">×</button>`}</div>`;
+  const booked=rows.filter(r=>r.booked), logged=rows.filter(r=>!r.booked).sort((a,b)=>(b.day||0)-(a.day||0));
+  const lists=`${logged.length?`<div class="exp-list">${logged.map(rowHTML).join("")}</div>`:""}
+  ${booked.length?`<details class="exp-g" id="expBooked" ${ui.booked?"open":""}><summary><span>Booked ahead</span><span class="hint">${booked.length}</span><b class="mono">${money(booked.reduce((a,r)=>a+r.amount,0))}</b><span class="chev" aria-hidden="true">▾</span></summary><div class="exp-list">${booked.map(rowHTML).join("")}</div></details>`:""}`;
+  return hero+daysHTML+form+lists;
 }
 function wireBudget(t,el){
-  const bt=el.querySelector("#b-total"); if(bt) bt.onchange=()=>{ t.budget=bt.value===""?null:+bt.value; save(t.id); render(); };
+  const ui=BUD_UI[t.id]||(BUD_UI[t.id]={});
+  const bf=el.querySelector("#b-form"); if(bf) bf.onsubmit=e=>{ e.preventDefault(); const v=el.querySelector("#b-total").value; t.budget=v===""?null:+v; ui.edit=false; save(t.id); render(); if(t.budget) toast("Budget set to "+money(t.budget)); };
+  const be=el.querySelector("#b-edit"); if(be) be.onclick=()=>{ ui.edit=true; render(); setTimeout(()=>{const i=$("#b-total"); if(i) i.focus();},0); };
+  const bc=el.querySelector("#b-cancel"); if(bc) bc.onclick=()=>{ ui.edit=false; render(); };
+  const ew=el.querySelector("#expWrap"); if(ew) ew.addEventListener("toggle",()=>{ ui.log=ew.open; if(ew.open) setTimeout(()=>{const a=$("#e-amt"); if(a) a.focus();},0); });
+  const eb=el.querySelector("#expBooked"); if(eb) eb.addEventListener("toggle",()=>{ ui.booked=eb.open; });
   const f=el.querySelector("#expAdd"); if(f) f.onsubmit=e=>{ e.preventDefault(); const amt=+el.querySelector("#e-amt").value; if(!(amt>0)){ el.querySelector("#e-amt").focus(); return; }
     t.expenses=t.expenses||[]; t.expenses.push({id:"e-"+Date.now(),amount:amt,note:el.querySelector("#e-note").value.trim(),cat:el.querySelector("#e-cat").value,day:+el.querySelector("#e-day").value,who:el.querySelector("#e-who").value.trim(),at:today()});
-    save(t.id); render(); toast("Logged "+money(amt)); setTimeout(()=>{const a=$("#e-amt"); if(a) a.focus();},0); };
+    ui.log=false; save(t.id); render(); toast("Logged "+money(amt)); };
   el.querySelectorAll("[data-edel]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.edel; const x=t.expenses[i]; t.expenses.splice(i,1); save(t.id); render(); toast("Removed "+money(x.amount)); });
 }
 
