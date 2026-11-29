@@ -747,7 +747,7 @@ const CONT_FALLBACK={"japan":"Asia","south korea":"Asia","korea":"Asia","china":
 function contOfName(name){ if(!name) return null; const k=name.toLowerCase().trim(); if(CONT_FALLBACK[k]) return CONT_FALLBACK[k];
   if(typeof GEO!=="undefined"&&GEO){ const v=(ALIAS[k]||name).toLowerCase(); const f=GEO.world.find(f=>f.properties.name.toLowerCase()===v); if(f) return continentOf(f); } return null; }
 function autoName(t){ const st=(t.state||"").trim(); if(!st) return ""; const nice=/^district of columbia$/i.test(st)?"Washington, D.C.":st; return t.start?nice+" '"+t.start.slice(2,4):nice; }
-function citiesLine(t){ const ab=x=>{ const k=ALIAS[x.toLowerCase()]||x; return ST_AB[k]||x; }; return [...(t.cities||[]),...(t.also||[]).map(ab)].join(" · "); }
+function citiesLine(t){ return [...(t.cities||[]),...(t.also||[])].join(" · "); }
 function mainPlace(t){ return t.state||(t.also||[])[0]||""; }
 function regionLabel(t){ if(t.region==="international") return contOfName(mainPlace(t))||"International"; return REGIONS[t.region]||""; }
 function regionKey(t){ return t.region==="international"?"c:"+(contOfName(mainPlace(t))||"International"):t.region; }
