@@ -65,6 +65,9 @@ button{cursor:pointer}
 .emblem{width:78px;height:78px;flex:none}
 .brand h1{font-size:46px;font-weight:900;text-transform:uppercase;color:var(--brown);line-height:.95}
 .brand p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.app-refresh{margin-left:auto;align-self:center;flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--brown);display:grid;place-items:center;cursor:pointer}
+.app-refresh svg{width:22px;height:22px}
+.app-refresh.spin svg{animation:rdspin .8s linear infinite}
 .tabs{display:flex;gap:4px;background:var(--paper);padding:5px;border-radius:999px;border:1px solid var(--line)}
 .tabs button{border:0;background:transparent;padding:8px 18px;border-radius:999px;font-weight:600;color:var(--muted)}
 .tabs button[aria-selected="true"]{background:var(--brown);color:var(--paper)}
@@ -940,7 +943,7 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
       <path d="M33 33 v-5 a3 3 0 0 1 3-3 h8 a3 3 0 0 1 3 3 v5" fill="none" stroke="var(--brown)" stroke-width="3"/>
       <rect x="29" y="33" width="4" height="25" fill="var(--brown)"/><rect x="47" y="33" width="4" height="25" fill="var(--brown)"/>
       <path d="M22 37 v-0 a4 4 0 0 1 4-4 h3 v5 h-7z M58 37 a4 4 0 0 0-4-4 h-3 v5 h7z M22 54 a4 4 0 0 0 4 4 h3 v-5 h-7z M58 54 a4 4 0 0 1-4 4 h-3 v-5 h7z" fill="var(--brown)"/>
-    </svg><div><h1>PlanPort</h1><p>Plan the days, map the route, keep your travel notes.</p></div></div>
+    </svg><div><h1>PlanPort</h1><p>Plan the days, map the route, keep your travel notes.</p></div><button type="button" class="app-refresh" id="appRefresh" aria-label="Refresh" title="Refresh" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="top-r"><label class="tswitch" id="tswitch" hidden><span>Planning</span><select id="tripSel" aria-label="Switch trip"></select></label>
     <div class="tabs" role="tablist">
       <button role="tab" data-view="plan" aria-selected="true">Itinerary</button>
@@ -950,6 +953,19 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
   </header>
   <main id="view"><div class="empty">Loading your trips…</div></main>
 </div>
+<script>
+(function(){
+  function hardReload(){ var u=location.pathname+"?r="+Date.now()+location.hash; location.replace(u); }
+  window.__hardReload=hardReload;
+  var app=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;
+  var b=document.getElementById("appRefresh"); if(b){ if(app) b.hidden=false; b.onclick=function(ev){ ev.stopPropagation(); b.classList.add("spin"); hardReload(); }; if(b.parentNode) b.parentNode.style.width="100%"; }
+  function stuck(msg){ var v=document.getElementById("view"); if(!v) return; var e=v.querySelector(".empty"); if(!e||!/Loading your trips/.test(e.textContent)) return;
+    e.innerHTML=msg+'<br><button class="btn primary" style="margin-top:12px" onclick="__hardReload()">Reload</button>'; }
+  window.addEventListener("error",function(ev){ stuck("Something went wrong while loading ("+String(ev.message||"error").slice(0,120).replace(/[<>&]/g,"")+")."); });
+  window.addEventListener("unhandledrejection",function(ev){ stuck("Something went wrong while loading ("+String((ev.reason&&ev.reason.message)||ev.reason||"error").slice(0,120).replace(/[<>&]/g,"")+")."); });
+  setTimeout(function(){ stuck("This is taking longer than usual. Check your connection, then tap Reload."); },12000);
+})();
+</script>
 
 <script>
 (()=>{
