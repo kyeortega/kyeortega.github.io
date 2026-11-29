@@ -747,7 +747,7 @@ const CONT_FALLBACK={"japan":"Asia","south korea":"Asia","korea":"Asia","china":
 function contOfName(name){ if(!name) return null; const k=name.toLowerCase().trim(); if(CONT_FALLBACK[k]) return CONT_FALLBACK[k];
   if(typeof GEO!=="undefined"&&GEO){ const v=(ALIAS[k]||name).toLowerCase(); const f=GEO.world.find(f=>f.properties.name.toLowerCase()===v); if(f) return continentOf(f); } return null; }
 function autoName(t){ const st=(t.state||"").trim(); if(!st) return ""; const nice=/^district of columbia$/i.test(st)?"Washington, D.C.":st; return t.start?nice+" '"+t.start.slice(2,4):nice; }
-function citiesLine(t){ return (t.cities||[]).join(" · "); }
+function citiesLine(t){ const ab=x=>{ const k=ALIAS[x.toLowerCase()]||x; return ST_AB[k]||x; }; return [...(t.cities||[]),...(t.also||[]).map(x=>"+ "+ab(x))].join(" · "); }
 function regionLabel(t){ if(t.region==="international") return contOfName(t.state)||"International"; return REGIONS[t.region]||""; }
 function regionKey(t){ return t.region==="international"?"c:"+(contOfName(t.state)||"International"):t.region; }
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1315,6 +1315,7 @@ function openNewTrip(edit){
     <label>Type<select id="t-region">${Object.entries(REGIONS).map(([k,v])=>`<option value="${k}" ${t?.region===k?"selected":""}>${v}</option>`).join("")}</select></label>
     <label>State or country<input id="t-state" value="${esc(t?.state||"")}" placeholder="Tennessee"></label>
     <label class="full">Cities you're visiting<input id="t-cities" value="${esc((t?.cities||[]).join(", "))}" placeholder="Nashville, Chattanooga"></label>
+    <label class="full">Also visited (other states or countries)<input id="t-also" value="${esc((t?.also||[]).join(", "))}" placeholder="Virginia, Maryland"><span class="hint">These count on your Passport too.</span></label>
     <label>First day<input id="t-start" type="date" value="${esc(t?.start||"")}"></label>
     <label>Last day<input id="t-end" type="date" value="${esc(t?.end||"")}"></label>
     <label class="full">Arrival (flight, airport, time)<input id="t-arr" value="${esc(t?.arrival||"")}" placeholder="Delta into BNA, 9:40 AM"></label>
@@ -1338,7 +1339,7 @@ function openNewTrip(edit){
       const lodge={name:v("#t-lodge")||"Lodging",lat:v("#t-lat")===""?null:+v("#t-lat"),lng:v("#t-lng")===""?null:+v("#t-lng")};
       const id=t?t.id:slug(v("#t-name"));
       const trip=t||{id,places:[],lessons:[],status:"planned"};
-      Object.assign(trip,{cities:v("#t-cities").split(",").map(x=>x.trim()).filter(Boolean),name:v("#t-name"),region:v("#t-region"),state:v("#t-state"),start:v("#t-start"),end:v("#t-end")||v("#t-start"),arrival:v("#t-arr"),departure:v("#t-dep"),lodging:v("#t-lodge")});
+      Object.assign(trip,{cities:v("#t-cities").split(",").map(x=>x.trim()).filter(Boolean),also:v("#t-also").split(",").map(x=>x.trim()).filter(Boolean),name:v("#t-name"),region:v("#t-region"),state:v("#t-state"),start:v("#t-start"),end:v("#t-end")||v("#t-start"),arrival:v("#t-arr"),departure:v("#t-dep"),lodging:v("#t-lodge")});
       if(trip.start){ const n=Math.max(1,Math.round((new Date(trip.end+"T12:00")-new Date(trip.start+"T12:00"))/864e5)+1); const old=trip.days||[];
         trip.days=Array.from({length:Math.min(n,21)},(_,i)=>{ const d=new Date(trip.start+"T12:00"); d.setDate(d.getDate()+i); const o=old[i]||{}; const keep=t&&o.start&&o.start.name!==(t.lodging||"Lodging");
           return {date:d.toISOString().slice(0,10),startTime:o.startTime&&(keep||i===0&&t)?o.startTime:v("#t-time")||"09:00",start:keep?o.start:lodge,end:(t&&o.end&&o.end.name!==(t.lodging||"Lodging"))?o.end:lodge};});
@@ -1528,7 +1529,9 @@ function loadGeo(){ if(GEOp) return GEOp; GEOp=Promise.all([fetch("https://cdn.j
 function autoBeen(){ const c=new Map(), s=new Map(); const td=today();
   Object.values(trips).forEach(t=>{ const past=t.status==="done"||t.status==="reflect"||(t.end&&t.end<td)||(t.start&&t.start<=td); if(!past) return;
     if(t.region==="international"&&t.state){ const k=ALIAS[t.state.toLowerCase()]||t.state; if(!c.has(k)) c.set(k,t.name); }
-    else { if(!c.has(US)) c.set(US,t.name); const st=t.region==="florida"?"Florida":(ALIAS[(t.state||"").toLowerCase()]||t.state); if(st&&!s.has(st)) s.set(st,t.name); } });
+    else { if(!c.has(US)) c.set(US,t.name); const st=t.region==="florida"?"Florida":(ALIAS[(t.state||"").toLowerCase()]||t.state); if(st&&!s.has(st)) s.set(st,t.name); }
+    (t.also||[]).forEach(x=>{ const k=ALIAS[x.toLowerCase()]||x; const stName=Object.keys(ST_AB).find(n=>n.toLowerCase()===k.toLowerCase());
+      if(stName){ if(!s.has(stName)) s.set(stName,t.name); if(!c.has(US)) c.set(US,t.name); } else if(!c.has(k)) c.set(k,t.name); }); });
   return {c,s}; }
 function saveBeen(){ if(!db) return; db.doc("trips/__been").set({kind:"been",countries:BEEN.countries,states:BEEN.states}).catch(e=>toast("Couldn't save: "+(e.message||e))); }
 let beenScope="world"; try{ beenScope=localStorage.getItem("triphub.beenScope")||"world"; }catch(e){}
