@@ -930,10 +930,27 @@ function mergePacking(t){
   t.packing=[...gen.map(g=>{const o=old.find(x=>x.id===g.id); return {...g,done:o?!!o.done:false};}),...keep];
 }
 
+/* live forecast (Open-Meteo, free, no key): refreshes itself while a trip is within 16 days */
+const WXC={0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Fog",51:"Drizzle",53:"Drizzle",55:"Drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Snow showers",95:"Thunderstorms",96:"Thunderstorms",99:"Thunderstorms"};
+let WXbusy={};
+function wxSpot(t,i){ const d=(t.days||[])[i]; const ps=dayPlaces(t,i+1).filter(p=>p.lat!=null); if(ps.length){ return {lat:ps.reduce((a,p)=>a+p.lat,0)/ps.length,lng:ps.reduce((a,p)=>a+p.lng,0)/ps.length}; } const e=d&&(d.end||d.start); return e&&e.lat!=null?{lat:e.lat,lng:e.lng}:null; }
+async function refreshWx(t){
+  const days=t.days||[]; if(!days.length||isPast(t)||WXbusy[t.id]) return; const td=today();
+  const span=Math.round((new Date(days[0].date+"T12:00")-new Date(td+"T12:00"))/864e5); if(span>15) return;
+  if(t.weatherAt&&Date.now()-Date.parse(t.weatherAt)<3*36e5) return;
+  const spots=days.map((d,i)=>wxSpot(t,i)); if(!spots.some(Boolean)) return; WXbusy[t.id]=1;
+  try{ const fall=spots.find(Boolean); const pts=spots.map(x=>x||fall);
+    const u=`https://api.open-meteo.com/v1/forecast?latitude=${pts.map(p=>p.lat.toFixed(3)).join(",")}&longitude=${pts.map(p=>p.lng.toFixed(3)).join(",")}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&temperature_unit=fahrenheit&timezone=auto&start_date=${days[0].date}&end_date=${days[days.length-1].date}`;
+    const j=await (await fetch(u)).json(); const arr=Array.isArray(j)?j:[j]; const old=t.weather||[];
+    const out=days.map((d,i)=>{ const r=arr[i]&&arr[i].daily; if(!r) return null; const k=r.time.indexOf(d.date); if(k<0||r.temperature_2m_max[k]==null) return null;
+      const prev=old.find(w=>w.date===d.date)||{}; return {date:d.date,hi:Math.round(r.temperature_2m_max[k]),lo:Math.round(r.temperature_2m_min[k]),rain:r.precipitation_probability_max[k]??0,summary:WXC[r.weather_code[k]]||"",place:prev.place||""}; }).filter(Boolean);
+    if(out.length){ t.weather=out; t.weatherAsOf=td; t.weatherAt=new Date().toISOString(); save(t.id); if(view==="plan"&&curId===t.id&&!document.querySelector(".scrim,.ghost-card")){ const y=window.scrollY; render(); window.scrollTo(0,y); } }
+  }catch(e){} finally{ delete WXbusy[t.id]; } }
 function renderPlan(el){
   const t=trips[curId];
   if(!t){ el.innerHTML=`<div class="empty"><p>No trip picked yet.</p><button class="btn primary" id="nt">New trip</button></div>`; $("#nt").onclick=openNewTrip; return; }
   const days=t.days||[]; if(activeDay>days.length) activeDay=1;
+  if(loaded) refreshWx(t);
   const scheds=days.map((_,i)=>schedule(t,i+1));
   const totalTravel=scheds.reduce((a,s)=>a+(s?s.travel:0),0);
   const pool=(t.places||[]).filter(p=>!p.day);
@@ -971,7 +988,7 @@ function renderPlan(el){
           <div><span class="label">Stay</span><span class="v">${esc(t.lodging||"—")}</span></div>
           <div><span class="label">Depart</span><span class="v">${esc(t.departure||"—")}</span></div>
         </div>
-        ${(t.weather||[]).length?`<div class="wx-mini" aria-label="Forecast">${wxDays.map(({d,w})=>`<span class="wxm ${w&&(w.rain||0)>=40?"rainy":""}" title="${esc(w&&w.summary||"")}"><b>${esc(new Date(d.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"}))}</b>${w?`${Math.round(w.hi)}°/${Math.round(w.lo)}° · ${w.rain||0}%`:"–"}</span>`).join("")}<a href="#s-pack" class="wxm pk-link" data-openpack><b>Packing</b><span id="packMini">${packDone}/${pack.length}</span></a></div>${t.weatherAsOf?`<span class="hint">Forecast as of ${esc(niceDate(t.weatherAsOf))}</span>`:""}`:`<div class="wx-mini"><a href="#s-pack" class="wxm pk-link" data-openpack><b>Packing</b><span id="packMini">${packDone}/${pack.length}</span></a></div>`}
+        ${(t.weather||[]).length?`<div class="wx-mini" aria-label="Forecast">${wxDays.map(({d,w})=>`<span class="wxm ${w&&(w.rain||0)>=40?"rainy":""}" title="${esc(w&&w.summary||"")}"><b>${esc(new Date(d.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"}))}</b>${w?`${Math.round(w.hi)}°/${Math.round(w.lo)}° · ${w.rain||0}%`:"–"}</span>`).join("")}<a href="#s-pack" class="wxm pk-link" data-openpack><b>Packing</b><span id="packMini">${packDone}/${pack.length}</span></a></div>${t.weatherAt?`<span class="hint">Live forecast · updated ${esc(new Date(t.weatherAt).toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"}))}</span>`:t.weatherAsOf?`<span class="hint">Forecast as of ${esc(niceDate(t.weatherAsOf))} · updates on its own within 16 days of the trip</span>`:""}`:`<div class="wx-mini"><a href="#s-pack" class="wxm pk-link" data-openpack><b>Packing</b><span id="packMini">${packDone}/${pack.length}</span></a></div>`}
         ${pastLessons.length?`<div class="flag info">You've been to ${esc(t.state)} before. <a href="#" id="seeL" data-trip="${esc(pastLessons[0].id)}" style="color:inherit">Read your notes from ${esc(pastLessons[0].name)}</a></div>`:""}
       </div>
       <div class="pass-stub">
