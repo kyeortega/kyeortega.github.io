@@ -597,6 +597,15 @@ body.noscroll{overflow:hidden}
   .map-foot{flex-wrap:nowrap!important}.map-foot #gmap{flex:1 1 auto!important}
   #mapMini{display:inline-flex!important}}
 #mapMini{display:none}
+.keyt{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.keyt-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}
+.kt{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--muted);font-weight:600;min-width:0}
+.kt svg{color:var(--accent);flex:none}
+.kt b{margin-left:auto;color:var(--ink);font-weight:700;white-space:nowrap}
+.keyt-today{display:flex;flex-direction:column;gap:5px;background:color-mix(in srgb,var(--accent) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:12px;padding:8px 10px}
+.kt-tix{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
+.kt-tix svg{color:var(--accent)}
+.kt-tix small{color:var(--muted);font-weight:600}
 .flightbox{display:flex;gap:10px;align-items:flex-start;margin:6px 0 2px 28px;background:color-mix(in srgb,var(--sea,#3e9ccf) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--sea,#3e9ccf) 35%,var(--line));border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45}
 .flightbox > div{display:flex;flex-direction:column;gap:4px}
 .flightbox .fb-ic{color:var(--sea,#3e9ccf);flex:none;margin-top:1px}
@@ -1063,6 +1072,34 @@ function schedule(t,d,order){
 }
 const TIX_BUF=30;
 const isAirport=p=>!!(p&&/airport|\b[A-Z]{3} (intl|international)\b|\bATL\b|\bDJT\b|\bPBI\b/i.test(p.name||""));
+const localISO=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const DOWS=["sun","mon","tue","wed","thu","fri","sat"];
+function tParse(str){ const m=String(str||"").match(/(\d{1,2})(?::(\d{2}))?\s*([AP])\.?M/i); if(!m) return null; let h=+m[1]%12; if(/p/i.test(m[3])) h+=12; return h*60+(+m[2]||0); }
+function dowIdx(t,str){ const m=String(str||"").toLowerCase().match(/\b(sun|mon|tue|wed|thu|fri|sat)/); if(!m) return null; const i=(t.days||[]).findIndex(d=>DOWS[new Date(d.date+"T12:00").getDay()]===m[1]); return i<0?null:i; }
+const shortDay=(t,i)=>{ const d=(t.days||[])[i]; return d?new Date(d.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"}):""; };
+function keyTimes(t){
+  const out=[]; const add=(ic,label,di,min)=>{ if(di==null||min==null) return; out.push({ic,label,di,min}); };
+  const res=t.reservations||[]; const days=t.days||[];
+  const fl=res.filter(r=>r.type==="flight"); const fdi=r=>r.flight&&r.flight.date?days.findIndex(d=>d.date===r.flight.date):dowIdx(t,r.when);
+  const fls=fl.map(r=>({r,di:fdi(r)})).filter(x=>x.di!=null&&x.di>=0).sort((a,b)=>a.di-b.di);
+  const code=(r,which)=>{ const m=String(r.title||"").match(/([A-Z]{3})\s*(?:→|->|to)\s*([A-Z]{3})/); return m?(which==="to"?m[2]:m[1]):""; };
+  const arr=r=>{ const parts=String(r.when||"").split(/→|->/); return parts.length>1?tParse(parts[1]):null; };
+  if(fls.length){ const o=fls[0]; add("flight","Land"+(code(o.r,"to")?" in "+code(o.r,"to"):""),o.di,arr(o.r));
+    if(fls.length>1){ const h=fls[fls.length-1]; if(h.di>o.di) add("home","Home"+(code(h.r,"to")?" ("+code(h.r,"to")+")":""),h.di,arr(h.r)); } }
+  res.filter(r=>r.type==="lodging").forEach(r=>{ const w=String(r.when||""); const ci=w.match(/check[\s-]?in\s*([^,·;]+)/i), co=w.match(/check[\s-]?out\s*([^,·;]+)/i);
+    if(ci) add("lodging","Check in",days.length?0:null,tParse(ci[1])); if(co) add("lodging","Check out",days.length?days.length-1:null,tParse(co[1])); });
+  res.filter(r=>r.type==="car").forEach(r=>{ const w=String(r.when||""); const pu=w.match(/pick\s*up\s*([^·;]+)/i), rt=w.match(/return\s*([^·;]+)/i);
+    if(pu) add("car","Pick up car",dowIdx(t,pu[1])??0,tParse(pu[1])); if(rt) add("car","Return car",dowIdx(t,rt[1])??(days.length-1),tParse(rt[1])); });
+  return out.sort((a,b)=>a.di-b.di||a.min-b.min);
+}
+function todayTickets(t){ const td=localISO(); const di=(t.days||[]).findIndex(d=>d.date===td); if(di<0) return [];
+  return dayPlaces(t,di+1).filter(p=>p.ticket||toMin(p.fixed)!=null).map(p=>({name:p.name,min:toMin(p.fixed)})); }
+function keyTimesHTML(t){
+  const k=keyTimes(t), tt=todayTickets(t); if(!k.length&&!tt.length) return "";
+  const IC={flight:RES.flight.d,home:"M3 11 12 4l9 7M5 10v10h14V10M10 20v-5h4v5",lodging:RES.lodging.d,car:RES.car.d};
+  return `<div class="keyt">${tt.length?`<div class="keyt-today"><span class="label">Today</span>${tt.map(x=>`<span class="kt-tix">${icon(RES.ticket.d,15)}<b>${esc(x.name)}</b>${x.min!=null?` · ${fmt(x.min)} <small>(be there ${fmt(x.min-TIX_BUF)})</small>`:""}</span>`).join("")}</div>`:""}
+    ${k.length?`<div class="keyt-list">${k.map(x=>`<span class="kt">${icon(IC[x.ic],15)}<span>${esc(x.label)}</span><b>${esc(shortDay(t,x.di))} ${fmt(x.min).replace(":00 "," ")}</b></span>`).join("")}</div>`:""}</div>`;
+}
 function dayFlight(t,d){ return (t.reservations||[]).find(r=>r.type==="flight"&&((r.flight&&r.flight.date===d.date)||(!r.flight&&fday(r.when||"")===niceDate(d.date)))); }
 function depTime(r){ const m=String(r&&r.when||"").match(/(\d{1,2}):(\d{2})\s*([AP]M)/i); if(!m) return null; let h=+m[1]%12; if(/p/i.test(m[3])) h+=12; return h*60+ +m[2]; }
 function flightBox(t,d,s){
@@ -1257,6 +1294,7 @@ function renderPlan(el){
         <div class="pass-meta">${countdown?`<span class="count">${countdown}</span>`:""}<span class="muted nowrap">${esc(range(t))}</span></div>
         <div class="wx-mini" aria-label="Forecast">${wxDays.map(({d,w})=>`<span class="wxm ${w&&(w.rain||0)>=40?"rainy":""}" title="${esc(w&&w.summary||"")}"><b>${esc(new Date(d.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"}))}</b>${w?`<span class="wx-temps"><span class="wx-hi">${Math.round(w.hi)}°</span><span class="wx-lo">${Math.round(w.lo)}°</span></span><span class="wx-rain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 8a3.5 3.5 0 0 1-.5 7H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>${w.rain||0}%</span>`:"<span class=\"muted\">no forecast yet</span>"}</span>`).join("")}</div>
         <div class="wx-foot"><span class="hint">${t.weatherAt?`Live forecast · updated ${esc(new Date(t.weatherAt).toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"}))}`:t.weatherAsOf?`Forecast as of ${esc(niceDate(t.weatherAsOf))}`:"The forecast starts 16 days before the trip."}</span><button type="button" class="btn small ghost" id="wxRef" title="Get the latest forecast">↻ Refresh</button></div>
+        ${keyTimesHTML(t)}
         ${pastLessons.length?`<div class="flag info">You've been to ${esc(t.state)} before. <a href="#" id="seeL" data-trip="${esc(pastLessons[0].id)}" style="color:inherit">Read your notes from ${esc(pastLessons[0].name)}</a></div>`:""}
       </div>
     </section>
