@@ -329,11 +329,18 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 .exp-wrap > summary{list-style:none;display:inline-flex;cursor:pointer}
 .exp-wrap > summary::-webkit-details-marker{display:none}
 .exp-wrap[open] > summary{display:none}
-.exp-add{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
-.exp-add input,.exp-add select{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:9px 10px;min-width:0;width:100%;color:var(--ink)}
+.exp-add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
+.exp-add input,.exp-add select{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:9px 8px;min-width:0;width:100%;color:var(--ink)}
 .exp-add .amt{display:flex;align-items:center;gap:4px;font-weight:700;border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:0 0 0 10px}
 .exp-add .amt input{border:0;padding-left:0;font-weight:700}
 .exp-add button{grid-column:1/-1;justify-self:start}
+.who-row{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.who-row .label{margin-right:4px}
+.who-chip{position:relative;cursor:pointer}
+.who-chip input{position:absolute;opacity:0;width:1px;height:1px}
+.who-chip span{display:inline-block;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;color:var(--brown)}
+.who-chip input:checked + span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.who-chip input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
 .exp-g{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:0 12px}
 .exp-g > summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto 16px;gap:10px;align-items:center;padding:11px 0;cursor:pointer;font-weight:700}
 .exp-g > summary::-webkit-details-marker{display:none}
@@ -1555,6 +1562,7 @@ function spendRows(t){
   const pre=(t.reservations||[]).filter(r=>+r.cost>0).map((r,i)=>({amount:+r.cost,cat:RES2CAT[r.type]||"other",note:r.title,day:0,booked:true,ri:i}));
   return [...pre,...(t.expenses||[]).map((e,i)=>({...e,amount:+e.amount,ei:i}))];
 }
+function tripPeople(t){ const me=MYNAME||(ME===GRAB_EMAIL?"Kye":"Me"); const others=t._sharedBy?[t._sharedBy]:(SHARED_OUT[rid(t)]||[]).map(personName); return [me,...others.filter(n=>n&&n!==me)]; }
 function budgetSum(t){ const tot=spendRows(t).reduce((a,r)=>a+r.amount,0), b=+t.budget||0; return b?`${money(tot)} of ${money(b)}${tot>b?" · over":""}`:tot?`${money(tot)} booked · no budget yet`:"No spending yet"; }
 const BUD_UI={};
 function budgetHTML(t){
@@ -1584,9 +1592,9 @@ function budgetHTML(t){
   <form class="exp-add" id="expAdd">
     <label class="amt">$<input id="e-amt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Amount"></label>
     <input id="e-note" placeholder="What was it?" aria-label="What was it">
-    <select id="e-cat" aria-label="Category">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join("")}</select>
-    <select id="e-day" aria-label="Day">${days.map((d,i)=>`<option value="${i+1}" ${i+1===curDay?"selected":""}>Day ${i+1} · ${esc(niceDate(d.date))}</option>`).join("")}<option value="0">Before the trip</option></select>
-    <input id="e-who" list="whoList" placeholder="Paid by" aria-label="Paid by" value="Me"><datalist id="whoList"><option value="Me"><option value="Split"></datalist>
+    <select id="e-cat" aria-label="Category">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v.l.split(" + ")[0].replace("Tickets","Activities")}</option>`).join("")}</select>
+    <select id="e-day" aria-label="Day">${days.map((d,i)=>`<option value="${i+1}" ${i+1===curDay?"selected":""}>Day ${i+1} · ${esc(niceDate(d.date).split(",")[0])}</option>`).join("")}<option value="0">Before trip</option></select>
+    <div class="who-row" role="radiogroup" aria-label="Paid by"><span class="label">Paid by</span>${tripPeople(t).concat("Split").map((n,i)=>`<label class="who-chip"><input type="radio" name="e-who" value="${esc(n)}" ${i===0?"checked":""}><span>${esc(n)}</span></label>`).join("")}</div>
     <button class="btn primary small">Add</button>
   </form></details>`;
   const rowHTML=r=>`<div class="exp"><span class="dot" style="background:var(${(CATS[r.cat]||CATS.other).c})"></span><span class="exp-t"><b>${esc(r.note||CATS[r.cat]?.l||"Expense")}</b>${r.booked?"":`<span class="hint">${r.day?"Day "+r.day:"Before the trip"}${r.who?" · "+esc(r.who):""}</span>`}</span><span class="mono">${money(r.amount)}</span>${r.booked?"<span></span>":`<button class="x" data-edel="${r.ei}" aria-label="Remove ${esc(r.note||"expense")}">×</button>`}</div>`;
@@ -1603,7 +1611,7 @@ function wireBudget(t,el){
   const ew=el.querySelector("#expWrap"); if(ew) ew.addEventListener("toggle",()=>{ ui.log=ew.open; if(ew.open) setTimeout(()=>{const a=$("#e-amt"); if(a) a.focus();},0); });
   const eb=el.querySelector("#expBooked"); if(eb) eb.addEventListener("toggle",()=>{ ui.booked=eb.open; });
   const f=el.querySelector("#expAdd"); if(f) f.onsubmit=e=>{ e.preventDefault(); const amt=+el.querySelector("#e-amt").value; if(!(amt>0)){ el.querySelector("#e-amt").focus(); return; }
-    t.expenses=t.expenses||[]; t.expenses.push({id:"e-"+Date.now(),amount:amt,note:el.querySelector("#e-note").value.trim(),cat:el.querySelector("#e-cat").value,day:+el.querySelector("#e-day").value,who:el.querySelector("#e-who").value.trim(),at:today()});
+    t.expenses=t.expenses||[]; t.expenses.push({id:"e-"+Date.now(),amount:amt,note:el.querySelector("#e-note").value.trim(),cat:el.querySelector("#e-cat").value,day:+el.querySelector("#e-day").value,who:(el.querySelector("input[name=e-who]:checked")||{}).value||"",at:today()});
     ui.log=false; save(t.id); render(); toast("Logged "+money(amt)); };
   el.querySelectorAll("[data-edel]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.edel; const x=t.expenses[i]; t.expenses.splice(i,1); save(t.id); render(); toast("Removed "+money(x.amount)); });
 }
