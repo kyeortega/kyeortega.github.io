@@ -455,6 +455,9 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 .leaflet-tooltip.lbl{background:var(--panel);color:var(--ink);border:1px solid var(--line);font:600 12px var(--f-body);box-shadow:0 1px 3px rgba(0,0,0,.15);padding:2px 7px}
 .leaflet-tooltip.lbl::before{display:none}
 .leaflet-container{font-family:var(--f-body)}
+.login form#lf{display:flex;flex-direction:column;gap:10px}
+.login form#lf input,.login form#cf input{flex:none!important;width:100%}
+.login form#lf .btn{align-self:flex-start}
 .login form#cf{display:flex;flex-direction:column;gap:10px}
 .login{max-width:440px;margin:40px auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:12px}
 .login h2{font-size:34px;font-weight:900;text-transform:uppercase;color:var(--brown)}
@@ -2090,12 +2093,25 @@ function openMemory(t,e){
 let rzT; window.addEventListener("resize",()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ if(LM) LM.invalidateSize(); },150); });
 const CFG=window.TRIPHUB_CONFIG||{};
 let SB=null, UID=null, HOME=null, ME="", MYNAME="";
+function openSetPw(){
+  dialog(`<h2>Set a password</h2><p class="muted">Then you can sign in on any device (like the home-screen app) with your email and this password, no sign-in email needed.</p>
+  <form class="form" id="pwf" autocomplete="on"><input type="email" autocomplete="username" value="${esc(ME)}" hidden><label class="full">New password<input id="pw1" type="password" minlength="8" autocomplete="new-password" required></label><label class="full">Type it again<input id="pw2" type="password" minlength="8" autocomplete="new-password" required></label></form>
+  <p class="hint" id="pwmsg">At least 8 characters.</p>
+  <div class="dlg-f"><span></span><div style="display:flex;gap:8px"><button class="btn" id="cx">Cancel</button><button class="btn primary" id="ok">Save password</button></div></div>`,(s,close)=>{
+    s.querySelector("#cx").onclick=close;
+    s.querySelector("#ok").onclick=async()=>{ const a=s.querySelector("#pw1").value, b=s.querySelector("#pw2").value, m=s.querySelector("#pwmsg");
+      if(a.length<8){ m.textContent="Use at least 8 characters."; return; } if(a!==b){ m.textContent="Those don't match."; return; }
+      const {error}=await SB.auth.updateUser({password:a}); if(error){ m.textContent="Couldn't save: "+error.message; return; } close(); toast("Password saved. Use it to sign in on your phone's app"); };
+  });
+}
 function loginView(msg,sentTo){
   const app=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   $("#view").innerHTML=`<div class="login"><h2>Sign in</h2><p class="muted">Your trips are private. Enter your email and we'll send you a sign-in email. You stay signed in on this device.</p>
   ${sentTo?`<form id="cf"><p class="muted" style="margin:0">Sent to <b>${esc(sentTo)}</b>. ${app?"Type the 6-digit code from the email here (the link in it opens in Safari, not this app).":"Tap the link in the email, or type its 6-digit code here."}</p><input id="lcode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="8" placeholder="123456" aria-label="Sign-in code"><button class="btn primary">Sign in</button><button type="button" class="btn ghost" id="lback">Use a different email</button></form>`:
-  `<form id="lf"><input id="lemail" type="email" required placeholder="you@email.com" autocomplete="email" aria-label="Email"><button class="btn primary">Email me a sign-in</button></form>`}${msg?`<p class="hint" role="status">${esc(msg)}</p>`:""}</div>`;
-  if($("#lf")) $("#lf").onsubmit=async e=>{ e.preventDefault(); const email=$("#lemail").value.trim(); const {error}=await SB.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}}); if(error) loginView("Couldn't send it: "+error.message); else { try{localStorage.setItem("triphub.loginEmail",email);}catch(_){} loginView("",email); } };
+  `<form id="lf"><input id="lemail" type="email" required placeholder="you@email.com" autocomplete="username email" aria-label="Email"><input id="lpw" type="password" placeholder="Password (if you set one)" autocomplete="current-password" aria-label="Password"><button class="btn primary" id="lgo">Email me a sign-in</button></form><p class="hint" style="margin:0">With a password you sign in right away, no email needed. Set one in ⚙ → Set a password.</p>`}${msg?`<p class="hint" role="status">${esc(msg)}</p>`:""}</div>`;
+  if($("#lpw")) $("#lpw").oninput=()=>{ $("#lgo").textContent=$("#lpw").value?"Sign in":"Email me a sign-in"; };
+  if($("#lf")) $("#lf").onsubmit=async e=>{ e.preventDefault(); const email=$("#lemail").value.trim(); const pw=$("#lpw").value;
+    if(pw){ const {error}=await SB.auth.signInWithPassword({email,password:pw}); if(error) loginView(/invalid/i.test(error.message)?"That email and password don't match. Leave the password empty to get a sign-in email instead.":"Couldn't sign in: "+error.message); else location.reload(); return; } const {error}=await SB.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}}); if(error) loginView(/rate limit/i.test(error.message)?"Too many sign-in emails in the last hour (the free email service allows only a few). Try again in about an hour, or sign in with your password.":"Couldn't send it: "+error.message); else { try{localStorage.setItem("triphub.loginEmail",email);}catch(_){} loginView("",email); } };
   if($("#cf")){ $("#lback").onclick=()=>loginView(); $("#cf").onsubmit=async e=>{ e.preventDefault(); const token=$("#lcode").value.replace(/\D/g,""); if(token.length<6){ $("#lcode").focus(); return; } const {error}=await SB.auth.verifyOtp({email:sentTo,token,type:"email"}); if(error) loginView("That code didn't work. Check the newest email, or send a new one.",sentTo); else location.reload(); }; setTimeout(()=>{const c=$("#lcode"); if(c) c.focus();},50); }
 }
 function tkey(id,owner){ return !owner||owner===UID?id:id+"~"+owner.slice(0,8); }
@@ -2172,7 +2188,7 @@ async function openShare(){
 }
 window.hostedTools=()=>`<div class="host-tools"><button class="btn small gear" id="gearB" aria-label="Settings" aria-haspopup="menu" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button><input type="file" accept="application/json" id="impF" hidden></div>`;
 window.wireHostedTools=()=>{ const f=$("#impF"); if(f) f.onchange=()=>f.files[0]&&importFile(f.files[0]);
-  const g=$("#gearB"); if(g) g.onclick=e=>{ e.stopPropagation(); popMenu(g,[["Travel buddies",openShare],["Back up my trips",exportAll],["Import a backup",()=>f&&f.click()],["Sign out",async()=>{ await SB.auth.signOut(); location.reload(); }]]); }; };
+  const g=$("#gearB"); if(g) g.onclick=e=>{ e.stopPropagation(); popMenu(g,[["Travel buddies",openShare],["Back up my trips",exportAll],["Import a backup",()=>f&&f.click()],["Set a password",openSetPw],["Sign out",async()=>{ await SB.auth.signOut(); location.reload(); }]]); }; };
 (async()=>{
   if(!window.supabase||!CFG.url||!CFG.key){ $("#view").innerHTML=`<div class="empty">PlanPort isn't connected to its database yet.</div>`; return; }
   SB=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,detectSessionInUrl:true}});
