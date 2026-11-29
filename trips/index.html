@@ -1050,7 +1050,7 @@ function renderPlan(el){
     <details class="sec o1 fold" id="s-tnotes" data-fold="notes" ${foldOpen("notes",false)?"open":""}>
       <summary class="sec-h fold-sum"><span class="fold-l"><h2>Notes</h2><span class="hint">${(t.notes||[]).length?(t.notes.length+" note"+(t.notes.length===1?"":"s")):"Shared notes for this trip"}</span></span><span class="chev" aria-hidden="true">▾</span></summary>
       ${(t.notes||[]).length?`<div class="tnotes">${t.notes.map((n,i)=>`<div class="tnote"><div class="tnote-m"><b>${esc(n.by||"Someone")}</b><span class="hint">${esc(n.at?new Date(n.at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"")}</span><button class="x" data-tndel="${i}" aria-label="Remove note">×</button></div><p>${linkify(n.text)}</p></div>`).join("")}</div>`:""}
-      <form class="tnote-add" id="tnAdd"><textarea id="tn-text" rows="1" placeholder="Add a note" aria-label="New note"></textarea><button class="btn small primary">Add note</button></form>
+      <form class="tnote-add" id="tnAdd"><textarea id="tn-text" rows="1" placeholder="Put any reminders here" aria-label="New note"></textarea><button class="btn small primary">Add note</button></form>
     </details>
     <details class="sec o1 pack-sec fold" id="s-pack" data-fold="pack" ${foldOpen("pack",false)?"open":""}>
       <summary class="sec-h pack-sum"><span class="pack-sum-l"><h2>Packing list</h2><span class="hint" id="packHint">${packHint}</span></span><span class="pack-prog"><span class="mono muted" id="packCount">${packDone}/${pack.length} packed</span><span class="pmeter"><span id="packBar" style="width:${pack.length?Math.round(packDone/pack.length*100):0}%"></span></span><span class="chev" aria-hidden="true">▾</span></span></summary>
