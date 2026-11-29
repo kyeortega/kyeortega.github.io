@@ -576,7 +576,19 @@ body.noscroll{overflow:hidden}
 .mc .cl{display:none}.mc.on .cl{display:inline}.mc.on .ex{display:none}
 .map-foot{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap}
 .map-foot .legend{font-size:12px;gap:4px 12px}
-@media (max-width:1000px){.plan-map .map-wrap{flex:none;aspect-ratio:4/5;max-height:78vh}.plan-map .map-wrap #map{min-height:0}}
+@media (max-width:1000px){.plan-map .map-wrap{flex:none;aspect-ratio:4/5;max-height:78vh}.plan-map .map-wrap #map{min-height:0}
+  .plan-map:not(.full){position:sticky!important;top:env(safe-area-inset-top,0px);z-index:8;padding:8px 10px!important;gap:6px!important;box-shadow:0 8px 18px rgba(60,35,15,.16)}
+  .plan-map:not(.full) .day-tabs,.plan-map:not(.full) .legend{display:none!important}
+  .plan-map:not(.full) .map-wrap{aspect-ratio:auto!important;height:30vh;max-height:none}
+  .plan-map:not(.full){width:100%;box-sizing:border-box}
+  .plan-map.mini:not(.full) .map-wrap,.plan-map.mini:not(.full) .map-sub{display:none!important}
+  .plan-map .map-sub{font-size:12px}
+  .jump{top:calc(var(--mapH,0px) + env(safe-area-inset-top,0px))!important}
+  .map-foot{flex-wrap:nowrap!important}.map-foot #gmap{flex:1 1 auto!important}
+  #mapMini{display:inline-flex!important}}
+#mapMini{display:none}
+.leg-ic span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--c);color:var(--c);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.leg-ic svg{width:13px;height:13px}
 @media (max-width:640px){
   .trip-name{font-size:32px}
   .trip-pick .pass-actions .btn{padding:6px 10px;font-size:13px}
@@ -1257,7 +1269,7 @@ function renderPlan(el){
     </section>
    </div>
 
-   <aside class="plan-map o6">
+   <aside class="plan-map o6 ${mapMini()?"mini":""}">
      <div class="day-tabs" role="tablist" aria-label="Map days"><button data-mscope="all" class="${mapScope==="all"?"on":""}">All days</button>${days.map((d,i)=>`<button class="${mapScope==="day"&&i+1===activeDay?"on":""}" data-md="${i+1}"><span class="dot" style="background:${dayColor(i+1)}"></span>Day ${i+1}</button>`).join("")}</div>
      <div class="map-sub"><span class="mono" id="mapTot">${mapTotText(t,scheds)}</span>
        <div class="modes" role="group" aria-label="How you get around">${Object.entries(MODES).map(([k,l])=>`<button class="${(t.mode||"drive")===k?"on":""}" data-mode="${k}" aria-pressed="${(t.mode||"drive")===k}">${l}</button>`).join("")}</div></div>
@@ -1269,7 +1281,7 @@ function renderPlan(el){
          <button class="mc" id="expandMap" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ex" d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/><path class="cl" d="M6 6l12 12M18 6 6 18"/></svg></button>
          <button class="mc" id="mapInfo" title="About travel times" aria-label="About travel times" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
        </div><div class="map-tip" id="mapTip" hidden><b>About travel times</b>Drive and walk times come from OpenStreetMap road routing (no live traffic), plus a few minutes to park. Transit times are estimates; use the Directions links for real schedules.</div></div>
-     <div class="map-foot"><a class="btn small" id="gmap" target="_blank" rel="noopener" href="#">Open live map</a>
+     <div class="map-foot"><a class="btn small" id="gmap" target="_blank" rel="noopener" href="#">Open live map</a><button type="button" class="btn small ghost" id="mapMini">${mapMini()?"Show map":"Hide map"}</button>
        <div class="legend"><span><span class="dot" style="border:2px solid var(--muted)"></span>Not planned</span><span><span class="dot" style="background:var(--line)"></span>Other days</span><span><span class="dot" style="background:var(--brown);border-radius:2px"></span>Lodging</span></div></div>
    </aside>
   </div>`;
@@ -1309,7 +1321,11 @@ function renderPlan(el){
   const fd=el.querySelector(".filt"); if(fd) fd.addEventListener("toggle",()=>{ try{localStorage.setItem("triphub.filtOpen",fd.open?"1":"0");}catch(e){} });
   el.querySelectorAll("[data-addday]").forEach(b=>b.onclick=()=>openPlace(t,null,+b.dataset.addday));
   el.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{ snap(t); const d=+b.dataset.opt, s0=schedule(t,d); optimize(t,d).forEach((p,k)=>p.order=k); const s=schedule(t,d); lastDelta[d]=s.travel-s0.travel; activeDay=d; save(t.id); render(); toast(s0.travel-s.travel>0?"Day "+d+": saved "+dur(s0.travel-s.travel):(s.issues<s0.issues?"Day "+d+": fixed a timing conflict":"Day "+d+" is already the fastest order"),true); });
-  el.querySelectorAll(".rank-i[data-pid], .card").forEach(c=>c.addEventListener("click",e=>{ if(c.dataset.dragged||e.target.closest("button,a")) return; const p=(t.places||[]).find(x=>x.id===c.dataset.pid); if(p) openPlace(t,p);}));
+  el.querySelectorAll(".rank-i[data-pid], .card").forEach(c=>c.addEventListener("click",e=>{ if(c.dataset.dragged||e.target.closest("button,a,select,label")) return; const p=(t.places||[]).find(x=>x.id===c.dataset.pid); if(!p) return;
+    if(NARROW.matches&&c.closest(".day")&&selPlace!==p.id&&typeof LM!=="undefined"&&LM&&p.lat!=null&&!(document.querySelector(".plan-map")||{classList:{contains:()=>true}}).classList.contains("mini")){ selPlace=p.id; document.querySelectorAll(".card.sel").forEach(x=>x.classList.remove("sel")); c.classList.add("sel"); LM.panTo([p.lat,p.lng],{animate:true}); Object.keys(MK).forEach(k=>hlMarker(k,k===p.id)); try{ if(!localStorage.getItem("triphub.tapTip")){ toast("Shown on the map. Tap again for details"); localStorage.setItem("triphub.tapTip","1"); } }catch(_){} return; }
+    openPlace(t,p);}));
+  const mm=el.querySelector("#mapMini"); if(mm) mm.onclick=()=>{ const pm=el.querySelector(".plan-map"); const on=!pm.classList.contains("mini"); pm.classList.toggle("mini",on); mm.textContent=on?"Show map":"Hide map"; try{localStorage.setItem("triphub.mapMini",on?"1":"0");}catch(e){} setMapH(); if(!on&&LM) setTimeout(()=>LM.invalidateSize(),60); };
+  setMapH(); setTimeout(setMapH,300); try{ if(!window.__mapRO&&window.ResizeObserver){ window.__mapRO=new ResizeObserver(()=>setMapH()); } const pm=el.querySelector(".plan-map"); if(pm&&window.__mapRO){ window.__mapRO.disconnect(); window.__mapRO.observe(pm); } }catch(e){}
   el.querySelectorAll(".day-h").forEach(h=>h.addEventListener("click",e=>{ if(e.target.closest("button")) return; setDay(t,+h.dataset.dayh); }));
   const rc=el.querySelector("#rdCancel"); if(rc) rc.onclick=()=>{ t.reddit=null; delete t.reddit; save(t.id); render(); };
   const rn=el.querySelector("#rdNow"); if(rn) rn.addEventListener("click",()=>{ t.reddit.askedAt=new Date().toISOString(); save(t.id); setTimeout(render,50); });
@@ -1337,7 +1353,13 @@ let dayObs=null;
 function setGmap(t){ const a=$("#gmap"); if(!a) return; const d=(t.days||[])[activeDay-1]; const pts=d?[d.start,...dayPlaces(t,activeDay),d.end||d.start].filter(p=>p&&p.lat!=null):[];
   if(pts.length<2){ a.hidden=true; return; } a.hidden=false; const m=t.mode||"drive"; a.href=gmap(pts,m); a.textContent=m==="transit"?"Open in Google Maps (first leg; use Directions per stop)":"Open Day "+activeDay+" in Google Maps"; }
 let MK={}, autoScroll=0;
-function scrollToEl(x,block){ if(!x) return; autoScroll=Date.now(); x.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:block||"start"}); }
+function mapMini(){ try{ return localStorage.getItem("triphub.mapMini")==="1"; }catch(e){ return false; } }
+const NARROW=window.matchMedia("(max-width:1000px)");
+function stickyTop(){ if(!NARROW.matches) return 0; const pm=document.querySelector(".plan-map:not(.full)"), j=document.querySelector(".jump"); return (pm?pm.offsetHeight:0)+(j&&getComputedStyle(j).display!=="none"?j.offsetHeight:0); }
+function setMapH(){ const pm=document.querySelector(".plan-map"); document.documentElement.style.setProperty("--mapH",(NARROW.matches&&pm&&!pm.classList.contains("full")?pm.offsetHeight:0)+"px"); }
+function scrollToEl(x,block){ if(!x) return; autoScroll=Date.now(); const sm=matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"; const off=stickyTop();
+  if(!off){ x.scrollIntoView({behavior:sm,block:block||"start"}); return; }
+  const r=x.getBoundingClientRect(); let top=r.top+scrollY-off-10; if(block==="center"){ const room=innerHeight-off; top=r.top+scrollY-off-Math.max(10,(room-r.height)/2); } window.scrollTo({top:Math.max(0,top),behavior:sm}); }
 function flash(x){ if(!x) return; x.classList.remove("flash"); void x.offsetWidth; x.classList.add("flash"); setTimeout(()=>x.classList.remove("flash"),1800); }
 function focusStop(t,p){ selPlace=p.id; if(p.day&&p.day!==activeDay){ activeDay=p.day; if(mapScope==="day"){ markMapTabs(); } }
   drawMap(t); setGmap(t); markMapTabs();
@@ -1377,7 +1399,7 @@ function daySection(t,d,n,s,fpass){
       ${rows.length?`<span class="sum"><span class="flag info">${rows.length} stop${rows.length>1?"s":""}${delta?` · ${delta<0?"−":"+"}${dur(Math.abs(delta))} after your change`:""}</span>${b?`<span class="flag bad">${b} conflict${b>1?"s":""}</span>`:""}${wn?`<span class="flag warn">${wn} heads-up</span>`:""}${!b&&!wn?`<span class="flag good">Timing works</span>`:""}</span>`:""}</div>
     </div>
     <div class="list" data-list="${n}">
-      ${rows.map((r,ri)=>(r.leg?`<div class="leg"><span>${legTxt(r)}</span></div>`:"")+cardHTML(r.p,r,!fpass(r.p),0,{n:ri+1,col:dayColor(n)})).join("")||`<div class="empty-col">Drag places here, or tap "+ Day" on a place above.</div>`}
+      ${rows.map((r,ri)=>(r.leg?`<div class="leg"><span>${legTxt(r)}</span></div>`:(r.from&&r.from.lat!=null&&r.p.lat!=null?`<div class="leg near"><span><span class="lg-i">${icon(LEGICON.walk,16)}</span>Next door · a short walk</span></div>`:""))+cardHTML(r.p,r,!fpass(r.p),0,{n:ri+1,col:dayColor(n)})).join("")||`<div class="empty-col">Drag places here, or tap "+ Day" on a place above.</div>`}
       ${rows.length?`<div class="leg end"><span>${s.back?MODES[s.backMode]+" "+dur(s.back)+(s.backKm?" · "+mi(s.backKm):"")+" back to ":"Back at "}${esc((d.end||d.start)?.name||"lodging")}</span></div>`:""}
     </div>
     <div class="day-f"><button class="btn small add-stop" data-addday="${n}">+ Add a place</button>${rows.length>1?`<button class="btn small" data-opt="${n}">Optimize Day ${n}</button>`:""}</div>
@@ -1510,6 +1532,7 @@ function drawMap(t){
       const line=c&&c.geo?c.geo:[[a.lat,a.lng],[b.lat,b.lng]];
       if(!dim) L.polyline(line,{color:"#ffffff",weight:9,opacity:.9,lineCap:"round",interactive:false}).addTo(LL);
       L.polyline(line,{color:col,weight:dim?3:5,opacity:dim?.55:.9,dashArray:(c&&c.geo)?(m==="walk"?"2 8":null):"8 8",lineCap:"round"}).bindTooltip(`${MODES[m]} ${dur(drive(a,b,m))} · ${mi(roadKm(a,b,m))}`,{sticky:true}).addTo(LL);
+      if(!dim&&drive(a,b,m)>0){ const mid=line[Math.floor(line.length/2)]||[(a.lat+b.lat)/2,(a.lng+b.lng)/2]; L.marker(mid,{icon:L.divIcon({className:"leg-ic",html:`<span style="--c:${col}">${icon(LEGICON[m]||LEGICON.drive,13)}</span>`,iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:300,keyboard:false}).bindTooltip(`${MODES[m]} ${dur(drive(a,b,m))} · ${mi(roadKm(a,b,m))}`).addTo(LL); }
       if(!c&&m!=="transit") queueLeg(a,b,m); }
     if(day) [day.start,day.end].filter((p,i,arr)=>p&&p.lat!=null&&(i===0||!arr[0]||p.name!==arr[0].name)).forEach(p=>L.marker([p.lat,p.lng],{icon:houseIcon(),zIndexOffset:500}).bindTooltip(p.name).addTo(LL));
     list.forEach((p,i)=>MK[p.id]=L.marker([p.lat,p.lng],{icon:dropIcon(i+1,col,selPlace===p.id,dim),zIndexOffset:selPlace===p.id?2000:dim?800:1000}).bindTooltip((mapScope==="all"?"Day "+d+" · ":"")+p.name,{permanent:mapScope==="day"&&list.length<=8&&(($("#map")||{}).clientWidth||0)>=480,direction:"right",offset:[12,-18],className:"lbl"}).on("click",()=>focusStop(t,p)).addTo(LL));
