@@ -568,11 +568,14 @@ details.fold > summary .fold-l{flex:1 1 auto;min-width:0}
 details.fold > summary .fold-act{flex:none;flex-wrap:nowrap}
 details.fold > summary > .chev{align-self:flex-start;margin-top:8px}
 @media (max-width:560px){#view details.fold > summary h2{font-size:28px!important;line-height:1.05}details.fold > summary .fold-act .btn{padding:5px 10px!important;font-size:12px!important}.grab-long{display:none}}
-.tnotes{display:flex;flex-direction:column;gap:8px}
+.tnotes{display:flex;flex-direction:column;gap:10px}
+details.fold{gap:0!important}
+details.fold[open] > summary{margin-bottom:14px}
+details.fold > :not(summary) + :not(summary){margin-top:14px}
 .tnote{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .tnote-m{display:flex;align-items:center;gap:8px}.tnote-m .x{margin-left:auto;border:0;background:transparent;color:var(--faint);font-size:18px;cursor:pointer}
 .tnote p{margin:4px 0 0;overflow-wrap:anywhere}
-.tnote-add{display:flex;gap:8px;align-items:flex-end}.tnote-add textarea{flex:1;min-width:0;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 10px;font:inherit;color:var(--ink);resize:vertical}
+.tnote-add{display:flex;gap:10px;align-items:center}.tnote-add textarea{flex:1;min-width:0;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:10px 12px;font:inherit;color:var(--ink);resize:none;min-height:44px;overflow:hidden;line-height:1.4}
 .day{position:relative}
 .day > .day-h{padding-right:44px}
 .day-fold{position:absolute;top:14px;right:14px;z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:grid;place-items:center}
@@ -1043,7 +1046,7 @@ function renderPlan(el){
     <details class="sec o1 fold" id="s-tnotes" data-fold="notes" ${foldOpen("notes",false)?"open":""}>
       <summary class="sec-h fold-sum"><span class="fold-l"><h2>Notes</h2><span class="hint">${(t.notes||[]).length?(t.notes.length+" note"+(t.notes.length===1?"":"s")):"Shared notes for this trip"}</span></span><span class="chev" aria-hidden="true">▾</span></summary>
       ${(t.notes||[]).length?`<div class="tnotes">${t.notes.map((n,i)=>`<div class="tnote"><div class="tnote-m"><b>${esc(n.by||"Someone")}</b><span class="hint">${esc(n.at?new Date(n.at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"")}</span><button class="x" data-tndel="${i}" aria-label="Remove note">×</button></div><p>${linkify(n.text)}</p></div>`).join("")}</div>`:""}
-      <form class="tnote-add" id="tnAdd"><textarea id="tn-text" rows="2" placeholder="Add a note (a link, a reminder, a seat view…)" aria-label="New note"></textarea><button class="btn small primary">Add note</button></form>
+      <form class="tnote-add" id="tnAdd"><textarea id="tn-text" rows="1" placeholder="Add a note" aria-label="New note"></textarea><button class="btn small primary">Add note</button></form>
     </details>
     <details class="sec o1 pack-sec fold" id="s-pack" data-fold="pack" ${foldOpen("pack",false)?"open":""}>
       <summary class="sec-h pack-sum"><span class="pack-sum-l"><h2>Packing list</h2><span class="hint" id="packHint">${packHint}</span></span><span class="pack-prog"><span class="mono muted" id="packCount">${packDone}/${pack.length} packed</span><span class="pmeter"><span id="packBar" style="width:${pack.length?Math.round(packDone/pack.length*100):0}%"></span></span><span class="chev" aria-hidden="true">▾</span></span></summary>
@@ -1115,6 +1118,7 @@ function renderPlan(el){
   el.querySelectorAll("details[data-fold]").forEach(d=>d.addEventListener("toggle",()=>setFold(d.dataset.fold,d.open)));
   el.querySelectorAll("details.fold > summary .fold-act").forEach(box=>box.addEventListener("click",e=>{ const a=e.target.closest("a[href]"); e.preventDefault(); if(a) window.open(a.href,"_blank","noopener"); }));
   el.querySelectorAll("[data-dfold]").forEach(b=>b.onclick=()=>{ const n=b.dataset.dfold, sec=b.closest(".day"); const open=sec.classList.toggle("folded")===false; setFold("day"+n,open); b.setAttribute("aria-expanded",open); });
+  const tta=$("#tn-text"); if(tta) tta.oninput=()=>{ tta.style.height="auto"; tta.style.height=tta.scrollHeight+"px"; };
   const tn=$("#tnAdd"); if(tn) tn.onsubmit=e=>{ e.preventDefault(); const v=$("#tn-text").value.trim(); if(!v) return; t.notes=t.notes||[]; t.notes.push({id:"n-"+Date.now().toString(36),text:v,by:MYNAME||(ME===GRAB_EMAIL?"Kye":ME.split("@")[0]),byEmail:ME,at:new Date().toISOString()}); save(t.id); render(); };
   el.querySelectorAll("[data-tndel]").forEach(b=>b.onclick=()=>{ t.notes.splice(+b.dataset.tndel,1); save(t.id); render(); toast("Note removed"); });
   el.querySelectorAll("[data-openpack]").forEach(a=>a.addEventListener("click",e=>{ e.preventDefault(); const x=$("#s-pack"); if(x){ x.open=true; x.scrollIntoView({behavior:"smooth",block:"start"}); } }));
