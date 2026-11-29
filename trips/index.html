@@ -549,6 +549,25 @@ body.bfull-on{overflow:hidden}
 .pmeter{width:90px;height:8px;border-radius:999px;background:var(--soft);overflow:hidden}.pmeter span{display:block;height:100%;background:var(--accent);border-radius:999px}
 .chev{transition:transform .2s;color:var(--muted)}
 .pack-sec[open] .chev{transform:rotate(180deg)}
+details.fold{width:100%;box-sizing:border-box;align-self:stretch}
+details.fold > summary > .chev{margin-left:auto}
+details.fold > summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.fold > summary::-webkit-details-marker{display:none}
+details.fold:not([open]){gap:0}
+details.fold[open] > summary .chev{transform:rotate(180deg)}
+.fold-l{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fold-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tnotes{display:flex;flex-direction:column;gap:8px}
+.tnote{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tnote-m{display:flex;align-items:center;gap:8px}.tnote-m .x{margin-left:auto;border:0;background:transparent;color:var(--faint);font-size:18px;cursor:pointer}
+.tnote p{margin:4px 0 0;overflow-wrap:anywhere}
+.tnote-add{display:flex;gap:8px;align-items:flex-end}.tnote-add textarea{flex:1;min-width:0;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 10px;font:inherit;color:var(--ink);resize:vertical}
+.day{position:relative}
+.day > .day-h{padding-right:44px}
+.day-fold{position:absolute;top:14px;right:14px;z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:grid;place-items:center}
+.day-fold .chev{transform:rotate(180deg)}
+.day.folded .day-fold .chev{transform:none}
+.day.folded .list,.day.folded .day-f,.day.folded .day-sub{display:none}
 .card.flash{animation:cardflash 1.6s ease-out}
 @keyframes cardflash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 70%,transparent)}25%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
 .mk-hl .drop{transform:rotate(-45deg) scale(1.3);box-shadow:0 0 0 4px rgba(255,255,255,.9),0 3px 10px rgba(0,0,0,.4)}
@@ -963,6 +982,12 @@ async function refreshWx(t,force){
       const prev=old.find(w=>w.date===d.date)||{}; return {date:d.date,hi:Math.round(r.temperature_2m_max[k]),lo:Math.round(r.temperature_2m_min[k]),rain:r.precipitation_probability_max[k]??0,summary:WXC[r.weather_code[k]]||"",place:prev.place||""}; }).filter(Boolean);
     if(out.length){ t.weather=out; t.weatherAsOf=td; t.weatherAt=new Date().toISOString(); save(t.id); if(view==="plan"&&curId===t.id&&!document.querySelector(".scrim,.ghost-card")){ const y=window.scrollY; render(); window.scrollTo(0,y); } }
   }catch(e){} finally{ delete WXbusy[t.id]; } }
+/* collapsible sections remember open/closed per trip */
+function foldKey(k){ return "triphub.fold."+(curId||"")+"."+k; }
+function foldOpen(k,def){ try{ const v=localStorage.getItem(foldKey(k)); return v==null?def:v==="1"; }catch(e){ return def; } }
+function setFold(k,on){ try{ localStorage.setItem(foldKey(k),on?"1":"0"); }catch(e){} }
+function linkify(x){ return esc(x||"").replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g,"<br>"); }
+function unfoldDay(n){ const sec=document.getElementById("day-"+n); if(sec&&sec.classList.contains("folded")){ sec.classList.remove("folded"); setFold("day"+n,true); const b=sec.querySelector("[data-dfold]"); if(b) b.setAttribute("aria-expanded","true"); } }
 function renderPlan(el){
   const t=trips[curId];
   if(!t){ el.innerHTML=`<div class="empty"><p>No trip picked yet.</p><button class="btn primary" id="nt">New trip</button></div>`; $("#nt").onclick=openNewTrip; return; }
@@ -989,8 +1014,6 @@ function renderPlan(el){
      <button class="side-toggle" id="sideT" aria-label="${sideOff?"Show sidebar":"Hide sidebar"}" title="${sideOff?"Show sidebar":"Hide sidebar"}">${sideOff?"»":"«"}</button>
      <div class="side-in">
       <a class="side-trip" href="#" data-sv="trips"><span class="label">Trip</span><b>${esc(t.name)}</b><span class="hint">${esc(t.start?niceDate(t.start).replace(/^\w+, /,"")+(t.end&&t.end!==t.start?" – "+niceDate(t.end).replace(/^\w+, /,""):""):"")}</span></a>
-      <span class="side-h">Overview</span>
-      <a href="#s-book" data-sj>Bookings</a><a href="#s-budget" data-sj>Budget</a><a href="#s-places" data-sj>Places to visit</a><a href="#s-notes" data-sj>Travel notes</a><a href="#s-pack" data-sj>Packing list</a>
       <span class="side-h">Itinerary</span>
       ${days.map((d,i)=>`<a href="#day-${i+1}" data-sj data-sd="${i+1}" class="side-day ${i+1===activeDay?"on":""}"><span><i style="background:${dayColor(i+1)}"></i>${esc(sideDate(d.date))}</span><small>${esc(d.title||(dayPlaces(t,i+1).length?dayPlaces(t,i+1).length+(dayPlaces(t,i+1).length===1?" stop":" stops"):"Nothing planned yet"))}</small></a>`).join("")||`<span class="hint">Add trip dates to plan by day.</span>`}
      </div>
@@ -1005,7 +1028,12 @@ function renderPlan(el){
         ${pastLessons.length?`<div class="flag info">You've been to ${esc(t.state)} before. <a href="#" id="seeL" data-trip="${esc(pastLessons[0].id)}" style="color:inherit">Read your notes from ${esc(pastLessons[0].name)}</a></div>`:""}
       </div>
     </section>
-    <details class="sec o1 pack-sec" id="s-pack" ${packOpen?"open":""}>
+    <details class="sec o1 fold" id="s-tnotes" data-fold="notes" ${foldOpen("notes",false)?"open":""}>
+      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Notes</h2><span class="hint">${(t.notes||[]).length?(t.notes.length+" note"+(t.notes.length===1?"":"s")):"Shared notes for this trip"}</span></span><span class="chev" aria-hidden="true">▾</span></summary>
+      ${(t.notes||[]).length?`<div class="tnotes">${t.notes.map((n,i)=>`<div class="tnote"><div class="tnote-m"><b>${esc(n.by||"Someone")}</b><span class="hint">${esc(n.at?new Date(n.at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"")}</span><button class="x" data-tndel="${i}" aria-label="Remove note">×</button></div><p>${linkify(n.text)}</p></div>`).join("")}</div>`:""}
+      <form class="tnote-add" id="tnAdd"><textarea id="tn-text" rows="2" placeholder="Add a note (a link, a reminder, a seat view…)" aria-label="New note"></textarea><button class="btn small primary">Add note</button></form>
+    </details>
+    <details class="sec o1 pack-sec fold" id="s-pack" data-fold="pack" ${foldOpen("pack",false)?"open":""}>
       <summary class="sec-h pack-sum"><span class="pack-sum-l"><h2>Packing list</h2><span class="hint" id="packHint">${packHint}</span></span><span class="pack-prog"><span class="mono muted" id="packCount">${packDone}/${pack.length} packed</span><span class="pmeter"><span id="packBar" style="width:${pack.length?Math.round(packDone/pack.length*100):0}%"></span></span><span class="chev" aria-hidden="true">▾</span></span></summary>
       ${(t.weather||[]).length?"":`<div class="climate"><p class="hint">No forecast saved yet. Ask Claude to add it, or enter what you expect:</p><div class="climate-f"><label>High °F<input id="c-hi" type="number" value="${esc(t.climate?.hi??"")}"></label><label>Low °F<input id="c-lo" type="number" value="${esc(t.climate?.lo??"")}"></label><label>Rain %<input id="c-rain" type="number" value="${esc(t.climate?.rain??"")}"></label><button class="btn small" id="c-save">Update list</button></div></div>`}
       <div class="pack">
@@ -1014,36 +1042,33 @@ function renderPlan(el){
       <form class="pack-add" id="pkAdd"><input id="pk-new" placeholder="Add your own item" aria-label="Add your own item"><button class="btn small">Add</button><button type="button" class="btn small ghost" id="pkRe">Refresh suggestions</button></form>
     </details>
 
-    <nav class="jump o2" aria-label="Sections">
-      <a href="#s-book">Bookings</a><a href="#s-budget">Budget</a><a href="#s-places">Places</a><a href="#s-notes">Notes</a>
-      ${days.map((d,i)=>`<a href="#day-${i+1}" data-jd="${i+1}" class="${i+1===activeDay?"on":""}">Day ${i+1}</a>`).join("")}
-    </nav>
 
-    <section class="sec o3" id="s-book">
-      <div class="sec-h"><h2>Bookings</h2><div style="display:flex;gap:6px">${ME===GRAB_EMAIL?`<a class="btn small" href="${GRAB_URL}" target="_blank" rel="noopener" title="Opens Claude to pull new flights from your email">Grab my flights</a>`:""}<button class="btn small" id="addRes">+ Add</button></div></div>
+    <details class="sec o3 fold" id="s-book" data-fold="book" ${foldOpen("book",false)?"open":""}>
+      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Bookings</h2><span class="hint">${res.length} booking${res.length===1?"":"s"}</span></span><span class="chev" aria-hidden="true">▾</span></summary>
+      <div class="fold-act">${ME===GRAB_EMAIL?`<a class="btn small" href="${GRAB_URL}" target="_blank" rel="noopener" title="Opens Claude to pull new flights from your email">Grab my flights</a>`:""}<button class="btn small" id="addRes">+ Add</button></div>
       <div class="res-strip">${Object.entries(RES).map(([k,v])=>{const n=res.filter(r=>r.type===k).length; return `<button class="res-ic" data-addres="${k}">${icon(v.d)}<span>${v.l}</span>${n?`<b>${n}</b>`:""}</button>`;}).join("")}</div>
       ${res.length?`<div class="res-list">${res.map((r,i)=>`<button class="res-row" data-res="${i}"><span class="res-i">${icon((RES[r.type]||RES.other).d,18)}</span><span class="res-t"><b>${esc(r.title)}</b><span class="muted">${esc([r.when,r.conf?"Conf. "+r.conf:"",+r.cost>0?money(r.cost):""].filter(Boolean).join(" · "))}</span>${r.flight&&flightLine(r)?`<span class="hint">${esc(flightLine(r))}</span>`:""}${r.note?`<span class="hint">${esc(r.note)}</span>`:""}</span></button>`).join("")}</div>`:`<p class="hint">Add your flight, lodging, rental car and tickets so everything's in one place.</p>`}
-    </section>
+    </details>
 
 
-    <section class="sec o4" id="s-budget">
-      <div class="sec-h"><h2>Budget</h2><span class="hint">Booking costs count automatically</span></div>
+    <details class="sec o4 fold" id="s-budget" data-fold="budget" ${foldOpen("budget",false)?"open":""}>
+      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Budget</h2><span class="hint">Booking costs count automatically</span></span><span class="chev" aria-hidden="true">▾</span></summary>
       ${budgetHTML(t)}
-    </section>
+    </details>
 
-    <section class="sec o5" id="s-places">
-      <div class="sec-h"><h2>Places to visit</h2><button class="btn small" id="addP">+ Add place</button></div>
+    <details class="sec o5 fold" id="s-places" data-fold="places" ${foldOpen("places",true)?"open":""}>
+      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Places to visit</h2><span class="hint">${pool.length} not on a day yet</span></span><span class="chev" aria-hidden="true">▾</span></summary>
+      <div class="fold-act"><button class="btn small" id="addP">+ Add place</button></div>
       <details class="filt" ${filtOpen?"open":""}><summary><span class="filt-l">Filter</span><span class="filt-v">${filter==="all"?"All types":`<span class="dot" style="background:var(${KINDS[filter].c})"></span>${esc(KINDS[filter].l)}`}</span><span class="chev" aria-hidden="true">▾</span></summary>
       <div class="filters">${["all",...Object.keys(KINDS)].map(k=>`<button class="chip ${filter===k?"on":""}" data-f="${k}">${k==="all"?"All":`<span class="dot" style="background:var(${KINDS[k].c})"></span>${KINDS[k].l}`}</button>`).join("")}</div></details>
       <div class="list pool-list" data-list="0">${pool.filter(fpass).map(p=>cardHTML(p,null,false,days.length)).join("")||`<div class="empty-col">${pool.length?"None match this filter.":"Every place has a day. Drag one back here to unplan it."}</div>`}</div>
       <details class="rank-box" ${(t.places||[]).some(p=>p.reddit)?"open":""}><summary><span class="label">Redditors' favorites, ranked</span></summary><div class="rank">${rankHTML(t)}</div></details>
-    </section>
+    </details>
 
-    <section class="sec o7" id="s-notes">
-      <div class="sec-h"><h2>Travel notes</h2><button class="btn small" data-reflect="${esc(t.id)}">+ Add a note</button></div>
-      ${(t.lessons||[]).length?`<div class="journal">${t.lessons.map((L,i)=>`<div class="jentry"><div class="jmeta"><span class="label">${esc(L.date?niceDate(L.date):"")}${L.score?" · "+["","","Meh","Fine","Great","Loved it"][L.score]:""}</span><button class="btn small ghost" data-jdel="${i}">Remove</button></div>${L.learned?`<p style="margin:0">${esc(L.learned)}</p>`:""}${L.tips&&L.tips.length?`<div><span class="label">Tips for next time</span><ul>${L.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}${L.again?`<p style="margin:0"><span class="flag good">Go back for</span> ${esc(L.again)}</p>`:""}${L.skip?`<p style="margin:0"><span class="flag bad">Skip</span> ${esc(L.skip)}</p>`:""}</div>`).join("")}</div>`:`<p class="hint">${isPast(t)?"Jot down what you learned, tips for next time, and what you'd go back for, whenever you like.":"After the trip, add what you learned so you're ready if you go back."}</p>`}
-    </section>
 
+    <nav class="jump o7" aria-label="Days">
+      ${days.map((d,i)=>`<a href="#day-${i+1}" data-jd="${i+1}" class="${i+1===activeDay?"on":""}">Day ${i+1}</a>`).join("")}
+    </nav>
     <section class="itin o7" id="s-itin">
       ${days.map((d,i)=>daySection(t,d,i+1,scheds[i],fpass)).join("")||`<div class="empty">Add trip dates to get day-by-day planning.</div>`}
       <p class="hint" style="max-width:70ch">Drive and walk times come from OpenStreetMap road routing (no live traffic), plus a few minutes to park. Transit times are estimates; use the Directions links for real schedules.</p>
@@ -1074,11 +1099,14 @@ function renderPlan(el){
   $("#addRes").onclick=()=>openRes(t,null,"flight");
   el.querySelectorAll("[data-addres]").forEach(b=>b.onclick=()=>openRes(t,null,b.dataset.addres));
   el.querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>openRes(t,+b.dataset.res));
-  el.querySelectorAll(".jump a:not(#allTrips)").forEach(a=>a.onclick=e=>{ e.preventDefault(); const x=document.querySelector(a.getAttribute("href")); if(x) x.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"}); if(a.dataset.jd) setDay(t,+a.dataset.jd); });
+  el.querySelectorAll(".jump a:not(#allTrips)").forEach(a=>a.onclick=e=>{ e.preventDefault(); if(a.dataset.jd) unfoldDay(+a.dataset.jd); const x=document.querySelector(a.getAttribute("href")); if(x) x.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"}); if(a.dataset.jd) setDay(t,+a.dataset.jd); });
   el.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{ const d=+b.dataset.md; scrollToEl(document.getElementById("day-"+d)); if(mapScope!=="day"){ setScope("day"); if(d===activeDay){ drawMap(t); markMapTabs(); return; } } setDay(t,d); });
   el.querySelectorAll("[data-pk]").forEach(c=>c.onchange=()=>{ t.packing[+c.dataset.pk].done=c.checked; c.closest(".pk").classList.toggle("done",c.checked); save(t.id); const dn=t.packing.filter(p=>p.done).length, tot=t.packing.length; const m=$("#packCount"); if(m) m.textContent=`${dn}/${tot} packed`; const mb=$("#packBar"); if(mb) mb.style.width=(tot?Math.round(dn/tot*100):0)+"%"; const mm=$("#packMini"); if(mm) mm.textContent=`${dn}/${tot}`;
     if(tot&&dn===tot){ const h=$("#packHint"); if(h) h.textContent="All packed"; toast("All packed! The list will stay folded up."); try{localStorage.removeItem("triphub.packOpen."+t.id);}catch(e){} } });
-  const ps=$("#s-pack"); if(ps) ps.addEventListener("toggle",()=>{ try{localStorage.setItem("triphub.packOpen."+t.id,ps.open?"1":"0");}catch(e){} });
+  el.querySelectorAll("details[data-fold]").forEach(d=>d.addEventListener("toggle",()=>setFold(d.dataset.fold,d.open)));
+  el.querySelectorAll("[data-dfold]").forEach(b=>b.onclick=()=>{ const n=b.dataset.dfold, sec=b.closest(".day"); const open=sec.classList.toggle("folded")===false; setFold("day"+n,open); b.setAttribute("aria-expanded",open); });
+  const tn=$("#tnAdd"); if(tn) tn.onsubmit=e=>{ e.preventDefault(); const v=$("#tn-text").value.trim(); if(!v) return; t.notes=t.notes||[]; t.notes.push({id:"n-"+Date.now().toString(36),text:v,by:MYNAME||(ME===GRAB_EMAIL?"Kye":ME.split("@")[0]),byEmail:ME,at:new Date().toISOString()}); save(t.id); render(); };
+  el.querySelectorAll("[data-tndel]").forEach(b=>b.onclick=()=>{ t.notes.splice(+b.dataset.tndel,1); save(t.id); render(); toast("Note removed"); });
   el.querySelectorAll("[data-openpack]").forEach(a=>a.addEventListener("click",e=>{ e.preventDefault(); const x=$("#s-pack"); if(x){ x.open=true; x.scrollIntoView({behavior:"smooth",block:"start"}); } }));
   el.querySelectorAll("[data-pkdel]").forEach(b=>b.onclick=e=>{ e.preventDefault(); t.packing.splice(+b.dataset.pkdel,1); save(t.id); render(); });
   $("#pkAdd").onsubmit=e=>{ e.preventDefault(); const v=$("#pk-new").value.trim(); if(!v) return; t.packing.push({id:"c-"+Date.now(),item:v,custom:true,done:false}); save(t.id); render(); setTimeout(()=>{const i=$("#pk-new"); if(i) i.focus();},0); };
@@ -1096,7 +1124,7 @@ function renderPlan(el){
   wireBudget(t,el);
   wireMapControls(t);
   const stg=$("#sideT"); if(stg) stg.onclick=()=>{ sideOff=!sideOff; try{localStorage.setItem("triphub.side",sideOff?"off":"on");}catch(e){} render(); setTimeout(()=>LM&&LM.invalidateSize(),80); };
-  el.querySelectorAll("[data-sj]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const x=document.querySelector(a.getAttribute("href")); if(x&&x.tagName==="DETAILS") x.open=true; if(x) scrollToEl(x); if(a.dataset.sd) setDay(t,+a.dataset.sd); });
+  el.querySelectorAll("[data-sj]").forEach(a=>a.onclick=e=>{ e.preventDefault(); if(a.dataset.sd) unfoldDay(+a.dataset.sd); const x=document.querySelector(a.getAttribute("href")); if(x&&x.tagName==="DETAILS") x.open=true; if(x) scrollToEl(x); if(a.dataset.sd) setDay(t,+a.dataset.sd); });
   el.querySelectorAll("[data-sv]").forEach(a=>a.onclick=e=>{ e.preventDefault(); setView(a.dataset.sv); window.scrollTo(0,0); });
   el.querySelectorAll("[data-dname]").forEach(inp=>inp.onchange=()=>{ const d=t.days[+inp.dataset.dname-1]; d.title=inp.value.trim(); save(t.id); const sm=document.querySelector(`.side-day[data-sd="${inp.dataset.dname}"] small`); if(sm) sm.textContent=d.title||"Unnamed day"; });
   el.querySelectorAll("[data-legset]").forEach(b=>b.onclick=e=>{ e.preventDefault(); const p=t.places.find(x=>x.id===b.dataset.legset); if(!p) return; p.legMode=b.dataset.lm||null; if(!p.legMode) delete p.legMode; save(t.id); render(); toast(b.dataset.lm?MODES[b.dataset.lm]+" for this stretch":"Back to the trip default"); });
@@ -1141,7 +1169,8 @@ function daySection(t,d,n,s,fpass){
   const delta=lastDelta[n]; const rows=s?s.rows:[]; const w=wxFor(t,d.date);
   const legTxt=r=>`<span class="lg-i">${icon(LEGICON[r.legMode],16)}</span><b>${dur(r.leg)}</b>${r.legKm?` · ${mi(r.legKm)}`:""}</span><details class="legmenu"><summary>Directions</summary><div class="lm-pop">${Object.entries(MODES).map(([k,l])=>`<button type="button" data-legset="${esc(r.p.id)}" data-lm="${k}" class="${r.legMode===k?"on":""}">${icon(LEGICON[k],15)} ${l}${r.legMode===k&&!r.legSet?" (auto)":""}</button>`).join("")}${r.legSet?`<button type="button" data-legset="${esc(r.p.id)}" data-lm="">Use trip default</button>`:""}${r.from&&r.from.lat!=null&&r.p.lat!=null?`<a href="${gmap([r.from,r.p],r.legMode)}" target="_blank" rel="noopener">Open in Google Maps</a>`:""}</div></details><span hidden>`;
   const b=rows.reduce((a,r)=>a+r.flags.filter(f=>f[0]==="bad").length,0), wn=rows.reduce((a,r)=>a+r.flags.filter(f=>f[0]==="warn").length,0);
-  return `<section class="day ${n===activeDay?"active":""}" id="day-${n}" data-day="${n}">
+  return `<section class="day ${n===activeDay?"active":""} ${foldOpen("day"+n,true)?"":"folded"}" id="day-${n}" data-day="${n}">
+    <button type="button" class="day-fold" data-dfold="${n}" aria-label="Show or hide Day ${n}" aria-expanded="${foldOpen("day"+n,true)}"><span class="chev" aria-hidden="true">▾</span></button>
     <div class="day-h" data-dayh="${n}">
       <div class="day-eyebrow"><span class="dbadge" style="background:${dayColor(n)}">Day ${n}</span>${wxChip(w)}</div>
       <div class="day-title"><div class="dt-col"><h2>${esc(longDate(d.date))}</h2><input class="day-name" data-dname="${n}" value="${esc(d.title||"")}" placeholder="Name this day (Downtown + theatre)" aria-label="Name for day ${n}"></div>${rows.length?`<span class="day-tot">${icon(LEGICON[t.mode||"drive"],16)} ${dur(s.travel)} · ${mi(s.km)}</span>`:""}</div>
