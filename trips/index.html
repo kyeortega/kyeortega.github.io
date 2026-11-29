@@ -222,7 +222,7 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 .form label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--muted)}
 .form input,.form select,.form textarea{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:9px 10px;font-weight:400;font-size:15px;color:var(--ink);min-width:0;width:100%}
 .form textarea{min-height:76px;resize:vertical}
-@media (max-width:480px){.form.tform{grid-template-columns:1fr 1fr}}
+.form.tform{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .tform .lbl{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--brown)}
 .tform .lbl small{font-weight:600;color:var(--faint);font-size:12px}
 .info-i{width:20px;height:20px;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--muted);font:italic 700 12px/1 Georgia,serif;display:inline-grid;place-items:center;padding:0;cursor:pointer}
@@ -236,6 +236,23 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 .more-opt > summary{cursor:pointer;font-weight:700;color:var(--muted);font-size:14px}
 .more-opt[open] > summary{margin-bottom:10px}
 .more-opt label{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px;gap:2px;margin:2px 0 8px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--panel);color:var(--brown);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.dest-q{display:flex;flex-direction:column;gap:5px;min-width:0}
+.dest-q .seg{align-self:flex-start}
+.pick{position:relative}
+.pick-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:6px 8px;cursor:text;min-height:44px}
+.pick-box.need{border-color:var(--bad);box-shadow:0 0 0 2px color-mix(in srgb,var(--bad) 25%,transparent)}
+.pick-chips{display:contents}
+.pchip{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 11px;font-weight:700;font-size:14px;color:var(--brown)}
+.pchip.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pchip button{border:0;background:transparent;color:inherit;font-size:16px;line-height:1;width:22px;height:22px;border-radius:50%;cursor:pointer;opacity:.8}
+.pick-box input{border:0!important;background:transparent!important;padding:5px 4px!important;flex:1;min-width:120px;outline:none}
+.pick-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.15);max-height:240px;overflow:auto;padding:4px}
+.pick-list button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:9px 10px;border-radius:8px;font-size:15px;color:var(--ink);cursor:pointer}
+.pick-list button:hover,.pick-list button:focus{background:var(--soft)}
+.pick-list .hint{display:block;padding:8px 10px}
 .form input.need{border-color:var(--bad);box-shadow:0 0 0 2px color-mix(in srgb,var(--bad) 25%,transparent)}
 .dlg-f{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 @media (max-width:560px){.brand h1{font-size:38px}.emblem{width:62px;height:62px}.tabs{width:100%;justify-content:space-between}.tabs button{flex:1;padding:8px 10px}}
@@ -1534,7 +1551,11 @@ function openPlace(t,p,day){
 
 function destRegion(dest){ const d=(dest||"").trim().toLowerCase(); if(!d) return ""; if(d==="florida") return "florida"; if(/^(washington,? ?d\.?c\.?|dc|district of columbia)$/.test(d)) return "states"; return Object.keys(ST_AB).some(k=>k.toLowerCase()===d)?"states":"international"; }
 function normDest(dest){ const d=(dest||"").trim(); if(/^(washington,? ?d\.?c\.?|dc)$/i.test(d)) return "District of Columbia"; const st=Object.keys(ST_AB).find(k=>k.toLowerCase()===d.toLowerCase()); if(st) return st; const c=Object.keys(CC).find(k=>k.toLowerCase()===d.toLowerCase()); return c||d; }
-function destOptions(){ const st=Object.keys(ST_AB).map(k=>k==="District of Columbia"?"Washington, D.C.":k); const cs=Object.keys(CC).filter(k=>!/[.]/.test(k)&&k!=="United States of America"); return [...new Set([...st,...cs])].sort((a,b)=>a.localeCompare(b)); }
+const destLabel=n=>n==="District of Columbia"?"Washington, D.C.":n;
+function destOptions(mode){ if(mode!=="intl") return Object.keys(ST_AB).sort((a,b)=>destLabel(a).localeCompare(destLabel(b))); return [...new Set(Object.keys(CC).filter(k=>!/[.]/.test(k)&&k!=="United States of America"&&k!=="Antarctica"))].sort((a,b)=>a.localeCompare(b)); }
+function tripAutoName(picks,mode,start,cities){ if(!picks.length) return ""; let main=picks[0];
+  if(mode==="intl"&&picks.length>=3){ const cs=picks.map(contOfName); if(cs[0]&&cs.every(c=>c===cs[0])) main=cs[0]; }
+  return autoName({state:main,start,region:mode==="intl"?"international":main==="Florida"?"florida":"states",cities}); }
 const tipBtn=(id,txt)=>`<button type="button" class="info-i" data-tip="${id}" aria-label="What's this?" aria-expanded="false">i</button></span><span class="tip" id="tip-${id}" hidden>${txt}</span>`;
 async function findLodging(trip){
   const q=[trip.lodging,(trip.cities||[])[0],trip.state==="District of Columbia"?"Washington DC":trip.state].filter(Boolean).join(", ");
@@ -1546,11 +1567,15 @@ async function findLodging(trip){
 }
 function openNewTrip(edit){
   const t=edit&&edit.id?edit:null;
-  const dest0=t?(t.state==="District of Columbia"?"Washington, D.C.":(t.state||"")):"";
-  const auto0=t?autoName(t):""; const customName=t&&t.name&&t.name!==auto0;
+  const mode0=t&&t.region==="international"?"intl":"us";
+  let picks=t?[t.state,...(t.also||[])].filter(Boolean).map(normDest):[]; let mode=mode0;
+  const auto0=t?tripAutoName(picks,mode0,t.start,t.cities):""; const customName=t&&t.name&&t.name!==auto0&&t.name!==autoName(t);
   dialog(`<h2>${t?"Edit trip":"New trip"}</h2>
   <form class="form tform" id="tf" autocomplete="off">
-    <label class="full"><span class="lbl">Where are you going?${tipBtn("dest","Pick a U.S. state or a country. PlanPort names the trip and files it under Florida, U.S. or the right continent for you.")}<input id="t-state" list="destList" value="${esc(dest0)}" placeholder="Start typing: Tennessee, Japan…" required><datalist id="destList">${destOptions().map(o=>`<option value="${esc(o)}">`).join("")}</datalist></label>
+    <div class="full dest-q"><span class="lbl">Where are you going?${tipBtn("dest","Choose U.S. or International, then pick every state or country this trip covers. The first one you pick names the trip; they all count on your Passport.")}
+      <div class="seg" role="radiogroup" aria-label="Trip type"><button type="button" data-mode="us" class="${mode0==="us"?"on":""}" aria-pressed="${mode0==="us"}">Within the U.S.</button><button type="button" data-mode="intl" class="${mode0==="intl"?"on":""}" aria-pressed="${mode0==="intl"}">International</button></div>
+      <div class="pick" id="destPick"><div class="pick-box"><span class="pick-chips"></span><input id="t-dest-q" placeholder="" autocomplete="off" aria-label="Search"></div><div class="pick-list" role="listbox" hidden></div></div>
+    </div>
     <label><span class="lbl">First day</span><input id="t-start" type="date" value="${esc(t?.start||"")}"></label>
     <label><span class="lbl">Last day</span><input id="t-end" type="date" value="${esc(t?.end||"")}"></label>
     <label class="full"><span class="lbl">Cities or towns <small>optional</small>${tipBtn("cities","The main places you'll be, separated by commas. They show on your trip card. For Florida trips the first city names the trip (Tampa '25).")}<input id="t-cities" value="${esc((t?.cities||[]).join(", "))}" placeholder="Nashville, Chattanooga"></label>
@@ -1559,8 +1584,7 @@ function openNewTrip(edit){
       <div class="tname-show" ${customName?"hidden":""}><span class="lbl">Trip name</span><b id="tnamePrev">${esc(auto0||"Fills in once you pick a place")}</b><span class="hint" id="tregPrev"></span><button type="button" class="linkish" id="tnameEdit">Change</button></div>
       <label class="tname-edit" ${customName?"":"hidden"}><span class="lbl">Trip name</span><input id="t-name" value="${esc(t?.name||"")}" placeholder="Tennessee '27"></label>
     </div>
-    <details class="full more-opt" ${t&&(t.also||[]).length?"open":""}><summary>More options</summary>
-      <label><span class="lbl">Also going to another state or country?${tipBtn("also","Only if this one trip crosses into somewhere else, like D.C. with a day in Virginia. Those places count on your Passport too. Separate with commas.")}<input id="t-also" value="${esc((t?.also||[]).join(", "))}" placeholder="Virginia, Maryland" list="destList"></label>
+    <details class="full more-opt"><summary>More options</summary>
       <label><span class="lbl">Usually start the day at${tipBtn("time","Used to plan each day's timing, like opening hours and when to leave for a ticket. You can still change a single day later.")}<input id="t-time" type="time" value="${esc(t?.days?.[1]?.startTime||t?.days?.[0]?.startTime||"09:00")}"></label>
     </details>
   </form>
@@ -1569,24 +1593,34 @@ function openNewTrip(edit){
     s.querySelector("#cx").onclick=close;
     s.querySelectorAll(".info-i").forEach(b=>b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const tip=s.querySelector("#tip-"+b.dataset.tip); tip.hidden=!tip.hidden; b.setAttribute("aria-expanded",String(!tip.hidden)); b.classList.toggle("on",!tip.hidden); });
     const nm=s.querySelector("#t-name"); const val=q=>s.querySelector(q).value.trim();
-    const af=()=>{ const st=normDest(val("#t-state")); return {state:st,start:val("#t-start"),region:destRegion(val("#t-state")),cities:val("#t-cities")}; };
-    const reName=()=>{ const a=af(); const n=autoName(a); s.querySelector("#tnamePrev").textContent=n||"Fills in once you pick a place"; s.querySelector("#tregPrev").textContent=a.state?"· "+(regionLabel({...a,cities:a.cities.split(",")})||""):""; if(s.querySelector(".tname-edit").hidden) nm.value=n; };
-    ["#t-state","#t-start","#t-cities"].forEach(q=>{ s.querySelector(q).addEventListener("input",reName); s.querySelector(q).addEventListener("change",reName); });
-    s.querySelector("#tnameEdit").onclick=()=>{ s.querySelector(".tname-show").hidden=true; s.querySelector(".tname-edit").hidden=false; if(!nm.value) nm.value=autoName(af()); nm.focus(); };
+    const af=()=>{ const st=picks[0]||""; return {state:st,start:val("#t-start"),region:!st?"":mode==="intl"?"international":st==="Florida"?"florida":"states",cities:val("#t-cities")}; };
+    const reName=()=>{ const a=af(); const n=tripAutoName(picks,mode,a.start,a.cities); s.querySelector("#tnamePrev").textContent=n||"Fills in once you pick a place"; s.querySelector("#tregPrev").textContent=a.state?"· "+(regionLabel({...a,cities:a.cities.split(",")})||""):""; if(s.querySelector(".tname-edit").hidden) nm.value=n; };
+    ["#t-start","#t-cities"].forEach(q=>{ s.querySelector(q).addEventListener("input",reName); s.querySelector(q).addEventListener("change",reName); });
+    const q=s.querySelector("#t-dest-q"), list=s.querySelector(".pick-list"), chips=s.querySelector(".pick-chips");
+    const drawChips=()=>{ chips.innerHTML=picks.map((p,i)=>`<span class="pchip ${i===0?"main":""}">${esc(destLabel(p))}<button type="button" data-rm="${i}" aria-label="Remove ${esc(destLabel(p))}">×</button></span>`).join(""); q.placeholder=picks.length?(mode==="intl"?"Add another country":"Add another state"):(mode==="intl"?"Type a country…":"Type a state…"); chips.querySelectorAll("[data-rm]").forEach(b=>b.onclick=e=>{ e.preventDefault(); picks.splice(+b.dataset.rm,1); drawChips(); reName(); q.focus(); }); };
+    const showList=()=>{ const term=q.value.trim().toLowerCase(); const opts=destOptions(mode).filter(o=>!picks.includes(o)&&(!term||destLabel(o).toLowerCase().includes(term))).sort((a,b)=>(destLabel(b).toLowerCase().startsWith(term))-(destLabel(a).toLowerCase().startsWith(term))).slice(0,term?8:60);
+      list.innerHTML=opts.map(o=>`<button type="button" role="option" data-add="${esc(o)}">${esc(destLabel(o))}</button>`).join("")||`<span class="hint">No match</span>`; list.hidden=false;
+      list.querySelectorAll("[data-add]").forEach(b=>{ b.onpointerdown=e=>e.preventDefault(); b.onclick=()=>{ picks.push(b.dataset.add); q.value=""; drawChips(); reName(); showList(); q.focus(); s.querySelector(".pick-box").classList.remove("need"); }; }); };
+    q.addEventListener("focus",showList); q.addEventListener("input",showList);
+    q.addEventListener("blur",()=>setTimeout(()=>{ if(document.activeElement!==q) list.hidden=true; },150));
+    q.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); const f=list.querySelector("[data-add]"); if(f) f.click(); } else if(e.key==="Backspace"&&!q.value&&picks.length){ picks.pop(); drawChips(); reName(); } else if(e.key==="Escape"){ list.hidden=true; } });
+    s.querySelector(".pick-box").onclick=()=>q.focus();
+    s.querySelectorAll(".seg [data-mode]").forEach(b=>b.onclick=()=>{ if(mode===b.dataset.mode) return; mode=b.dataset.mode; s.querySelectorAll(".seg [data-mode]").forEach(x=>{ x.classList.toggle("on",x===b); x.setAttribute("aria-pressed",String(x===b)); }); const ok=destOptions(mode); picks=picks.filter(p=>ok.includes(p)); drawChips(); reName(); q.value=""; q.focus(); });
+    drawChips();
+    s.querySelector("#tnameEdit").onclick=()=>{ s.querySelector(".tname-show").hidden=true; s.querySelector(".tname-edit").hidden=false; if(!nm.value) nm.value=tripAutoName(picks,mode,val("#t-start"),val("#t-cities")); nm.focus(); };
     reName();
-    const di=s.querySelector("#t-state"); di.addEventListener("blur",()=>{ const n=normDest(di.value); if(n) di.value=n==="District of Columbia"?"Washington, D.C.":n; di.classList.remove("need"); reName(); });
     const se=s.querySelector("#t-start"), ee=s.querySelector("#t-end"); se.addEventListener("change",()=>{ if(!ee.value||ee.value<se.value) ee.value=se.value; ee.min=se.value; });
     let armedDel=false;
     if(s.querySelector("#tdel")) s.querySelector("#tdel").onclick=()=>{ if(!armedDel){armedDel=true; s.querySelector("#tdel").textContent="Tap again to delete for good"; return;} if(db) db.doc("trips/"+t.id).delete().catch(()=>toast("Couldn't delete")); delete trips[t.id]; curId=Object.keys(trips)[0]||null; close(); render(); };
     s.querySelector("#ok").onclick=()=>{
-      const v=val; if(!v("#t-state")){ const i=s.querySelector("#t-state"); i.focus(); i.classList.add("need"); toast("Pick where you're going first"); return; }
-      const a=af(); if(!v("#t-name")||s.querySelector(".tname-edit").hidden) nm.value=autoName(a);
+      const v=val; if(!picks.length){ s.querySelector(".pick-box").classList.add("need"); q.focus(); toast("Pick where you're going first"); return; }
+      const a=af(); if(!v("#t-name")||s.querySelector(".tname-edit").hidden) nm.value=tripAutoName(picks,mode,a.start,a.cities);
       const lodgeName=v("#t-lodge"); const lodgeChanged=!t||lodgeName!==(t.lodging||"");
       const oldL=t&&t.days&&t.days[0]&&t.days[0].end&&t.days[0].end.name===(t.lodging||"Lodging")?t.days[0].end:null;
       const lodge={name:lodgeName||"Lodging",lat:!lodgeChanged&&oldL?oldL.lat:null,lng:!lodgeChanged&&oldL?oldL.lng:null};
       const id=t?t.id:slug(v("#t-name"));
       const trip=t||{id,places:[],lessons:[],status:"planned"};
-      Object.assign(trip,{cities:v("#t-cities").split(",").map(x=>x.trim()).filter(Boolean),also:v("#t-also").split(",").map(x=>normDest(x.trim())).filter(Boolean),name:v("#t-name"),region:a.region,state:a.state,start:v("#t-start"),end:v("#t-end")||v("#t-start"),lodging:lodgeName});
+      Object.assign(trip,{cities:v("#t-cities").split(",").map(x=>x.trim()).filter(Boolean),also:picks.slice(1),name:v("#t-name"),region:a.region,state:a.state,start:v("#t-start"),end:v("#t-end")||v("#t-start"),lodging:lodgeName});
       if(trip.start){ const n=Math.max(1,Math.round((new Date(trip.end+"T12:00")-new Date(trip.start+"T12:00"))/864e5)+1); const old=trip.days||[]; const oldLN=t?(t.lodging||"Lodging"):"Lodging";
         trip.days=Array.from({length:Math.min(n,21)},(_,i)=>{ const d=new Date(trip.start+"T12:00"); d.setDate(d.getDate()+i); const o=old[i]||{}; const keep=t&&o.start&&o.start.name!==oldLN&&o.start.name!==(lodgeName||"Lodging");
           return {...o,date:d.toISOString().slice(0,10),startTime:o.startTime&&(keep||i===0&&t)?o.startTime:v("#t-time")||"09:00",start:keep?o.start:lodge,end:(t&&o.end&&o.end.name!==oldLN&&o.end.name!==(lodgeName||"Lodging"))?o.end:lodge};});
