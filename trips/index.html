@@ -147,6 +147,11 @@ a.btn{color:inherit;text-decoration:none;display:inline-flex;align-items:center}
 details.res-g > summary{list-style:none;cursor:pointer}details.res-g > summary::-webkit-details-marker{display:none}
 details.res-g > summary .chev{margin-left:auto}details.res-g[open] > summary .chev{transform:rotate(180deg)}
 details.res-g[open] > summary{margin-bottom:8px}
+.pack-gi{color:var(--accent);display:inline-flex}
+details.pack-g{border-top:1px solid var(--line);padding-top:10px}details.pack-g:first-child{border-top:0;padding-top:0}
+details.pack-g > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px}details.pack-g > summary::-webkit-details-marker{display:none}
+details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .chev{transform:rotate(180deg)}details.pack-g[open] > summary{margin-bottom:8px}
+.pack-done{flex-direction:row!important;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px!important}
 .res-gh{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .res-gh svg{color:var(--accent)}
 .res-gh b{font-size:11px;background:var(--soft);color:var(--muted);border-radius:999px;padding:1px 8px}
@@ -556,7 +561,10 @@ body.bfull-on{overflow:hidden}
 .pack-prog{display:flex;align-items:center;gap:10px}
 .pmeter{width:90px;height:8px;border-radius:999px;background:var(--soft);overflow:hidden}.pmeter span{display:block;height:100%;background:var(--accent);border-radius:999px}
 .chev{transition:transform .2s;color:var(--muted)}
-.pack-sec[open] .chev{transform:rotate(180deg)}
+.pack-sec[open] > summary .chev{transform:rotate(180deg)}
+details.fold.pack-sec > summary{flex-wrap:wrap!important;align-items:center!important}
+details.pack-sec > summary .pack-sum-l{flex:1 1 220px}
+@media (max-width:560px){details.pack-sec > summary .pack-sum-l{flex-basis:100%}details.pack-sec > summary .pack-prog{flex:1 1 100%;display:flex;align-items:center;gap:10px}details.pack-sec > summary .pack-prog .pmeter{flex:1}}
 details.fold{width:100%;box-sizing:border-box;align-self:stretch}
 details.fold > summary > .chev{margin-left:auto}
 details.fold > summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -979,11 +987,16 @@ function buildPacking(t){
   if((t.days||[]).length>=4) add("Clothes","Laundry bag","Keeps worn clothes separate");
   return out;
 }
+/* each person on a trip has their own packing list: t.packs[email] (the old shared t.packing becomes the owner's) */
+function packKey(){ return (ME||"me").toLowerCase(); }
+function myPack(t){ t.packs=t.packs||{}; const k=packKey(); if(!t.packs[k]&&t.packing&&!t._sharedBy){ t.packs[k]=t.packing; delete t.packing; } return t.packs[k]; }
 function mergePacking(t){
-  const gen=buildPacking(t), old=t.packing||[];
+  const gen=buildPacking(t), old=myPack(t)||[];
   const keep=old.filter(o=>o.custom);
-  t.packing=[...gen.map(g=>{const o=old.find(x=>x.id===g.id); return {...g,done:o?!!o.done:false};}),...keep];
+  t.packs[packKey()]=[...gen.map(g=>{const o=old.find(x=>x.id===g.id); return {...g,done:o?!!o.done:false};}),...keep];
 }
+const PACK_OPEN={}, PACK_SHOW={};
+const PACK_ICON={"Essentials":"M3 7h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zm0 0 12-3v3m1 6h4","Travel day":"M2 13l20-6-2-2-8 2-6-5-2 1 4 6-4 1-2-2-1 1 2 3z","Clothes":"M8 3 3 6l2 4 2-1v11h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0z","For this trip":"M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z","My items":"M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"};
 
 /* live forecast (Open-Meteo, free, no key): refreshes itself while a trip is within 16 days */
 const WXC={0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Fog",51:"Drizzle",53:"Drizzle",55:"Drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Snow showers",95:"Thunderstorms",96:"Thunderstorms",99:"Thunderstorms"};
@@ -1017,14 +1030,14 @@ function renderPlan(el){
   const pool=(t.places||[]).filter(p=>!p.day);
   const fpass=p=>filter==="all"||p.kind===filter;
   const pastLessons=Object.values(trips).filter(x=>x.id!==t.id && x.lessons && x.lessons.length && x.state && x.state===t.state);
-  if(!t.packing) mergePacking(t);
+  mergePacking(t);
   const res=t.reservations||[];
   let filtOpen=false; try{ filtOpen=localStorage.getItem("triphub.filtOpen")==="1"; }catch(e){}
-  const pack=t.packing||[]; const packDone=pack.filter(p=>p.done).length;
+  const pack=myPack(t)||[]; const packDone=pack.filter(p=>p.done).length;
   const started=t.start&&t.start<=today(); const allPacked=pack.length&&packDone===pack.length;
   let packPref=null; try{ packPref=localStorage.getItem("triphub.packOpen."+t.id); }catch(e){}
   const packOpen=packPref==="1";
-  const packHint=allPacked?"All packed":started?"Trip's underway":"Built from the forecast and your plans";
+  const packHint=allPacked?"All packed":started?"Trip's underway":"Updates with the forecast and your plans";
   const wxDays=days.map(d=>({d,w:wxFor(t,d.date)}));
   const countdown=(()=>{ if(!t.start) return ""; const n=Math.round((new Date(t.start+"T12:00")-new Date(today()+"T12:00"))/864e5); return n>0?`${n} day${n>1?"s":""} to go`:(t.end>=today()?"You're on this trip":""); })();
   el.innerHTML=`
@@ -1052,14 +1065,15 @@ function renderPlan(el){
       ${(t.notes||[]).length?`<div class="tnotes">${t.notes.map((n,i)=>`<div class="tnote"><div class="tnote-m"><b>${esc(n.by||"Someone")}</b><span class="hint">${esc(n.at?new Date(n.at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"")}</span><button class="x" data-tndel="${i}" aria-label="Remove note">×</button></div><p>${linkify(n.text)}</p></div>`).join("")}</div>`:""}
       <form class="tnote-add" id="tnAdd"><textarea id="tn-text" rows="1" placeholder="Put any reminders here" aria-label="New note"></textarea><button class="btn small primary">Add note</button></form>
     </details>
-    <details class="sec o1 pack-sec fold" id="s-pack" data-fold="pack" ${foldOpen("pack",false)?"open":""}>
+    ${allPacked&&!PACK_SHOW[t.id]?`<div class="sec o1 pack-done" id="s-pack"><span>✓ <b>You're all packed</b> <span class="muted">(${pack.length} items)</span></span><button type="button" class="btn small ghost" id="packShow">Show list</button></div>`:`
+    <details class="sec o1 pack-sec fold" id="s-pack" data-fold="pack" ${foldOpen("pack",false)||PACK_SHOW[t.id]?"open":""}>
       <summary class="sec-h pack-sum"><span class="pack-sum-l"><h2>Packing list</h2><span class="hint" id="packHint">${packHint}</span></span><span class="pack-prog"><span class="mono muted" id="packCount">${packDone}/${pack.length} packed</span><span class="pmeter"><span id="packBar" style="width:${pack.length?Math.round(packDone/pack.length*100):0}%"></span></span><span class="chev" aria-hidden="true">▾</span></span></summary>
       ${(t.weather||[]).length?"":`<div class="climate"><p class="hint">No forecast saved yet. Ask Claude to add it, or enter what you expect:</p><div class="climate-f"><label>High °F<input id="c-hi" type="number" value="${esc(t.climate?.hi??"")}"></label><label>Low °F<input id="c-lo" type="number" value="${esc(t.climate?.lo??"")}"></label><label>Rain %<input id="c-rain" type="number" value="${esc(t.climate?.rain??"")}"></label><button class="btn small" id="c-save">Update list</button></div></div>`}
       <div class="pack">
-        ${["Essentials","Travel day","Clothes","For this trip","My items"].map(g=>{const items=pack.map((p,i)=>({...p,i})).filter(p=>(p.custom?"My items":p.group)===g); if(!items.length) return ""; return `<div class="pack-g"><span class="label">${g}</span>${items.map(p=>`<label class="pk ${p.done?"done":""}"><input type="checkbox" data-pk="${p.i}" ${p.done?"checked":""}><span><span class="pk-i">${esc(p.item)}</span>${p.why?`<span class="pk-w">${esc(p.why)}</span>`:""}</span>${p.custom?`<button class="x" data-pkdel="${p.i}" aria-label="Remove ${esc(p.item)}">×</button>`:""}</label>`).join("")}</div>`;}).join("")}
+        ${(()=>{ const gs=["Essentials","Travel day","Clothes","For this trip","My items"].filter(g=>pack.some(p=>(p.custom?"My items":p.group)===g)); const openG=gs.includes(PACK_OPEN[t.id])?PACK_OPEN[t.id]:gs[0]; return gs.map(g=>{const items=pack.map((p,i)=>({...p,i})).filter(p=>(p.custom?"My items":p.group)===g); const dn=items.filter(p=>p.done).length; return `<details class="pack-g" name="packacc" data-packg="${esc(g)}" ${g===openG?"open":""}><summary class="pack-gh"><span class="pack-gi">${icon(PACK_ICON[g]||PACK_ICON["My items"],16)}</span><span class="label">${g}</span><span class="mono muted">${dn}/${items.length}</span><span class="chev" aria-hidden="true">▾</span></summary>${items.map(p=>`<label class="pk ${p.done?"done":""}"><input type="checkbox" data-pk="${p.i}" ${p.done?"checked":""}><span><span class="pk-i">${esc(p.item)}</span>${p.why?`<span class="pk-w">${esc(p.why)}</span>`:""}</span>${p.custom?`<button class="x" data-pkdel="${p.i}" aria-label="Remove ${esc(p.item)}">×</button>`:""}</label>`).join("")}</details>`;}).join(""); })()}
       </div>
-      <form class="pack-add" id="pkAdd"><input id="pk-new" placeholder="Add your own item" aria-label="Add your own item"><button class="btn small">Add</button><button type="button" class="btn small ghost" id="pkRe">Refresh suggestions</button></form>
-    </details>
+      <form class="pack-add" id="pkAdd"><input id="pk-new" placeholder="Add your own item" aria-label="Add your own item"><button class="btn small">Add</button></form>
+    </details>`}
 
 
     <details class="sec o3 fold" id="s-book" data-fold="book" ${foldOpen("book",false)?"open":""}>
@@ -1117,8 +1131,8 @@ function renderPlan(el){
   el.querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>openRes(t,+b.dataset.res));
   el.querySelectorAll(".jump a:not(#allTrips)").forEach(a=>a.onclick=e=>{ e.preventDefault(); if(a.dataset.jd) unfoldDay(+a.dataset.jd); const x=document.querySelector(a.getAttribute("href")); if(x) x.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"}); if(a.dataset.jd) setDay(t,+a.dataset.jd); });
   el.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{ const d=+b.dataset.md; scrollToEl(document.getElementById("day-"+d)); if(mapScope!=="day"){ setScope("day"); if(d===activeDay){ drawMap(t); markMapTabs(); return; } } setDay(t,d); });
-  el.querySelectorAll("[data-pk]").forEach(c=>c.onchange=()=>{ t.packing[+c.dataset.pk].done=c.checked; c.closest(".pk").classList.toggle("done",c.checked); save(t.id); const dn=t.packing.filter(p=>p.done).length, tot=t.packing.length; const m=$("#packCount"); if(m) m.textContent=`${dn}/${tot} packed`; const mb=$("#packBar"); if(mb) mb.style.width=(tot?Math.round(dn/tot*100):0)+"%"; const mm=$("#packMini"); if(mm) mm.textContent=`${dn}/${tot}`;
-    if(tot&&dn===tot){ const h=$("#packHint"); if(h) h.textContent="All packed"; toast("All packed! The list will stay folded up."); try{localStorage.removeItem("triphub.packOpen."+t.id);}catch(e){} } });
+  el.querySelectorAll("[data-pk]").forEach(c=>c.onchange=()=>{ const P=myPack(t); P[+c.dataset.pk].done=c.checked; c.closest(".pk").classList.toggle("done",c.checked); save(t.id); const dn=P.filter(p=>p.done).length, tot=P.length; if(dn===tot&&tot&&!PACK_SHOW[t.id]){ toast("All packed! Tucked the list away."); setTimeout(()=>{ const y=window.scrollY; render(); window.scrollTo(0,y); },600); } const gd=c.closest(".pack-g"); if(gd){ const bx=[...gd.querySelectorAll("[data-pk]")]; const gm=gd.querySelector(".pack-gh .mono"); if(gm) gm.textContent=bx.filter(x=>x.checked).length+"/"+bx.length; } const m=$("#packCount"); if(m) m.textContent=`${dn}/${tot} packed`; const mb=$("#packBar"); if(mb) mb.style.width=(tot?Math.round(dn/tot*100):0)+"%"; const mm=$("#packMini"); if(mm) mm.textContent=`${dn}/${tot}`;
+    });
   el.querySelectorAll("details[data-fold]").forEach(d=>d.addEventListener("toggle",()=>setFold(d.dataset.fold,d.open)));
   el.querySelectorAll("details[data-resg]").forEach(d=>d.addEventListener("toggle",()=>{ if(!d.open) return; RES_OPEN[t.id]=d.dataset.resg; el.querySelectorAll("details[data-resg]").forEach(o=>{ if(o!==d&&o.open) o.open=false; }); }));
   el.querySelectorAll("details.fold > summary .fold-act").forEach(box=>box.addEventListener("click",e=>{ const a=e.target.closest("a[href]"); e.preventDefault(); if(a) window.open(a.href,"_blank","noopener"); }));
@@ -1127,9 +1141,11 @@ function renderPlan(el){
   const tn=$("#tnAdd"); if(tn) tn.onsubmit=e=>{ e.preventDefault(); const v=$("#tn-text").value.trim(); if(!v) return; t.notes=t.notes||[]; t.notes.push({id:"n-"+Date.now().toString(36),text:v,by:MYNAME||(ME===GRAB_EMAIL?"Kye":ME.split("@")[0]),byEmail:ME,at:new Date().toISOString()}); save(t.id); render(); };
   el.querySelectorAll("[data-tndel]").forEach(b=>b.onclick=()=>{ t.notes.splice(+b.dataset.tndel,1); save(t.id); render(); toast("Note removed"); });
   el.querySelectorAll("[data-openpack]").forEach(a=>a.addEventListener("click",e=>{ e.preventDefault(); const x=$("#s-pack"); if(x){ x.open=true; x.scrollIntoView({behavior:"smooth",block:"start"}); } }));
-  el.querySelectorAll("[data-pkdel]").forEach(b=>b.onclick=e=>{ e.preventDefault(); t.packing.splice(+b.dataset.pkdel,1); save(t.id); render(); });
-  $("#pkAdd").onsubmit=e=>{ e.preventDefault(); const v=$("#pk-new").value.trim(); if(!v) return; t.packing.push({id:"c-"+Date.now(),item:v,custom:true,done:false}); save(t.id); render(); setTimeout(()=>{const i=$("#pk-new"); if(i) i.focus();},0); };
-  $("#pkRe").onclick=()=>{ mergePacking(t); save(t.id); render(); toast("Packing list updated from your plan and the weather"); };
+  el.querySelectorAll("[data-pkdel]").forEach(b=>b.onclick=e=>{ e.preventDefault(); myPack(t).splice(+b.dataset.pkdel,1); save(t.id); render(); });
+  const psb=$("#packShow"); if(psb) psb.onclick=()=>{ PACK_SHOW[t.id]=true; render(); };
+  el.querySelectorAll("details[data-packg]").forEach(d=>d.addEventListener("toggle",()=>{ if(!d.open) return; PACK_OPEN[t.id]=d.dataset.packg; el.querySelectorAll("details[data-packg]").forEach(o=>{ if(o!==d&&o.open) o.open=false; }); }));
+  if($("#pkAdd")) $("#pkAdd").onsubmit=e=>{ e.preventDefault(); const v=$("#pk-new").value.trim(); if(!v) return; myPack(t).push({id:"c-"+Date.now(),item:v,custom:true,done:false}); PACK_OPEN[t.id]="My items"; save(t.id); render(); setTimeout(()=>{const i=$("#pk-new"); if(i) i.focus();},0); };
+
   if($("#c-save")) $("#c-save").onclick=()=>{ const n=id=>$(id).value===""?null:+$(id).value; const c={hi:n("#c-hi"),lo:n("#c-lo"),rain:n("#c-rain")}; t.climate=(c.hi!=null&&c.lo!=null)?c:null; mergePacking(t); save(t.id); render(); };
   const wr=$("#wxRef"); if(wr) wr.onclick=async()=>{ wr.disabled=true; wr.textContent="Refreshing…"; delete t.weatherAt; await refreshWx(t,true); if(document.body.contains(wr)){ wr.disabled=false; wr.textContent="↻ Refresh"; } };
   el.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f; try{localStorage.setItem("triphub.filtOpen","0");}catch(e){} render();});
