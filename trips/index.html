@@ -230,6 +230,13 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 .form input,.form select,.form textarea{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:9px 10px;font-weight:400;font-size:15px;color:var(--ink);min-width:0;width:100%}
 .form textarea{min-height:76px;resize:vertical}
 .form.tform{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.lbl-t{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.lbl-i{display:inline-flex;align-items:center;gap:6px}
+.type-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
+.ttile{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--brown);font-weight:700;font-size:12.5px;cursor:pointer;text-align:center;line-height:1.2}
+.ttile svg{color:var(--accent)}
+.ttile.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ttile.on svg{color:var(--accent-ink)}
 .tform .lbl{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--brown)}
 .tform .lbl small{font-weight:600;color:var(--faint);font-size:12px}
 .info-i{width:20px;height:20px;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--muted);font:italic 700 12px/1 Georgia,serif;display:inline-grid;place-items:center;padding:0;cursor:pointer}
@@ -1459,11 +1466,11 @@ function openRes(t,i,type){
   const isNew=i==null; const r=isNew?{type:type||"flight"}:t.reservations[i];
   dialog(`<h2>${isNew?"Add a booking":esc(r.title)}</h2>
   <form class="form" onsubmit="return false">
-    <label>Type<select id="r-type">${Object.entries(RES).map(([k,v])=>`<option value="${k}" ${r.type===k?"selected":""}>${v.l}</option>`).join("")}</select></label>
+    <div class="full"><span class="lbl-t">Type</span><input type="hidden" id="r-type" value="${esc(r.type||"flight")}"><div class="type-tiles" role="radiogroup" aria-label="Booking type">${Object.entries(RES).map(([k,v])=>`<button type="button" role="radio" class="ttile ${(r.type||"flight")===k?"on":""}" data-rtype="${k}" aria-checked="${(r.type||"flight")===k}">${icon(v.d,22)}<span>${v.l}</span></button>`).join("")}</div></div>
     <div class="full fl-look" id="flBox" ${r.type&&r.type!=="flight"?"hidden":""}>${(()=>{ const m=String(r.flight&&r.flight.no||"").match(/^([A-Z0-9]{2})(\d+[A-Z]?)$/); const code=m?m[1]:"DL", num=m?m[2]:""; const known=AIRLINES.some(a=>a[0]===code);
-      return `<label class="full">Airline<select id="r-air">${AIRLINES.map(([c,n])=>`<option value="${c}" ${c===code?"selected":""}>${n}</option>`).join("")}<option value="" ${known?"":"selected"}>Other…</option></select></label>
+      return `<label class="full"><span class="lbl-i">Airline<button type="button" class="info-i" data-tip="fl" aria-label="What's this?" aria-expanded="false">i</button></span><span class="tip" id="tip-fl" hidden>Pick the airline, type the flight number and the departure date. The times, airports and terminal fill in on their own.</span><select id="r-air">${AIRLINES.map(([c,n])=>`<option value="${c}" ${c===code?"selected":""}>${n}</option>`).join("")}<option value="" ${known?"":"selected"}>Other…</option></select></label>
       <label class="fl-code-l" ${known?"hidden":""}>Airline code<input id="r-acode" maxlength="2" value="${known?"":esc(code)}" placeholder="e.g. B6" autocapitalize="characters"></label>
-      <label id="fnL">Flight number<span class="fl-num"><b id="r-pre">${esc(code)}</b><input id="r-fno" value="${esc(num)}" inputmode="numeric" placeholder="1352"></span></label>`; })()}<label id="fdL">Depart<input id="r-fdate" type="date" value="${esc(r.flight&&r.flight.date||"")}"></label><span class="hint full" id="flMsg">${r.flight?esc(flightLine(r)||"Flight found."):"Pick the airline, type the number and the departure date. The times, airports and terminal fill in on their own."}</span></div>
+      <label id="fnL">Flight number<span class="fl-num"><b id="r-pre">${esc(code)}</b><input id="r-fno" value="${esc(num)}" inputmode="numeric" placeholder="1352"></span></label>`; })()}<label id="fdL">Depart<input id="r-fdate" type="date" value="${esc(r.flight&&r.flight.date||"")}"></label><span class="hint full" id="flMsg">${r.flight?esc(flightLine(r)||"Flight found."):""}</span></div>
     <label>When<input id="r-when" value="${esc(r.when||"")}" placeholder="Thu Dec 3, 8:05 AM"></label>
     <label class="full">What<input id="r-title" value="${esc(r.title||"")}" placeholder="Delta PBI → ATL"></label>
     <label>Confirmation code<input id="r-conf" value="${esc(r.conf||"")}"></label>
@@ -1474,6 +1481,8 @@ function openRes(t,i,type){
   (s,close)=>{
     s.querySelector("#cx").onclick=close;
     const ty=s.querySelector("#r-type"); ty.onchange=()=>{ s.querySelector("#flBox").hidden=ty.value!=="flight"; };
+    s.querySelectorAll("[data-rtype]").forEach(b=>b.onclick=()=>{ ty.value=b.dataset.rtype; s.querySelectorAll("[data-rtype]").forEach(x=>{ x.classList.toggle("on",x===b); x.setAttribute("aria-checked",String(x===b)); }); ty.dispatchEvent(new Event("change")); });
+    s.querySelectorAll(".info-i").forEach(b=>b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const tip=s.querySelector("#tip-"+b.dataset.tip); tip.hidden=!tip.hidden; b.classList.toggle("on",!tip.hidden); b.setAttribute("aria-expanded",String(!tip.hidden)); });
     const air=s.querySelector("#r-air"), acode=s.querySelector("#r-acode"); const code=()=>(air.value||acode.value.trim()).toUpperCase();
     air.onchange=()=>{ acode.closest("label").hidden=!!air.value; s.querySelector("#r-pre").textContent=code()||"??"; if(!air.value) acode.focus(); };
     acode.oninput=()=>{ s.querySelector("#r-pre").textContent=code()||"??"; };
