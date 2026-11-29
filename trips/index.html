@@ -660,9 +660,24 @@ details.fold[open] > summary .chev{transform:rotate(180deg)}
 details.fold > summary .fold-act + .chev{margin-left:0}
 details.fold > summary{flex-wrap:nowrap!important;align-items:flex-start!important}
 details.fold > summary .fold-l{flex:1 1 auto;min-width:0}
+/* compact section headers (Nov 29) */
+details.fold{padding:14px 16px!important}
+details.fold > summary{align-items:center!important}
+details.fold > summary .fold-act{align-self:center}
+#view details.fold > summary h2{font-size:21px!important;line-height:1.15}
+details.fold > summary .hint{font-size:13px}
+.sec-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--brown)}
+details.fold[open] > summary .sec-ic{background:var(--accent);color:var(--accent-ink)}
+details.fold.pack-sec > summary .pack-sum-l{flex:1 1 160px}
+@media (max-width:560px){#view details.fold > summary h2{font-size:19px!important}.sec-ic{width:34px;height:34px}}
+/* weather as even day tiles */
+.wx-mini{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
+.wxm{flex-direction:column;align-items:center!important;gap:1px!important;border-radius:14px!important;padding:7px 4px!important;text-align:center}
+.wxm .wx-temps{display:flex;gap:6px}
+.wxm .wx-rain{font-size:12.5px}
 details.fold > summary .fold-act{flex:none;flex-wrap:nowrap}
 details.fold > summary > .chev{align-self:flex-start;margin-top:8px}
-@media (max-width:560px){#view details.fold > summary h2{font-size:28px!important;line-height:1.05}details.fold > summary .fold-act .btn{padding:5px 10px!important;font-size:12px!important}.grab-long{display:none}}
+@media (max-width:560px){#view details.fold > summary h2{font-size:19px!important;line-height:1.15}details.fold > summary .fold-act .btn{padding:5px 10px!important;font-size:12px!important}.grab-long{display:none}}
 .tnotes{display:flex;flex-direction:column;gap:10px}
 details.fold{gap:0!important}
 details.fold[open] > summary{margin-bottom:14px}
@@ -1124,7 +1139,7 @@ function renderPlan(el){
   const started=t.start&&t.start<=today(); const allPacked=pack.length&&packDone===pack.length;
   let packPref=null; try{ packPref=localStorage.getItem("triphub.packOpen."+t.id); }catch(e){}
   const packOpen=packPref==="1";
-  const packHint=allPacked?"All packed":started?"Trip's underway":"Updates with the forecast and your plans";
+  const packHint=allPacked?"All packed":started?"Trip's underway":(pack.length-packDone)+" left to pack · updates with the forecast";
   const wxDays=days.map(d=>({d,w:wxFor(t,d.date)}));
   const countdown=(()=>{ if(!t.start) return ""; const n=Math.round((new Date(t.start+"T12:00")-new Date(today()+"T12:00"))/864e5); return n>0?`${n} day${n>1?"s":""} to go`:(t.end>=today()?"You're on this trip":""); })();
   el.innerHTML=`
@@ -1142,19 +1157,19 @@ function renderPlan(el){
       <div class="pass-main">
         <div class="trip-pick"><h2 class="trip-name">${esc(t.name)}</h2><div class="pass-actions"><button class="btn small" id="et">Edit trip</button><button class="btn small" id="nt">+ New trip</button></div></div>
         <div class="pass-meta">${countdown?`<span class="count">${countdown}</span>`:""}<span class="muted nowrap">${esc(range(t))}</span></div>
-        <div class="wx-mini" aria-label="Forecast">${wxDays.map(({d,w})=>`<span class="wxm ${w&&(w.rain||0)>=40?"rainy":""}" title="${esc(w&&w.summary||"")}"><b>${esc(new Date(d.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"}))}</b>${w?`<span class="wx-hi">${Math.round(w.hi)}°</span><span class="wx-lo">${Math.round(w.lo)}°</span><span class="wx-rain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 8a3.5 3.5 0 0 1-.5 7H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>${w.rain||0}%</span>`:"<span class=\"muted\">no forecast yet</span>"}</span>`).join("")}</div>
+        <div class="wx-mini" aria-label="Forecast">${wxDays.map(({d,w})=>`<span class="wxm ${w&&(w.rain||0)>=40?"rainy":""}" title="${esc(w&&w.summary||"")}"><b>${esc(new Date(d.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"}))}</b>${w?`<span class="wx-temps"><span class="wx-hi">${Math.round(w.hi)}°</span><span class="wx-lo">${Math.round(w.lo)}°</span></span><span class="wx-rain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 8a3.5 3.5 0 0 1-.5 7H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>${w.rain||0}%</span>`:"<span class=\"muted\">no forecast yet</span>"}</span>`).join("")}</div>
         <div class="wx-foot"><span class="hint">${t.weatherAt?`Live forecast · updated ${esc(new Date(t.weatherAt).toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"}))}`:t.weatherAsOf?`Forecast as of ${esc(niceDate(t.weatherAsOf))}`:"The forecast starts 16 days before the trip."}</span><button type="button" class="btn small ghost" id="wxRef" title="Get the latest forecast">↻ Refresh</button></div>
         ${pastLessons.length?`<div class="flag info">You've been to ${esc(t.state)} before. <a href="#" id="seeL" data-trip="${esc(pastLessons[0].id)}" style="color:inherit">Read your notes from ${esc(pastLessons[0].name)}</a></div>`:""}
       </div>
     </section>
     <details class="sec o1 fold" id="s-tnotes" data-fold="notes" ${foldOpen("notes",false)?"open":""}>
-      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Notes</h2><span class="hint">${(t.notes||[]).length?(t.notes.length+" note"+(t.notes.length===1?"":"s")):"Shared notes for this trip"}</span></span><span class="chev" aria-hidden="true">▾</span></summary>
+      <summary class="sec-h fold-sum"><span class="sec-ic">${icon("M5 4h10l4 4v12H5zM15 4v4h4M8 12h8M8 16h6",20)}</span><span class="fold-l"><h2>Notes</h2><span class="hint">${(t.notes||[]).length?(t.notes.length+" note"+(t.notes.length===1?"":"s")):"No notes yet · shared with your travel buddies"}</span></span><span class="chev" aria-hidden="true">▾</span></summary>
       ${(t.notes||[]).length?`<div class="tnotes">${t.notes.map((n,i)=>`<div class="tnote"><div class="tnote-m"><b>${esc(n.by||"Someone")}</b><span class="hint">${esc(n.at?new Date(n.at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"")}</span><button class="x" data-tndel="${i}" aria-label="Remove note">×</button></div><p>${linkify(n.text)}</p></div>`).join("")}</div>`:""}
       <form class="tnote-add" id="tnAdd"><textarea id="tn-text" rows="1" placeholder="Put any reminders here" aria-label="New note"></textarea><button class="btn small primary">Add note</button></form>
     </details>
     ${allPacked&&!PACK_SHOW[t.id]?`<div class="sec o1 pack-done" id="s-pack"><span>✓ <b>You're all packed</b> <span class="muted">(${pack.length} items)</span></span><button type="button" class="btn small ghost" id="packShow">Show list</button></div>`:`
     <details class="sec o1 pack-sec fold" id="s-pack" data-fold="pack" ${foldOpen("pack",false)||PACK_SHOW[t.id]?"open":""}>
-      <summary class="sec-h pack-sum"><span class="pack-sum-l"><h2>Packing list</h2><span class="hint" id="packHint">${packHint}</span></span><span class="pack-prog"><span class="mono muted" id="packCount">${packDone}/${pack.length} packed</span><span class="pmeter"><span id="packBar" style="width:${pack.length?Math.round(packDone/pack.length*100):0}%"></span></span><span class="chev" aria-hidden="true">▾</span></span></summary>
+      <summary class="sec-h pack-sum"><span class="sec-ic">${icon("M4 8h16v12H4zM9 8V5h6v3M4 13h16",20)}</span><span class="pack-sum-l"><h2>Packing list</h2><span class="hint" id="packHint">${packHint}</span></span><span class="pack-prog"><span class="mono muted" id="packCount">${packDone}/${pack.length} packed</span><span class="pmeter"><span id="packBar" style="width:${pack.length?Math.round(packDone/pack.length*100):0}%"></span></span><span class="chev" aria-hidden="true">▾</span></span></summary>
       ${(t.weather||[]).length?"":`<div class="climate"><p class="hint">No forecast saved yet. Ask Claude to add it, or enter what you expect:</p><div class="climate-f"><label>High °F<input id="c-hi" type="number" value="${esc(t.climate?.hi??"")}"></label><label>Low °F<input id="c-lo" type="number" value="${esc(t.climate?.lo??"")}"></label><label>Rain %<input id="c-rain" type="number" value="${esc(t.climate?.rain??"")}"></label><button class="btn small" id="c-save">Update list</button></div></div>`}
       <div class="pack">
         ${(()=>{ const gs=["Essentials","Travel day","Clothes","For this trip","My items"].filter(g=>pack.some(p=>(p.custom?"My items":p.group)===g)); const openG=gs.includes(PACK_OPEN[t.id])?PACK_OPEN[t.id]:gs[0]; return gs.map(g=>{const items=pack.map((p,i)=>({...p,i})).filter(p=>(p.custom?"My items":p.group)===g); const dn=items.filter(p=>p.done).length; return `<details class="pack-g" name="packacc" data-packg="${esc(g)}" ${g===openG?"open":""}><summary class="pack-gh"><span class="pack-gi">${icon(PACK_ICON[g]||PACK_ICON["My items"],16)}</span><span class="label">${g}</span><span class="mono muted">${dn}/${items.length}</span><span class="chev" aria-hidden="true">▾</span></summary>${items.map(p=>`<label class="pk ${p.done?"done":""}"><input type="checkbox" data-pk="${p.i}" ${p.done?"checked":""}><span><span class="pk-i">${esc(p.item)}</span>${p.why?`<span class="pk-w">${esc(p.why)}</span>`:""}</span>${p.custom?`<button class="x" data-pkdel="${p.i}" aria-label="Remove ${esc(p.item)}">×</button>`:""}</label>`).join("")}</details>`;}).join(""); })()}
@@ -1164,18 +1179,18 @@ function renderPlan(el){
 
 
     <details class="sec o3 fold" id="s-book" data-fold="book" ${foldOpen("book",false)?"open":""}>
-      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Bookings</h2><span class="hint">${res.length} booking${res.length===1?"":"s"}</span></span><div class="fold-act">${ME===GRAB_EMAIL?`<a class="btn small" href="${GRAB_URL}" target="_blank" rel="noopener" title="Opens Claude to pull new flights from your email"><span>Grab<span class="grab-long">&nbsp;my</span>&nbsp;flights</span></a>`:""}<button class="btn small" id="addRes">+ Add</button></div><span class="chev" aria-hidden="true">▾</span></summary>
+      <summary class="sec-h fold-sum"><span class="sec-ic">${icon("M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4zM15 6v12",20)}</span><span class="fold-l"><h2>Bookings</h2><span class="hint">${res.length} booking${res.length===1?"":"s"}</span></span><div class="fold-act">${ME===GRAB_EMAIL?`<a class="btn small" href="${GRAB_URL}" target="_blank" rel="noopener" title="Opens Claude to pull new flights from your email"><span>Grab<span class="grab-long">&nbsp;my</span>&nbsp;flights</span></a>`:""}<button class="btn small" id="addRes">+ Add</button></div><span class="chev" aria-hidden="true">▾</span></summary>
       ${res.length?`<div class="res-groups">${Object.keys(RES).filter(k=>res.some(r=>(RES[r.type]?r.type:"other")===k)).map((k,gi,keys)=>{ const v=RES[k]; const openK=keys.includes(RES_OPEN[t.id])?RES_OPEN[t.id]:keys[0]; const items=res.map((r,i)=>({r,i})).filter(x=>(RES[x.r.type]?x.r.type:"other")===k); return `<details class="res-g" name="resacc" data-resg="${k}" ${k===openK?"open":""}><summary class="res-gh">${icon(v.d,16)}<span>${esc(RES_PL[k]||v.l)}</span><b>${items.length}</b><span class="chev" aria-hidden="true">▾</span></summary><div class="res-list">${items.map(({r,i})=>`<button class="res-row" data-res="${i}"><span class="res-t"><b>${esc(r.title)}</b><span class="muted">${esc([r.when,r.conf?"Conf. "+r.conf:"",+r.cost>0?money(r.cost):""].filter(Boolean).join(" · "))}</span>${r.flight&&flightLine(r)?`<span class="hint">${esc(flightLine(r))}</span>`:""}${r.note?`<span class="hint">${esc(r.note)}</span>`:""}</span></button>`).join("")}</div></details>`; }).join("")}</div>`:`<p class="hint">Add your flight, lodging, rental car and tickets so everything's in one place.</p>`}
     </details>
 
 
     <details class="sec o4 fold" id="s-budget" data-fold="budget" ${foldOpen("budget",false)?"open":""}>
-      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Budget</h2><span class="hint">${esc(budgetSum(t))}</span></span><span class="chev" aria-hidden="true">▾</span></summary>
+      <summary class="sec-h fold-sum"><span class="sec-ic">${icon("M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4zM4 7l11-3v3M16 13h2",20)}</span><span class="fold-l"><h2>Budget</h2><span class="hint">${esc(budgetSum(t))}</span></span><span class="chev" aria-hidden="true">▾</span></summary>
       ${budgetHTML(t)}
     </details>
 
     <details class="sec o5 fold" id="s-places" data-fold="places" ${foldOpen("places",true)?"open":""}>
-      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Places to visit</h2><span class="hint">${pool.length?pool.length+" ideas not on a day yet":(t.places||[]).length?"Everything has a day":"No places yet"}</span></span><div class="fold-act"><button class="btn small" id="addP">+ Add place</button></div><span class="chev" aria-hidden="true">▾</span></summary>
+      <summary class="sec-h fold-sum"><span class="sec-ic">${icon("M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",20)}</span><span class="fold-l"><h2>Places to visit</h2><span class="hint">${pool.length?pool.length+" ideas not on a day yet":(t.places||[]).length?"Everything has a day":"No places yet"}</span></span><div class="fold-act"><button class="btn small" id="addP">+ Add place</button></div><span class="chev" aria-hidden="true">▾</span></summary>
       ${redditBanner(t)}
       ${poolHTML(t,pool,days)}
       <details class="rank-box" ${(t.places||[]).some(p=>p.reddit)?"open":""}><summary><span class="label">Redditors' favorites, ranked</span></summary><div class="rank">${rankHTML(t)}</div></details>
@@ -1217,7 +1232,7 @@ function renderPlan(el){
   el.querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>openRes(t,+b.dataset.res));
   el.querySelectorAll(".jump a:not(#allTrips)").forEach(a=>a.onclick=e=>{ e.preventDefault(); if(a.dataset.jd) unfoldDay(+a.dataset.jd); const x=document.querySelector(a.getAttribute("href")); if(x) x.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"}); if(a.dataset.jd) setDay(t,+a.dataset.jd); });
   el.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{ const d=+b.dataset.md; scrollToEl(document.getElementById("day-"+d)); if(mapScope!=="day"){ setScope("day"); if(d===activeDay){ drawMap(t); markMapTabs(); return; } } setDay(t,d); });
-  el.querySelectorAll("[data-pk]").forEach(c=>c.onchange=()=>{ const P=myPack(t); P[+c.dataset.pk].done=c.checked; c.closest(".pk").classList.toggle("done",c.checked); save(t.id); const dn=P.filter(p=>p.done).length, tot=P.length; if(dn===tot&&tot&&!PACK_SHOW[t.id]){ toast("All packed! Tucked the list away."); setTimeout(()=>{ const y=window.scrollY; render(); window.scrollTo(0,y); },600); } const gd=c.closest(".pack-g"); if(gd){ const bx=[...gd.querySelectorAll("[data-pk]")]; const gm=gd.querySelector(".pack-gh .mono"); if(gm) gm.textContent=bx.filter(x=>x.checked).length+"/"+bx.length; } const m=$("#packCount"); if(m) m.textContent=`${dn}/${tot} packed`; const mb=$("#packBar"); if(mb) mb.style.width=(tot?Math.round(dn/tot*100):0)+"%"; const mm=$("#packMini"); if(mm) mm.textContent=`${dn}/${tot}`;
+  el.querySelectorAll("[data-pk]").forEach(c=>c.onchange=()=>{ const P=myPack(t); P[+c.dataset.pk].done=c.checked; c.closest(".pk").classList.toggle("done",c.checked); save(t.id); const dn=P.filter(p=>p.done).length, tot=P.length; { const ph=document.getElementById("packHint"); if(ph&&/left to pack/.test(ph.textContent)) ph.textContent=(tot-dn)+" left to pack · updates with the forecast"; } if(dn===tot&&tot&&!PACK_SHOW[t.id]){ toast("All packed! Tucked the list away."); setTimeout(()=>{ const y=window.scrollY; render(); window.scrollTo(0,y); },600); } const gd=c.closest(".pack-g"); if(gd){ const bx=[...gd.querySelectorAll("[data-pk]")]; const gm=gd.querySelector(".pack-gh .mono"); if(gm) gm.textContent=bx.filter(x=>x.checked).length+"/"+bx.length; } const m=$("#packCount"); if(m) m.textContent=`${dn}/${tot} packed`; const mb=$("#packBar"); if(mb) mb.style.width=(tot?Math.round(dn/tot*100):0)+"%"; const mm=$("#packMini"); if(mm) mm.textContent=`${dn}/${tot}`;
     });
   el.querySelectorAll("details[data-fold]").forEach(d=>d.addEventListener("toggle",()=>setFold(d.dataset.fold,d.open)));
   el.querySelectorAll("details[data-resg]").forEach(d=>d.addEventListener("toggle",()=>{ if(!d.open) return; RES_OPEN[t.id]=d.dataset.resg; el.querySelectorAll("details[data-resg]").forEach(o=>{ if(o!==d&&o.open) o.open=false; }); }));
