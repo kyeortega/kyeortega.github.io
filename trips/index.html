@@ -473,6 +473,17 @@ body.noscroll{overflow:hidden}
 .zctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
 .zctl button{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:20px;font-weight:800;line-height:1;cursor:pointer;box-shadow:0 2px 0 var(--shadow,rgba(0,0,0,.08))}
 .zctl button:hover{background:var(--soft)}
+.bgrp{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.bgrp h4{margin:0;font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:flex;gap:6px;align-items:center}
+.bgrp h4 span{font-size:11px;background:var(--soft);border-radius:999px;padding:1px 7px}
+#view.cozy .bgrp .bchip{transform:none;border-color:var(--sea);color:var(--sea);border-style:solid;border-width:1.5px;padding:3px 6px 3px 10px;font-size:14px}
+#view.cozy .bgrp .bchip:has(button){border-style:dashed;border-color:var(--coral);color:var(--coral)}
+@media (max-width:600px){
+  .bmap.zoomable{min-height:240px}
+  .zctl{top:auto;bottom:8px;right:8px;flex-direction:row;gap:4px}
+  .zctl button{width:32px;height:32px;font-size:17px;border-radius:10px}
+  .bm-legend{gap:10px;font-size:12px}
+}
 @media (max-width:640px){.been-top{grid-template-columns:repeat(3,minmax(0,1fr))!important;padding:10px!important;gap:8px!important}.bstat{padding:10px}.bstat b{font-size:24px!important}.bstat b small{display:block;font-size:12px}.bstat > small{display:none}}
 
 /* travel log cards: photo covers + quiet actions */
@@ -1541,7 +1552,7 @@ function loadGeo(){ if(GEOp) return GEOp; GEOp=Promise.all([fetch("https://cdn.j
 function autoBeen(){ const c=new Map(), s=new Map(); const td=today();
   Object.values(trips).forEach(t=>{ const past=t.status==="done"||t.status==="reflect"||(t.end&&t.end<td)||(t.start&&t.start<=td); if(!past) return;
     if(t.region==="international"&&t.state){ const k=ALIAS[t.state.toLowerCase()]||t.state; if(!c.has(k)) c.set(k,t.name); }
-    else { if(!c.has(US)) c.set(US,t.name); const st=t.region==="florida"?"Florida":(ALIAS[(t.state||"").toLowerCase()]||t.state); if(st&&!s.has(st)) s.set(st,t.name); }
+    else if(t.region!=="international"){ if(!c.has(US)) c.set(US,t.name); const st=t.region==="florida"?"Florida":(ALIAS[(t.state||"").toLowerCase()]||t.state); if(st&&!s.has(st)) s.set(st,t.name); }
     (t.also||[]).forEach(x=>{ const k=ALIAS[x.toLowerCase()]||x; const stName=Object.keys(ST_AB).find(n=>n.toLowerCase()===k.toLowerCase());
       if(stName){ if(!s.has(stName)) s.set(stName,t.name); if(!c.has(US)) c.set(US,t.name); } else if(!c.has(k)) c.set(k,t.name); }); });
   return {c,s}; }
@@ -1553,8 +1564,12 @@ function renderBeen(el){
   if(states.size&&!countries.has(US)) countries.add(US);
   const W=beenScope==="world";
   const pc=Math.round(countries.size/195*100), ps=Math.round(states.size/50*100);
-  const chip=(k,auto,kind)=>`<span class="bchip">${esc(k===US?"United States":k)}${auto?`<small>${esc(auto)}</small>`:`<button data-rm${kind}="${esc(k)}" aria-label="Remove ${esc(k)}">×</button>`}</span>`;
-  const list=W?[...countries].sort().map(k=>chip(k,ac.get(k),"c")):[...states].sort().map(k=>chip(k,as.get(k),"s"));
+  const chip=(k,auto,kind)=>`<span class="bchip"${auto?` title="From ${esc(auto)}"`:""}>${esc(k===US?"United States":k)}${auto?"":`<button data-rm${kind}="${esc(k)}" aria-label="Remove ${esc(k)}">×</button>`}</span>`;
+  const keys=W?[...countries].sort():[...states].sort();
+  const chips=ks=>ks.map(k=>chip(k,W?ac.get(k):as.get(k),W?"c":"s")).join("");
+  const grouped=()=>{ const g={}; keys.forEach(k=>{ const c=k===US?"North America":(contOfName(k)||"Other"); (g[c]=g[c]||[]).push(k); });
+    return Object.keys(g).sort().map(c=>`<div class="bgrp"><h4>${esc(c)} <span>${g[c].length}</span></h4><div class="chips-b">${chips(g[c])}</div></div>`).join(""); };
+  const list=keys;
   el.innerHTML=`<div class="been">
     <section class="been-top">
       <div class="bstat"><span class="label">Countries</span><b>${countries.size}<small> of 195</small></b><div class="bmeter"><span style="width:${Math.max(pc,2)}%"></span></div><small>${pc}% of the world</small></div>
@@ -1569,15 +1584,16 @@ function renderBeen(el){
       <div class="bm-body">
         <div class="bmap" id="bMap"><p class="hint" style="padding:16px">Loading map…</p></div>
         <aside class="bm-list"><div class="bm-lh"><h3>${W?"Countries":"States"}</h3><span class="count">${list.length}</span></div>
-          <div class="chips-b">${list.join("")||`<span class="hint">None yet. Tap the map to add one.</span>`}</div>
-          <p class="hint">Places with a trip name under them come from your Travel log.</p></aside>
+          <div id="bList">${keys.length?(W?grouped():`<div class="chips-b">${chips(keys)}</div>`):`<span class="hint">None yet. Tap the map to add one.</span>`}</div>
+          <p class="hint">Places come from your trips. Ones you added by hand have an ×.</p></aside>
       </div>
-      <div class="bm-legend"><span><i class="sw on"></i>Been there</span><span><i class="sw"></i>Not yet</span><span class="hint">Tap a place to add or remove it.${W?" Zoom in (+, pinch, or ctrl + scroll) to see country codes.":""}</span></div>
+      <div class="bm-legend"><span><i class="sw on"></i>Been there</span><span><i class="sw"></i>Not yet</span><span class="hint">Tap a place to add or remove it.${W?" Zoom in to see country codes.":""}</span></div>
     </section></div>`;
   el.querySelectorAll("[data-bscope]").forEach(b=>b.onclick=()=>{ beenScope=b.dataset.bscope; try{localStorage.setItem("triphub.beenScope",beenScope);}catch(e){} render(); });
   el.querySelectorAll("[data-rmc]").forEach(b=>b.onclick=()=>{ BEEN.countries=BEEN.countries.filter(x=>x!==b.dataset.rmc); saveBeen(); render(); });
   el.querySelectorAll("[data-rms]").forEach(b=>b.onclick=()=>{ BEEN.states=BEEN.states.filter(x=>x!==b.dataset.rms); saveBeen(); render(); });
   loadGeo().then(g=>{ if(!g||view!=="been") return;
+    if(W&&keys.length){ const bl=$("#bList"); if(bl){ bl.innerHTML=grouped(); bl.querySelectorAll("[data-rmc]").forEach(b=>b.onclick=()=>{ BEEN.countries=BEEN.countries.filter(x=>x!==b.dataset.rmc); saveBeen(); render(); }); } }
     const names=(W?g.world:g.states).map(f=>f.properties.name); const dl=$("#beenList"); if(dl) dl.innerHTML=[...new Set(names)].sort().map(n=>`<option value="${esc(n)}">`).join("");
     const toggle=(kind,name)=>{ const auto=kind==="c"?ac.has(name):as.has(name); if(auto){ toast(name+" comes from your "+(kind==="c"?ac.get(name):as.get(name))+" trip"); return; }
       const arr=kind==="c"?BEEN.countries:BEEN.states; const i=arr.indexOf(name); if(i>=0) arr.splice(i,1); else { arr.push(name); if(kind==="s"&&!BEEN.countries.includes(US)&&!ac.has(US)) BEEN.countries.push(US); } saveBeen(); render(); };
