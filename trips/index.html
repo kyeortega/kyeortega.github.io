@@ -141,6 +141,7 @@ button{cursor:pointer}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .fl-look{display:grid;grid-template-columns:1fr;gap:10px}
 .fl-look .full{grid-column:1/-1}
+a.btn{color:inherit;text-decoration:none;display:inline-flex;align-items:center}
 .fl-num{display:flex;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden}
 .fl-num b{padding:0 4px 0 12px;color:var(--faint);font-weight:700}
 .fl-num input{border:0!important;background:transparent!important;flex:1;min-width:0}
@@ -1011,7 +1012,7 @@ function renderPlan(el){
     </nav>
 
     <section class="sec o3" id="s-book">
-      <div class="sec-h"><h2>Bookings</h2><button class="btn small" id="addRes">+ Add</button></div>
+      <div class="sec-h"><h2>Bookings</h2><div style="display:flex;gap:6px">${ME===GRAB_EMAIL?`<a class="btn small" href="${GRAB_URL}" target="_blank" rel="noopener" title="Opens Claude to pull new flights from your email">Grab my flights</a>`:""}<button class="btn small" id="addRes">+ Add</button></div></div>
       <div class="res-strip">${Object.entries(RES).map(([k,v])=>{const n=res.filter(r=>r.type===k).length; return `<button class="res-ic" data-addres="${k}">${icon(v.d)}<span>${v.l}</span>${n?`<b>${n}</b>`:""}</button>`;}).join("")}</div>
       ${res.length?`<div class="res-list">${res.map((r,i)=>`<button class="res-row" data-res="${i}"><span class="res-i">${icon((RES[r.type]||RES.other).d,18)}</span><span class="res-t"><b>${esc(r.title)}</b><span class="muted">${esc([r.when,r.conf?"Conf. "+r.conf:"",+r.cost>0?money(r.cost):""].filter(Boolean).join(" · "))}</span>${r.flight&&flightLine(r)?`<span class="hint">${esc(flightLine(r))}</span>`:""}${r.note?`<span class="hint">${esc(r.note)}</span>`:""}</span></button>`).join("")}</div>`:`<p class="hint">Add your flight, lodging, rental car and tickets so everything's in one place.</p>`}
     </section>
@@ -1155,6 +1156,9 @@ function daySection(t,d,n,s,fpass){
   </section>`;
 }
 
+/* "Grab my flights": opens a Claude chat with the request typed in (Kye's account only: her Claude has her Gmail + PlanPort's database) */
+const GRAB_EMAIL="green.does.everything@gmail.com";
+const GRAB_URL="https://claude.ai/new?q="+encodeURIComponent("Grab my flights for PlanPort: search my personal Gmail (santos.caitlin@gmail.com) for airline confirmations and receipts from the last 60 days, and add any flights that aren't in PlanPort yet to the matching trip (Supabase project sirdwtialpagyeowneml, table trips, reservations list, same format as my existing flight bookings: confirmation code, seats, times, price once per ticket, flight number and date for live updates). Tell me what you added.");
 /* flight lookup (Supabase Edge Function "flight-lookup" -> AeroDataBox) */
 const AIRLINES=[["DL","Delta Air Lines"],["AA","American Airlines"],["UA","United Airlines"],["WN","Southwest Airlines"],["B6","JetBlue"],["AS","Alaska Airlines"],["NK","Spirit Airlines"],["F9","Frontier Airlines"],["G4","Allegiant Air"],["MX","Breeze Airways"],["AC","Air Canada"],["BA","British Airways"],["KL","KLM"],["LH","Lufthansa"],["PR","Philippine Airlines"],["JL","Japan Airlines"],["NH","ANA"]];
 const ftime=x=>{ if(!x) return ""; const m=String(x).match(/(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})/); if(!m) return ""; const h=+m[2]; return (h%12||12)+":"+m[3]+" "+(h<12?"AM":"PM"); };
