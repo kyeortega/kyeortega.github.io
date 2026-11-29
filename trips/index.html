@@ -41,6 +41,7 @@
   --k-tourist:#86b6d3; --k-gem:#8fcf96; --k-food:#f08a5d; --k-coffee:#d6a27a; --k-shop:#dc9ad0; --k-event:#f2848f; --k-other:#c9ad8e;
   color-scheme:dark}
 *{box-sizing:border-box}
+html,body{overflow-x:clip}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px;
   background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:64px 64px;background-position:-1px -1px}
@@ -138,13 +139,18 @@ button{cursor:pointer}
 .flag.good{background:var(--good-bg);color:var(--good)}
 .flag.info{background:var(--info-bg);color:var(--muted)}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
+.tix{display:flex;gap:10px;align-items:center;background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:8px 12px;margin-top:2px;align-self:flex-start}
+.tix svg{width:22px;height:22px;flex:none}
+.tix span{display:flex;flex-direction:column;line-height:1.3}
+.tix b{font-size:15px}
+.tix small{font-size:13px;font-weight:600;opacity:.9}
 .quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-size:12px;color:var(--faint);font-weight:600}
 .quick button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:var(--brown)}
 .quick button:hover{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .empty-col{font-size:14px;color:var(--muted);text-align:center;padding:20px 10px;border:1.5px dashed var(--line);border-radius:12px}
 .col-f{padding:12px 16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
 .col-f .tot{font-weight:600}
-.ghost-card{position:fixed;pointer-events:none;z-index:50;width:290px;transform:rotate(-2deg);box-shadow:0 12px 32px rgba(40,20,5,.3)}
+.ghost-card{position:fixed;pointer-events:none;z-index:50;width:min(290px,calc(100vw - 24px));max-height:140px;overflow:hidden;transform:rotate(-2deg);box-shadow:0 12px 32px rgba(40,20,5,.3)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--brown);color:var(--paper);padding:8px 8px 8px 18px;border-radius:999px;font-weight:600;z-index:60;font-size:14px;max-width:calc(100% - 32px);display:flex;align-items:center;gap:12px}
 .toast:not(:has(button)){padding-right:18px}
 .toast button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:5px 12px;font-weight:700}
@@ -511,6 +517,7 @@ body.noscroll{overflow:hidden}
 .pin-n{flex:none;position:relative;width:24px;height:24px;margin-top:-1px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--pc);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .pin-n b{position:absolute;inset:0;display:grid;place-items:center;transform:rotate(45deg);color:#fff;font:800 11px var(--f-body)}
 .drop-line{position:relative;margin:4px 0;height:30px;border:2px dashed var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);font-size:12px;font-weight:800;display:grid;place-items:center;pointer-events:none}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
 @media (pointer:coarse){.grip{width:34px;height:40px;top:6px;right:4px;color:var(--muted)}.card{padding-right:40px!important}}
 .filt > summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700}
 .filt > summary::-webkit-details-marker{display:none}
@@ -1110,16 +1117,16 @@ function openRes(t,i,type){
 
 function cardHTML(p,r,dim,nDays,pin){
   const k=KINDS[p.kind]||KINDS.other; const flags=(r?r.flags:[]).filter(f=>f[0]!=="info"&&f[0]!=="free");
-  const tags=[]; if(p.fixed) tags.push(["info","Ticket · starts "+fmt(toMin(p.fixed))]); else if(p.ticket) tags.push(["info","Book ahead"]); if(p.reddit) tags.push(["good","Reddit #"+p.reddit]);
+  const tags=[]; if(p.fixed){} else if(p.ticket) tags.push(["info","Book ahead"]); if(p.reddit) tags.push(["good","Reddit #"+p.reddit]);
   const hours=p.open||p.close?`${p.open?fmt(toMin(p.open)):"?"} – ${p.close?fmt(toMin(p.close)):"late"}`:"";
-  const fx=toMin(p.fixed); const t=fx!=null?fmt(fx).split(" "):null;
-  if(r&&fx!=null){ const by=fx-(r.leg||0)-15; tags.push(["warn","Leave "+(r.from&&r.from.name?r.from.name:"your last stop")+" by "+fmt(by)+(r.leg?" ("+dur(r.leg)+" trip + 15 min to settle in)":"")]); }
-  return `<div class="card ${selPlace===p.id?"sel":""} ${r&&t?"":"notime"}" data-pid="${esc(p.id)}" style="${dim?"opacity:.4":""}">
-    ${r&&t?`<div class="when"><b>${t[0]}</b><small>${t[1]}</small></div>`:""}
+  const fx=toMin(p.fixed);
+  const by=r&&fx!=null?fx-(r.leg||0)-15:null;
+  const tix=fx!=null?`<div class="tix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 6v12" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/></svg><span><b>Ticket for ${fmt(fx)}</b>${by!=null?`<small>Head out${r.from&&r.from.name?" from "+esc(r.from.name):""} by ${fmt(by)}</small>`:""}</span></div>`:"";
+  return `<div class="card ${selPlace===p.id?"sel":""} notime" data-pid="${esc(p.id)}" style="${dim?"opacity:.4":""}">
     <div class="card-b">
       <span class="nm-row">${pin?`<span class="pin-n" style="--pc:${pin.col}" aria-label="Stop ${pin.n}"><b>${pin.n}</b></span>`:""}<span class="nm">${esc(p.name)}</span></span>
       <span class="kind"><span class="dot" style="background:var(${k.c})"></span>${esc(k.l)}${p.duration?` · ${dur(+p.duration)}`:""}</span>
-      ${hours?`<span class="meta">Open ${esc(hours)}</span>`:""}
+      ${tix}${hours&&fx==null?`<span class="meta">Open ${esc(hours)}</span>`:""}
       ${tags.length?`<div class="tags">${tags.map(f=>`<span class="flag ${f[0]}">${esc(f[1])}</span>`).join("")}</div>`:""}
       ${flags.length?`<div class="flags">${flags.map(f=>`<span class="flag ${f[0]}">${esc(f[1])}</span>`).join("")}</div>`:""}
       ${nDays?`<div class="quick">Add to ${Array.from({length:nDays},(_,i)=>`<button type="button" data-qa="${i+1}" aria-label="Add ${esc(p.name)} to day ${i+1}">Day ${i+1}</button>`).join("")}</div>`:""}
@@ -1207,7 +1214,8 @@ function enableDrag(t){
         if(!moved && Math.hypot(ev.clientX-sx,ev.clientY-sy)<6) return;
         ev.preventDefault();
         if(!moved){ moved=true; card.classList.add("dragging"); ghost=card.cloneNode(true); ghost.classList.add("ghost-card"); document.body.appendChild(ghost); }
-        ghost.style.left=(ev.clientX-30)+"px"; ghost.style.top=(ev.clientY-20)+"px";
+        const gw=ghost.offsetWidth||290, vw=document.documentElement.clientWidth, vh=document.documentElement.clientHeight;
+        ghost.style.left=Math.max(14,Math.min(ev.clientX-30,vw-gw-14))+"px"; ghost.style.top=Math.max(4,Math.min(ev.clientY-20,vh-60))+"px";
         const under=document.elementFromPoint(ev.clientX,ev.clientY); const list=under&&under.closest(".list");
         if(hl&&hl!==list) hl.classList.remove("drop-hl"); if(list){list.classList.add("drop-hl"); hl=list;}
         if(!line){ line=document.createElement("div"); line.className="drop-line"; }
