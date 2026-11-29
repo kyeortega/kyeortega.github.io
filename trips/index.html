@@ -1032,7 +1032,7 @@ function schedule(t,d,order){
     const lm=(p.legMode&&prev&&prev.lat!=null&&p.lat!=null)?p.legMode:mode(prev,p); const leg=drive(prev,p,lm); travel+=leg; let arrive=clock+leg; const flags=[];
     const fx=toMin(p.fixed), op=toMin(p.open), cl=toMin(p.close), dd=+p.duration||60;
     let start=arrive;
-    if(fx!=null){ if(arrive>fx+5){flags.push(["bad","Late for "+fmt(fx)]);issues++;} start=Math.max(arrive,fx); if(fx-arrive>45){flags.push(["free",dur(fx-arrive)+" free before this. Rest at your stay or add a stop"]); wait+=Math.min(fx-arrive,60);} }
+    if(fx!=null){ if(arrive>fx+5){flags.push(["bad","Late for "+fmt(fx)]);issues++;} else if(arrive>fx-TIX_BUF){flags.push(["warn","Only "+Math.max(0,Math.round(fx-arrive))+" min before "+fmt(fx)+" (aim for "+TIX_BUF+")"]);issues+=.8;} start=Math.max(arrive,fx); if(fx-arrive>45){flags.push(["free",dur(fx-arrive)+" free before this. Rest at your stay or add a stop"]); wait+=Math.min(fx-arrive,60);} }
     else if(toMin(p.after)!=null && arrive<toMin(p.after)){ const a=toMin(p.after); flags.push(["free",dur(a-arrive)+" free before this (best after "+fmt(a)+")"]); wait+=Math.min(a-arrive,60); start=a; }
     else if(op!=null && arrive<op){ flags.push(["warn","Opens "+fmt(op)+" · wait "+dur(op-arrive)]); wait+=op-arrive; start=op; }
     if(cl!=null){ if(start>=cl){flags.push(["bad","Closed by then ("+fmt(cl)+")"]);issues++;} else if(start+dd>cl){flags.push(["warn","Closes "+fmt(cl)+" · only "+dur(cl-start)]);issues+=.3;} }
@@ -1045,7 +1045,9 @@ function schedule(t,d,order){
   const back=drive(prev,day.end||day.start); travel+=back; const backKm=prev&&prev.lat!=null&&(day.end||day.start)?.lat!=null?roadKm(prev,day.end||day.start):0; const backMode=mode(prev,day.end||day.start);
   return {rows,travel,back,backKm,backMode,finish:clock+back,issues,wait,km:rows.reduce((a,r)=>a+r.legKm,0)+backKm};
 }
+const TIX_BUF=30;
 const score=s=>s.travel+s.issues*600+s.wait*.4;
+const tixMiss=s=>s?s.rows.filter(r=>toMin(r.p.fixed)!=null&&r.arrive>toMin(r.p.fixed)-TIX_BUF).length:0;
 function bestDay(t,p){
   if(!p||p.lat==null) return null; let best=null;
   (t.days||[]).forEach((_,i)=>{ const d=i+1; const list=dayPlaces(t,d); const base=schedule(t,d,list); if(!base) return;
@@ -1067,6 +1069,7 @@ function optimize(t,d){
       for(let i=0;i<cur.length-1;i++) for(let k=i+1;k<cur.length;k++){ const nx=cur.slice(0,i).concat(cur.slice(i,k+1).reverse(),cur.slice(k+1)); const s=score(schedule(t,d,nx)); if(s<bs-.5){bs=s;cur=nx;improved=true;} } }
     best=cur;
   }
+  if(tixMiss(schedule(t,d,best))>tixMiss(schedule(t,d,list))) return list;
   return best;
 }
 
@@ -1484,8 +1487,8 @@ function cardHTML(p,r,dim,nDays,pin){
   const tags=[]; if(p.fixed){} else if(p.ticket) tags.push(["info","Book ahead"]); if(p.reddit) tags.push(["good","Reddit #"+p.reddit]);
   const hours=p.open||p.close?`${p.open?fmt(toMin(p.open)):"?"} – ${p.close?fmt(toMin(p.close)):"late"}`:"";
   const fx=toMin(p.fixed);
-  const by=r&&fx!=null?fx-(r.leg||0)-15:null;
-  const tix=fx!=null?`<div class="tix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 6v12" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/></svg><span><b>Ticket for ${fmt(fx)}</b>${by!=null?`<small>Head out${r.from&&r.from.name?" from "+esc(r.from.name):""} by ${fmt(by)}</small>`:""}</span></div>`:"";
+  const by=r&&fx!=null?fx-(r.leg||0)-TIX_BUF:null;
+  const tix=fx!=null?`<div class="tix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 6v12" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/></svg><span><b>Ticket for ${fmt(fx)}</b>${by!=null?`<small>Head out${r.from&&r.from.name?" from "+esc(r.from.name):""} by ${fmt(by)} to be there by ${fmt(fx-TIX_BUF)}</small>`:`<small>Be there by ${fmt(fx-TIX_BUF)} (30 min early)</small>`}</span></div>`:"";
   return `<div class="card ktint ${selPlace===p.id?"sel":""} notime" data-pid="${esc(p.id)}" style="--kc:var(${k.c});${dim?"opacity:.4":""}">
     <div class="card-b">
       <span class="nm-row">${pin?`<span class="pin-n" style="--pc:${pin.col}" aria-label="Stop ${pin.n}"><b>${pin.n}</b></span>`:""}<span class="nm">${esc(p.name)}</span><span class="ktag"><span class="dot" style="background:var(${k.c})"></span>${esc(k.l)}</span></span>
