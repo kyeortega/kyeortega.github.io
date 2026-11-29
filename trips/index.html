@@ -338,6 +338,12 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 .qa{position:relative;display:inline-flex}
 .qa select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .qa:hover .qa-pill,.qa:focus-within .qa-pill{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rd-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;background:var(--info-bg);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.rd-banner > span{display:flex;flex-direction:column;gap:2px;flex:1;min-width:200px}
+.rd-banner.quiet{background:var(--soft)}
+.rd-spin{flex:0 0 18px!important;min-width:0!important;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--accent);animation:rdspin 1s linear infinite}
+@keyframes rdspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.rd-spin{animation:none}}
 .rank-box summary{cursor:pointer;padding:4px 0}
 .itin{display:flex;flex-direction:column;gap:18px;min-width:0}
 .day{background:var(--panel);border:1px solid var(--line);border-radius:18px;scroll-margin-top:60px;min-width:0}
@@ -1166,7 +1172,8 @@ function renderPlan(el){
     </details>
 
     <details class="sec o5 fold" id="s-places" data-fold="places" ${foldOpen("places",true)?"open":""}>
-      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Places to visit</h2><span class="hint">${pool.length?pool.length+" ideas not on a day yet":"Everything has a day"}</span></span><div class="fold-act"><button class="btn small" id="addP">+ Add place</button></div><span class="chev" aria-hidden="true">▾</span></summary>
+      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Places to visit</h2><span class="hint">${pool.length?pool.length+" ideas not on a day yet":(t.places||[]).length?"Everything has a day":"No places yet"}</span></span><div class="fold-act"><button class="btn small" id="addP">+ Add place</button></div><span class="chev" aria-hidden="true">▾</span></summary>
+      ${redditBanner(t)}
       ${poolHTML(t,pool,days)}
       <details class="rank-box" ${(t.places||[]).some(p=>p.reddit)?"open":""}><summary><span class="label">Redditors' favorites, ranked</span></summary><div class="rank">${rankHTML(t)}</div></details>
     </details>
@@ -1230,6 +1237,7 @@ function renderPlan(el){
   el.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{ snap(t); const d=+b.dataset.opt, s0=schedule(t,d); optimize(t,d).forEach((p,k)=>p.order=k); const s=schedule(t,d); lastDelta[d]=s.travel-s0.travel; activeDay=d; save(t.id); render(); toast(s0.travel-s.travel>0?"Day "+d+": saved "+dur(s0.travel-s.travel):(s.issues<s0.issues?"Day "+d+": fixed a timing conflict":"Day "+d+" is already the fastest order"),true); });
   el.querySelectorAll(".rank-i[data-pid], .card").forEach(c=>c.addEventListener("click",e=>{ if(c.dataset.dragged||e.target.closest("button")) return; const p=(t.places||[]).find(x=>x.id===c.dataset.pid); if(p) openPlace(t,p);}));
   el.querySelectorAll(".day-h").forEach(h=>h.addEventListener("click",e=>{ if(e.target.closest("button")) return; setDay(t,+h.dataset.dayh); }));
+  const rg=el.querySelector("#rdGo"); if(rg) rg.onclick=()=>{ t.reddit={status:"pending",requestedAt:new Date().toISOString(),by:MYNAME||ME}; save(t.id); render(); toast("On it. Redditors' favorites will show up in Places soon"); };
   el.querySelectorAll("details.pool-g").forEach(g=>g.addEventListener("toggle",()=>{ if(g.open){ PLACE_OPEN[t.id]=g.dataset.poolg; el.querySelectorAll("details.pool-g").forEach(o=>{ if(o!==g) o.open=false; }); } else if(PLACE_OPEN[t.id]===g.dataset.poolg) PLACE_OPEN[t.id]=null; }));
   el.querySelectorAll("select[data-qa]").forEach(b=>{ b.onclick=e=>e.stopPropagation(); b.onchange=e=>{ e.stopPropagation(); const p=t.places.find(x=>x.id===b.closest(".card").dataset.pid); if(!p||!b.value) return; snap(t); const d=+b.value, before=schedule(t,d).travel;
     p.day=d; p.order=999; optimize(t,d).forEach((o,k)=>o.order=k); lastDelta[d]=schedule(t,d).travel-before; activeDay=d; save(t.id); render(); toast(p.name+" added to Day "+d+" in the best spot",true); }; });
@@ -1362,7 +1370,7 @@ function openRes(t,i,type){
 const PLACE_OPEN={}; const KIND_PL={tourist:"Tourist spots",gem:"Local gems",food:"Food",coffee:"Coffee",shop:"Shops",event:"Events & shows",other:"Other"};
 const shortT=m=>{ if(m==null) return "?"; const s=fmt(m); return s.replace(":00 "," "); };
 function poolHTML(t,pool,days){
-  if(!pool.length) return `<div class="list pool-list" data-list="0"><div class="empty-col">Every place has a day. Drag one back here to unplan it.</div></div>`;
+  if(!pool.length) return `<div class="list pool-list" data-list="0"><div class="empty-col">${(t.places||[]).length?"Every place has a day. Drag one back here to unplan it.":"Places you add (or Redditors' favorites) show up here."}</div></div>`;
   const kinds=Object.keys(KINDS).filter(k=>pool.some(p=>(KINDS[p.kind]?p.kind:"other")===k));
   const openK=PLACE_OPEN[t.id]===null?null:kinds.includes(PLACE_OPEN[t.id])?PLACE_OPEN[t.id]:kinds[0];
   const opts=days.map((d,i)=>`<option value="${i+1}">Day ${i+1}${d.date?" · "+esc(niceDate(d.date).split(",")[0]):""}${d.title?" · "+esc(d.title):""}</option>`).join("");
@@ -1388,9 +1396,17 @@ function cardHTML(p,r,dim,nDays,pin){
     </div><span class="grip" title="Drag to move" aria-hidden="true"><svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span></div>`;
 }
 
+function redditAsk(t){ return "https://claude.ai/new?q="+encodeURIComponent(`In my Personal Tracker project: find Redditors' favorite places for my PlanPort trip "${t.name}" (${[t.state,...(t.also||[])].filter(Boolean).join(", ")}${(t.cities||[]).length?"; cities: "+t.cities.join(", "):""}) and add them to the trip's Places, following the "PlanPort: Reddit favorites" scheduled task's steps.`); }
+function redditBanner(t){
+  const st=t.reddit&&t.reddit.status; const has=(t.places||[]).some(p=>p.reddit);
+  if(st==="pending") return `<div class="rd-banner"><span class="rd-spin" aria-hidden="true"></span><span><b>Finding Redditors' favorites for ${esc(mainPlace(t)||t.name)}…</b><span class="hint">They'll show up here on their own, usually within a couple of hours.</span></span>${ME===GRAB_EMAIL?`<a class="btn small" href="${redditAsk(t)}" target="_blank" rel="noopener">Find now</a>`:""}</div>`;
+  if(st==="failed") return `<div class="rd-banner"><span><b>Couldn't find Reddit favorites yet.</b><span class="hint">${esc(t.reddit.note||"Try again in a bit.")}</span></span><button type="button" class="btn small" id="rdGo">Try again</button></div>`;
+  if(!has&&!t._sharedBy) return `<div class="rd-banner quiet"><span class="hint">Want ideas? PlanPort can add the places Redditors love most.</span><button type="button" class="btn small" id="rdGo">Find Redditors' favorites</button></div>`;
+  return "";
+}
 function rankHTML(t){
   const r=(t.places||[]).filter(p=>p.reddit).sort((a,b)=>a.reddit-b.reddit);
-  if(!r.length) return `<p class="hint">No Reddit picks yet. Ask Claude in your Personal Tracker chat: "Find Reddit favorites for ${esc(t.name)} and add them to PlanPort."</p>`;
+  if(!r.length) return `<p class="hint">${t.reddit&&t.reddit.status==="pending"?"On the way.":"No Reddit picks yet."}</p>`;
   return r.map(p=>`<div class="rank-i" data-pid="${esc(p.id)}" style="cursor:pointer"><span class="rank-n">${p.reddit}</span><div><b>${esc(p.name)}</b><div class="hint">${esc(p.redditNote||p.note||"")}</div></div><span class="flag ${p.day?"good":"info"}">${p.day?"Day "+p.day:"Unplaced"}</span></div>`).join("");
 }
 
@@ -1624,7 +1640,7 @@ function openNewTrip(edit){
       const oldL=t&&t.days&&t.days[0]&&t.days[0].end&&t.days[0].end.name===(t.lodging||"Lodging")?t.days[0].end:null;
       const lodge={name:lodgeName||"Lodging",lat:!lodgeChanged&&oldL?oldL.lat:null,lng:!lodgeChanged&&oldL?oldL.lng:null};
       const id=t?t.id:slug(v("#t-name"));
-      const trip=t||{id,places:[],lessons:[],status:"planned"};
+      const trip=t||{id,places:[],lessons:[],status:"planned",reddit:{status:"pending",requestedAt:new Date().toISOString(),by:MYNAME||ME}};
       Object.assign(trip,{cities:v("#t-cities").split(",").map(x=>x.trim()).filter(Boolean),also:picks.slice(1),name:v("#t-name"),region:a.region,state:a.state,start:v("#t-start"),end:v("#t-end")||v("#t-start"),lodging:lodgeName});
       if(trip.start){ const n=Math.max(1,Math.round((new Date(trip.end+"T12:00")-new Date(trip.start+"T12:00"))/864e5)+1); const old=trip.days||[]; const oldLN=t?(t.lodging||"Lodging"):"Lodging";
         trip.days=Array.from({length:Math.min(n,21)},(_,i)=>{ const d=new Date(trip.start+"T12:00"); d.setDate(d.getDate()+i); const o=old[i]||{}; const keep=t&&o.start&&o.start.name!==oldLN&&o.start.name!==(lodgeName||"Lodging");
@@ -2111,6 +2127,7 @@ window.wireHostedTools=()=>{ const f=$("#impF"); if(f) f.onchange=()=>f.files[0]
   const {data:{session}}=await SB.auth.getSession(); go(session);
   SB.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_IN"&&!UID) go(s); });
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&UID) loadTrips(); });
+  setInterval(()=>{ if(document.visibilityState!=="visible"||!UID) return; const t=trips[curId]; if(t&&t.reddit&&t.reddit.status==="pending"&&!Object.keys(saveT).length&&!document.querySelector(".dlg, dialog[open]")) loadTrips(); },120000);
 })();
 })();
 
