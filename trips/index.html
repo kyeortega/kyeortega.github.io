@@ -561,7 +561,13 @@ details.fold > summary::-webkit-details-marker{display:none}
 details.fold:not([open]){gap:0}
 details.fold[open] > summary .chev{transform:rotate(180deg)}
 .fold-l{display:flex;flex-direction:column;gap:2px;min-width:0}
-.fold-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.fold-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto;align-self:flex-start}
+details.fold > summary .fold-act + .chev{margin-left:0}
+details.fold > summary{flex-wrap:nowrap!important;align-items:flex-start!important}
+details.fold > summary .fold-l{flex:1 1 auto;min-width:0}
+details.fold > summary .fold-act{flex:none;flex-wrap:nowrap}
+details.fold > summary > .chev{align-self:flex-start;margin-top:8px}
+@media (max-width:560px){#view details.fold > summary h2{font-size:28px!important;line-height:1.05}details.fold > summary .fold-act .btn{padding:5px 10px!important;font-size:12px!important}.grab-long{display:none}}
 .tnotes{display:flex;flex-direction:column;gap:8px}
 .tnote{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .tnote-m{display:flex;align-items:center;gap:8px}.tnote-m .x{margin-left:auto;border:0;background:transparent;color:var(--faint);font-size:18px;cursor:pointer}
@@ -1050,8 +1056,7 @@ function renderPlan(el){
 
 
     <details class="sec o3 fold" id="s-book" data-fold="book" ${foldOpen("book",false)?"open":""}>
-      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Bookings</h2><span class="hint">${res.length} booking${res.length===1?"":"s"}</span></span><span class="chev" aria-hidden="true">▾</span></summary>
-      <div class="fold-act">${ME===GRAB_EMAIL?`<a class="btn small" href="${GRAB_URL}" target="_blank" rel="noopener" title="Opens Claude to pull new flights from your email">Grab my flights</a>`:""}<button class="btn small" id="addRes">+ Add</button></div>
+      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Bookings</h2><span class="hint">${res.length} booking${res.length===1?"":"s"}</span></span><div class="fold-act">${ME===GRAB_EMAIL?`<a class="btn small" href="${GRAB_URL}" target="_blank" rel="noopener" title="Opens Claude to pull new flights from your email">Grab<span class="grab-long"> my</span> flights</a>`:""}<button class="btn small" id="addRes">+ Add</button></div><span class="chev" aria-hidden="true">▾</span></summary>
       ${res.length?`<div class="res-groups">${Object.entries(RES).map(([k,v])=>{ const items=res.map((r,i)=>({r,i})).filter(x=>(RES[x.r.type]?x.r.type:"other")===k); if(!items.length) return ""; return `<div class="res-g"><h3 class="res-gh">${icon(v.d,16)}<span>${esc(RES_PL[k]||v.l)}</span><b>${items.length}</b></h3><div class="res-list">${items.map(({r,i})=>`<button class="res-row" data-res="${i}"><span class="res-t"><b>${esc(r.title)}</b><span class="muted">${esc([r.when,r.conf?"Conf. "+r.conf:"",+r.cost>0?money(r.cost):""].filter(Boolean).join(" · "))}</span>${r.flight&&flightLine(r)?`<span class="hint">${esc(flightLine(r))}</span>`:""}${r.note?`<span class="hint">${esc(r.note)}</span>`:""}</span></button>`).join("")}</div></div>`; }).join("")}</div>`:`<p class="hint">Add your flight, lodging, rental car and tickets so everything's in one place.</p>`}
     </details>
 
@@ -1062,8 +1067,7 @@ function renderPlan(el){
     </details>
 
     <details class="sec o5 fold" id="s-places" data-fold="places" ${foldOpen("places",true)?"open":""}>
-      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Places to visit</h2><span class="hint">${pool.length} not on a day yet</span></span><span class="chev" aria-hidden="true">▾</span></summary>
-      <div class="fold-act"><button class="btn small" id="addP">+ Add place</button></div>
+      <summary class="sec-h fold-sum"><span class="fold-l"><h2>Places to visit</h2><span class="hint">${pool.length} not on a day yet</span></span><div class="fold-act"><button class="btn small" id="addP">+ Add place</button></div><span class="chev" aria-hidden="true">▾</span></summary>
       <details class="filt" ${filtOpen?"open":""}><summary><span class="filt-l">Filter</span><span class="filt-v">${filter==="all"?"All types":`<span class="dot" style="background:var(${KINDS[filter].c})"></span>${esc(KINDS[filter].l)}`}</span><span class="chev" aria-hidden="true">▾</span></summary>
       <div class="filters">${["all",...Object.keys(KINDS)].map(k=>`<button class="chip ${filter===k?"on":""}" data-f="${k}">${k==="all"?"All":`<span class="dot" style="background:var(${KINDS[k].c})"></span>${KINDS[k].l}`}</button>`).join("")}</div></details>
       <div class="list pool-list" data-list="0">${pool.filter(fpass).map(p=>cardHTML(p,null,false,days.length)).join("")||`<div class="empty-col">${pool.length?"None match this filter.":"Every place has a day. Drag one back here to unplan it."}</div>`}</div>
@@ -1109,6 +1113,7 @@ function renderPlan(el){
   el.querySelectorAll("[data-pk]").forEach(c=>c.onchange=()=>{ t.packing[+c.dataset.pk].done=c.checked; c.closest(".pk").classList.toggle("done",c.checked); save(t.id); const dn=t.packing.filter(p=>p.done).length, tot=t.packing.length; const m=$("#packCount"); if(m) m.textContent=`${dn}/${tot} packed`; const mb=$("#packBar"); if(mb) mb.style.width=(tot?Math.round(dn/tot*100):0)+"%"; const mm=$("#packMini"); if(mm) mm.textContent=`${dn}/${tot}`;
     if(tot&&dn===tot){ const h=$("#packHint"); if(h) h.textContent="All packed"; toast("All packed! The list will stay folded up."); try{localStorage.removeItem("triphub.packOpen."+t.id);}catch(e){} } });
   el.querySelectorAll("details[data-fold]").forEach(d=>d.addEventListener("toggle",()=>setFold(d.dataset.fold,d.open)));
+  el.querySelectorAll("details.fold > summary .fold-act").forEach(box=>box.addEventListener("click",e=>{ const a=e.target.closest("a[href]"); e.preventDefault(); if(a) window.open(a.href,"_blank","noopener"); }));
   el.querySelectorAll("[data-dfold]").forEach(b=>b.onclick=()=>{ const n=b.dataset.dfold, sec=b.closest(".day"); const open=sec.classList.toggle("folded")===false; setFold("day"+n,open); b.setAttribute("aria-expanded",open); });
   const tn=$("#tnAdd"); if(tn) tn.onsubmit=e=>{ e.preventDefault(); const v=$("#tn-text").value.trim(); if(!v) return; t.notes=t.notes||[]; t.notes.push({id:"n-"+Date.now().toString(36),text:v,by:MYNAME||(ME===GRAB_EMAIL?"Kye":ME.split("@")[0]),byEmail:ME,at:new Date().toISOString()}); save(t.id); render(); };
   el.querySelectorAll("[data-tndel]").forEach(b=>b.onclick=()=>{ t.notes.splice(+b.dataset.tndel,1); save(t.id); render(); toast("Note removed"); });
