@@ -755,7 +755,7 @@ const REGIONS={florida:"Florida",states:"U.S.",international:"International"};
 const CONT_FALLBACK={"japan":"Asia","south korea":"Asia","korea":"Asia","china":"Asia","taiwan":"Asia","thailand":"Asia","vietnam":"Asia","philippines":"Asia","singapore":"Asia","india":"Asia","indonesia":"Asia","malaysia":"Asia","hong kong":"Asia","united arab emirates":"Asia","israel":"Asia","turkey":"Asia","mexico":"North America","canada":"North America","costa rica":"North America","bahamas":"North America","jamaica":"North America","puerto rico":"North America","dominican republic":"North America","cuba":"North America","belize":"North America","guatemala":"North America","panama":"North America","united kingdom":"Europe","uk":"Europe","england":"Europe","scotland":"Europe","ireland":"Europe","france":"Europe","italy":"Europe","spain":"Europe","portugal":"Europe","germany":"Europe","netherlands":"Europe","belgium":"Europe","switzerland":"Europe","austria":"Europe","greece":"Europe","iceland":"Europe","norway":"Europe","sweden":"Europe","denmark":"Europe","finland":"Europe","czechia":"Europe","czech republic":"Europe","poland":"Europe","hungary":"Europe","croatia":"Europe","russia":"Europe","brazil":"South America","argentina":"South America","peru":"South America","chile":"South America","colombia":"South America","ecuador":"South America","egypt":"Africa","morocco":"Africa","south africa":"Africa","kenya":"Africa","tanzania":"Africa","australia":"Oceania","new zealand":"Oceania","fiji":"Oceania"};
 function contOfName(name){ if(!name) return null; const k=name.toLowerCase().trim(); if(CONT_FALLBACK[k]) return CONT_FALLBACK[k];
   if(typeof GEO!=="undefined"&&GEO){ const v=(ALIAS[k]||name).toLowerCase(); const f=GEO.world.find(f=>f.properties.name.toLowerCase()===v); if(f) return continentOf(f); } return null; }
-function autoName(t){ const st=(t.state||"").trim(); if(!st) return ""; const nice=/^district of columbia$/i.test(st)?"Washington, D.C.":st; return t.start?nice+" '"+t.start.slice(2,4):nice; }
+function autoName(t){ const city=(t.region==="florida"?(Array.isArray(t.cities)?t.cities[0]:(t.cities||"").split(",")[0]):"")||""; const st=(city.trim()||t.state||"").trim(); if(!st) return ""; const nice=/^district of columbia$/i.test(st)?"Washington, D.C.":st; return t.start?nice+" '"+t.start.slice(2,4):nice; }
 function citiesLine(t){ return [...(t.cities||[]),...(t.also||[])].join(" · "); }
 function mainPlace(t){ return t.state||(t.also||[])[0]||""; }
 function regionLabel(t){ if(t.region==="international") return contOfName(mainPlace(t))||"International"; return REGIONS[t.region]||""; }
@@ -1321,7 +1321,7 @@ function openNewTrip(edit){
   const t=edit&&edit.id?edit:null;
   dialog(`<h2>${t?"Edit trip":"New trip"}</h2>
   <form class="form" id="tf">
-    <label class="full">Trip name<input id="t-name" value="${esc(t?.name||"")}" placeholder="Tennessee '27"><span class="hint">Fills in as State 'YY for the U.S., Country 'YY abroad.</span></label>
+    <label class="full">Trip name<input id="t-name" value="${esc(t?.name||"")}" placeholder="Tennessee '27"><span class="hint">Fills in as City 'YY in Florida, State 'YY elsewhere in the U.S., Country 'YY abroad.</span></label>
     <label>Type<select id="t-region">${Object.entries(REGIONS).map(([k,v])=>`<option value="${k}" ${t?.region===k?"selected":""}>${v}</option>`).join("")}</select></label>
     <label>State or country<input id="t-state" value="${esc(t?.state||"")}" placeholder="Tennessee"></label>
     <label class="full">Cities you're visiting<input id="t-cities" value="${esc((t?.cities||[]).join(", "))}" placeholder="Nashville, Chattanooga"></label>
@@ -1339,13 +1339,13 @@ function openNewTrip(edit){
   <div class="dlg-f">${t&&!t._sharedBy?`<button class="btn" id="tdel" style="color:var(--bad)">Delete trip</button>`:"<span></span>"}<div style="display:flex;gap:8px"><button class="btn" id="cx">Cancel</button><button class="btn primary" id="ok">${t?"Save":"Create trip"}</button></div></div>`,
   (s,close)=>{
     s.querySelector("#cx").onclick=close;
-    const nm=s.querySelector("#t-name"); let lastAuto=autoName({state:s.querySelector("#t-state").value,start:s.querySelector("#t-start").value});
-    const reName=()=>{ const a=autoName({state:s.querySelector("#t-state").value.trim(),start:s.querySelector("#t-start").value}); if(!nm.value.trim()||nm.value.trim()===lastAuto) nm.value=a; lastAuto=a; };
-    ["#t-state","#t-start"].forEach(q=>s.querySelector(q).addEventListener("input",reName));
+    const nm=s.querySelector("#t-name"); const af=()=>({state:s.querySelector("#t-state").value.trim(),start:s.querySelector("#t-start").value,region:s.querySelector("#t-region").value,cities:s.querySelector("#t-cities").value}); let lastAuto=autoName(af());
+    const reName=()=>{ const a=autoName(af()); if(!nm.value.trim()||nm.value.trim()===lastAuto) nm.value=a; lastAuto=a; };
+    ["#t-state","#t-start","#t-cities","#t-region"].forEach(q=>{ s.querySelector(q).addEventListener("input",reName); s.querySelector(q).addEventListener("change",reName); });
     let armedDel=false;
     if(s.querySelector("#tdel")) s.querySelector("#tdel").onclick=()=>{ if(!armedDel){armedDel=true; s.querySelector("#tdel").textContent="Tap again to delete for good"; return;} if(db) db.doc("trips/"+t.id).delete().catch(()=>toast("Couldn't delete")); delete trips[t.id]; curId=Object.keys(trips)[0]||null; close(); render(); };
     s.querySelector("#ok").onclick=()=>{
-      const v=id=>s.querySelector(id).value.trim(); if(!v("#t-name")) nm.value=autoName({state:v("#t-state"),start:v("#t-start")}); if(!v("#t-name")){nm.focus();return;}
+      const v=id=>s.querySelector(id).value.trim(); if(!v("#t-name")) nm.value=autoName(af()); if(!v("#t-name")){nm.focus();return;}
       const lodge={name:v("#t-lodge")||"Lodging",lat:v("#t-lat")===""?null:+v("#t-lat"),lng:v("#t-lng")===""?null:+v("#t-lng")};
       const id=t?t.id:slug(v("#t-name"));
       const trip=t||{id,places:[],lessons:[],status:"planned"};
