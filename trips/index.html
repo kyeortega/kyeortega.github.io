@@ -1307,7 +1307,7 @@ function openNewTrip(edit){
     <label>Start each day at<input id="t-time" type="time" value="${esc(t?.days?.[1]?.startTime||t?.days?.[0]?.startTime||"09:00")}"></label>
   </form>
   <p class="hint">Each day starts and ends at your lodging. Change a single day's start (like an airport arrival) by asking Claude, or edit the trip later.</p>
-  <div class="dlg-f">${t?`<button class="btn" id="tdel" style="color:var(--bad)">Delete trip</button>`:"<span></span>"}<div style="display:flex;gap:8px"><button class="btn" id="cx">Cancel</button><button class="btn primary" id="ok">${t?"Save":"Create trip"}</button></div></div>`,
+  <div class="dlg-f">${t&&!t._sharedBy?`<button class="btn" id="tdel" style="color:var(--bad)">Delete trip</button>`:"<span></span>"}<div style="display:flex;gap:8px"><button class="btn" id="cx">Cancel</button><button class="btn primary" id="ok">${t?"Save":"Create trip"}</button></div></div>`,
   (s,close)=>{
     s.querySelector("#cx").onclick=close;
     const nm=s.querySelector("#t-name"); let lastAuto=autoName({state:s.querySelector("#t-state").value,start:s.querySelector("#t-start").value});
@@ -1428,7 +1428,7 @@ function renderTrips(el){
   const card=t=>{ const [c,l]=statusOf(t); const n=t.start?Math.round((new Date(t.start+"T12:00")-new Date(td+"T12:00"))/864e5):null; const spent=spendRows(t).reduce((a,r)=>a+r.amount,0);
     const nj=(t.journal&&t.journal.entries||[]).length, nn=(t.lessons||[]).length;
     return `<article class="tcard ${t.id===curId?"cur":""}" data-open="${esc(t.id)}" tabindex="0" aria-label="Open ${esc(t.name)} journal">${coverBox(t)}
-      <span class="tc-badges">${n!=null&&n>0?`<span class="count">In ${n} day${n>1?"s":""}</span>`:""}${c!=="planned"?`<span class="status ${c}">${l}</span>`:""}<span class="status planned">${esc(regionLabel(t))}</span></span>
+      <span class="tc-badges">${n!=null&&n>0?`<span class="count">In ${n} day${n>1?"s":""}</span>`:""}${c!=="planned"?`<span class="status ${c}">${l}</span>`:""}<span class="status planned">${esc(regionLabel(t))}</span>${t._sharedBy?`<span class="status planned">Shared by ${esc(t._sharedBy)}</span>`:""}</span>
       <button class="tc-more" data-more="${esc(t.id)}" aria-label="More for ${esc(t.name)}" aria-haspopup="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <div class="tc-b"><h3>${esc(t.name)}</h3>${citiesLine(t)?`<span class="tc-cities">${esc(citiesLine(t))}</span>`:""}<span class="muted">${esc(range(t))}</span>
         <span class="hint">${[(t.places||[]).length?(t.places.length+" places"):"",spent?money(spent)+" spent":"",nn?nn+" note"+(nn>1?"s":""):"",nj?nj+" memor"+(nj>1?"ies":"y"):""].filter(Boolean).join(" · ")||esc(t.state||"")}</span>
@@ -1446,7 +1446,7 @@ function renderTrips(el){
   el.querySelectorAll("[data-open]").forEach(c=>{ c.onclick=e=>{ if(e.target.closest("button")) return; openJ(c.dataset.open); }; c.onkeydown=e=>{ if(e.target===c&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); openJ(c.dataset.open); } }; });
   el.querySelectorAll("[data-jr]").forEach(b=>b.onclick=()=>openJ(b.dataset.jr));
   el.querySelectorAll("[data-more]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.more;
-    popMenu(b,[["Rename or change dates",()=>openNewTrip(trips[id])],["Add a travel note",()=>openReflect(id)],["Open journal",()=>openJ(id)],["Open itinerary",()=>{ curId=id; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} setView("plan"); window.scrollTo(0,0); }]]); });
+    popMenu(b,[...(trips[id]&&!trips[id]._sharedBy?[["Share this trip",()=>openShare(id)]]:[]),["Rename or change dates",()=>openNewTrip(trips[id])],["Add a travel note",()=>openReflect(id)],["Open journal",()=>openJ(id)],["Open itinerary",()=>{ curId=id; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} setView("plan"); window.scrollTo(0,0); }]]); });
   el.querySelectorAll("[data-plan]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); curId=b.dataset.plan; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} setView("plan"); window.scrollTo(0,0); });
   fillCovers(el);
   if(!GEO&&all.some(t=>t.region==="international"&&!CONT_FALLBACK[(t.state||"").toLowerCase()])) loadGeo().then(g=>{ if(g&&view==="trips") render(); });
@@ -1460,7 +1460,7 @@ function popMenu(anchor,items){ closePop(); const m=document.createElement("div"
 function closePop(){ document.querySelectorAll(".pop").forEach(x=>x.remove()); }
 
 /* ---------- automatic cover photos (Wikivoyage banners, Wikimedia Commons) ---------- */
-let CV={}; try{ CV=JSON.parse(localStorage.getItem("triphub.cv3")||"{}"); }catch(e){}
+let CV={}; try{ CV=JSON.parse(localStorage.getItem("triphub.cv4")||"{}"); }catch(e){}
 const CV_STOP=/\b(trip|weekend|long|getaway|vacation|holiday|visit|road|day|days|week)\b/gi;
 const CV_ALIAS={"dc":"Washington, D.C.","d.c.":"Washington, D.C.","washington dc":"Washington, D.C.","district of columbia":"Washington, D.C.","nyc":"New York City","la":"Los Angeles","sf":"San Francisco","nola":"New Orleans"};
 const US_DUP=new Set(["georgia","washington","new york"]);
@@ -1475,13 +1475,13 @@ async function wvImage(title){
   const j=await (await fetch(u)).json(); const pg=Object.values((j.query&&j.query.pages)||{})[0]; if(!pg||"missing" in pg) return null; const pp=pg.pageprops||{}; if("disambiguation" in pp) return null;
   const fp=f=>"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(f.replace(/^File:/,"").replace(/ /g,"_"))+"?width=2000";
   if(pp.wpb_banner) return {u:fp(pp.wpb_banner),page:pg.title};
-  const o=pg.original&&pg.original.source; const th=pg.thumbnail&&pg.thumbnail.source; if(o&&/^https:\/\//.test(o)&&/\.jpe?g$/i.test(o)&&!CV_BAD.test(decodeURIComponent(o.split("/").pop()))) return {u:(th&&/^https:\/\//.test(th))?th:o,page:pg.title};
-  return null; }
+  const o=pg.original&&pg.original.source; const th=pg.thumbnail&&pg.thumbnail.source;
+  if(o&&/^https:\/\//.test(o)&&!/\.svg/i.test(o.split("?")[0])) return {u:(th&&/^https:\/\//.test(th))?th:o,page:pg.title}; return null; }
 const CVp={};
 function autoCover(t){ const key=cvCands(t).join("|"); const c=CV[t.id]; if(c&&c.k===key) return Promise.resolve(c.u?c:null);
   if(CVp[t.id+key]) return CVp[t.id+key];
-  return CVp[t.id+key]=(async()=>{ for(const title of cvCands(t)){ try{ const r=await wvImage(title); if(r){ CV[t.id]={k:key,...r}; try{localStorage.setItem("triphub.cv3",JSON.stringify(CV));}catch(e){} return CV[t.id]; } }catch(e){ return null; } }
-    CV[t.id]={k:key,u:null}; try{localStorage.setItem("triphub.cv3",JSON.stringify(CV));}catch(e){} return null; })(); }
+  return CVp[t.id+key]=(async()=>{ for(const title of cvCands(t)){ try{ const r=await wvImage(title); if(r){ CV[t.id]={k:key,...r}; try{localStorage.setItem("triphub.cv4",JSON.stringify(CV));}catch(e){} return CV[t.id]; } }catch(e){ return null; } }
+    CV[t.id]={k:key,u:null}; try{localStorage.setItem("triphub.cv4",JSON.stringify(CV));}catch(e){} return null; })(); }
 function coverBox(t){ return `<div class="cv">${cover(t)}<img class="cv-img" data-cv="${esc(t.id)}" alt="" hidden></div>`; }
 function fillCovers(root){ root.querySelectorAll("img[data-cv]").forEach(img=>{ const t=trips[img.dataset.cv]; if(!t) return;
   const show=(u,credit)=>{ if(!u||!/^https:\/\//.test(u)) return; img.onload=()=>{ img.hidden=false; img.classList.add("in"); }; img.onerror=()=>{ img.hidden=true; }; if(credit) img.title=credit; img.src=u; };
@@ -1593,8 +1593,8 @@ function draw(sel,features,proj,isOn,onClick,W,H,labels){
 /* ---------- trip journal: photos + notes ---------- */
 let journalId=null; const PURL={};
 async function shrink(file){ try{ const bmp=await createImageBitmap(file); const k=Math.min(1,1600/Math.max(bmp.width,bmp.height)); const c=document.createElement("canvas"); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k); c.getContext("2d").drawImage(bmp,0,0,c.width,c.height); return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",.82)); }catch(e){ return file; } }
-async function uploadPhotos(t,files,onStep){ const owner=t._owner||HOME||UID; const out=[]; let i=0;
-  for(const f of files){ i++; onStep&&onStep(i,files.length); const blob=await shrink(f); const path=`${owner}/${t.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}.jpg`;
+async function uploadPhotos(t,files,onStep){ const owner=t._owner||UID; const out=[]; let i=0;
+  for(const f of files){ i++; onStep&&onStep(i,files.length); const blob=await shrink(f); const path=`${owner}/${rid(t)}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}.jpg`;
     const {error}=await SB.storage.from("trip-photos").upload(path,blob,{contentType:blob.type||"image/jpeg",upsert:false}); if(error){ toast("A photo didn't upload: "+error.message); continue; } out.push(path); }
   return out; }
 async function signPhotos(paths){ const need=paths.filter(p=>p&&!PURL[p]); if(!need.length) return;
@@ -1673,11 +1673,16 @@ function loginView(msg){
   <form id="lf"><input id="lemail" type="email" required placeholder="you@email.com" autocomplete="email" aria-label="Email"><button class="btn primary">Email me a link</button></form>${msg?`<p class="hint" role="status">${esc(msg)}</p>`:""}</div>`;
   $("#lf").onsubmit=async e=>{ e.preventDefault(); const email=$("#lemail").value.trim(); const {error}=await SB.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}}); loginView(error?("Couldn't send the link: "+error.message):"Check your email for the sign-in link. You can close this tab."); };
 }
+function tkey(id,owner){ return !owner||owner===UID?id:id+"~"+owner.slice(0,8); }
+const rid=t=>t&&(t._rid||t.id);
+let SHARED_IN={};
 async function loadTrips(){
+  const inv=await SB.from("trip_shares").select("owner,trip_id,owner_name").eq("member_email",ME); SHARED_IN={}; (inv.data||[]).forEach(r=>{ if(r.owner!==UID) SHARED_IN[r.owner+"|"+r.trip_id]=r.owner_name||"someone"; });
   let {data,error}=await SB.from("trips").select("id,data,user_id");
   if(error){ $("#view").innerHTML=`<div class="empty">Couldn't load trips (${esc(error.message)}). Reload to try again.</div>`; return; }
   const bn=data.find(r=>r.id==="__been"&&r.user_id===UID); if(bn) BEEN={countries:bn.data.countries||[],states:bn.data.states||[]}; data=data.filter(r=>r.id!=="__been");
-  const fresh={}; data.forEach(r=>{ fresh[r.id]=saveT[r.id]&&trips[r.id]?trips[r.id]:{id:r.id,...r.data,_owner:r.user_id}; });
+  const fresh={}; data.forEach(r=>{ const k=tkey(r.id,r.user_id); const sb=SHARED_IN[r.user_id+"|"+r.id];
+    fresh[k]=saveT[k]&&trips[k]?trips[k]:{...r.data,id:k,_rid:r.id,_owner:r.user_id,...(r.user_id!==UID?{_sharedBy:sb||"someone"}:{})}; });
   Object.keys(trips).forEach(id=>{ if(saveT[id]&&!fresh[id]) fresh[id]=trips[id]; });
   trips=fresh;
   if(!trips[curId]){ const all=Object.values(trips); const up=all.filter(t=>t.end&&t.end>=today()).sort((a,b)=>a.start.localeCompare(b.start)); const past=all.filter(t=>t.start).sort((a,b)=>b.start.localeCompare(a.start)); curId=(up[0]||past[0]||all[0]||{}).id||null; }
@@ -1688,33 +1693,40 @@ async function importFile(file){
     let n=0; for(const t of list){ if(!t||!t.id||!t.name) continue; const {id,...d}=t; const {error}=await SB.from("trips").upsert({id,user_id:UID,data:d},{onConflict:"user_id,id"}); if(!error) n++; }
     toast("Imported "+n+" trip"+(n===1?"":"s")); loadTrips(); }catch(e){ toast("That file isn't a Trip Hub export"); }
 }
-function exportAll(){ const blob=new Blob([JSON.stringify({trips:Object.values(trips)},null,1)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="trip-hub-backup-"+today()+".json"; a.click(); }
+function exportAll(){ const blob=new Blob([JSON.stringify({trips:Object.values(trips).filter(t=>!t._sharedBy).map(t=>{ const o={}; Object.keys(t).forEach(k=>{ if(k[0]!=="_") o[k]=t[k]; }); return o; })},null,1)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="trip-hub-backup-"+today()+".json"; a.click(); }
 
-async function openShare(){
-  if(HOME&&HOME!==UID){ dialog(`<h2>Shared travel log</h2><p>You're seeing a travel log someone shared with you. Trips you add here go into that shared log, and you can edit any trip. Only the owner can delete trips or change who has access.</p><div class="dlg-f"><span></span><button class="btn primary" id="cx">Got it</button></div>`,(s,close)=>{ s.querySelector("#cx").onclick=close; }); return; }
-  const {data}=await SB.from("shares").select("member_email,name").eq("owner",UID);
-  const list=(data||[]).map(r=>r.member_email); const nameOf={}; (data||[]).forEach(r=>nameOf[r.member_email]=r.name);
-  dialog(`<h2>Share your travel log</h2><p class="hint">Add someone's email. They sign in at www.kyeorte.com/trips with that email and can see and edit all your trips, budgets and notes. They can't delete trips or share with others.</p>
-  <div class="share-list">${list.map(e=>`<div class="share-row"><span>${nameOf[e]?`<b>${esc(nameOf[e])}</b> · `:""}${esc(e)}</span><button class="btn small ghost" data-unshare="${esc(e)}">Remove</button></div>`).join("")||`<p class="hint">Not shared with anyone yet.</p>`}</div>
-  <form class="share-add" id="shf"><input id="shn" placeholder="Name" aria-label="Their name" style="flex:0 1 120px"><input id="she" type="email" required placeholder="their@email.com" aria-label="Email to share with"><button class="btn primary">Share</button></form>
+async function openShare(tripKey){
+  const mine=Object.values(trips).filter(t=>!t._sharedBy).sort((a,b)=>(b.start||"").localeCompare(a.start||""));
+  const inbound=Object.values(trips).filter(t=>t._sharedBy);
+  const pick=trips[tripKey]&&!trips[tripKey]._sharedBy?trips[tripKey]:(trips[curId]&&!trips[curId]._sharedBy?trips[curId]:mine[0]);
+  const {data}=await SB.from("trip_shares").select("trip_id,member_email,name").eq("owner",UID);
+  const nameOf={}; mine.forEach(t=>nameOf[rid(t)]=t.name);
+  const rows=(data||[]).sort((a,b)=>(nameOf[a.trip_id]||a.trip_id).localeCompare(nameOf[b.trip_id]||b.trip_id));
+  dialog(`<h2>Share a trip</h2><p class="hint">Pick one trip and add someone's email. They sign in at www.kyeorte.com/trips with that email and see only that trip in their own travel log, where they can edit it and add memories. Their Passport fills in from it once the trip is past. They never see your other trips.</p>
+  <form class="share-add" id="shf" style="margin-bottom:10px"><select id="sht" aria-label="Trip to share" style="flex:1 1 100%;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:9px 14px;color:var(--ink)">${mine.map(t=>`<option value="${esc(t.id)}" ${pick&&t.id===pick.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select>
+    <input id="shn" placeholder="Name" aria-label="Their name" style="flex:0 1 120px"><input id="she" type="email" required placeholder="their@email.com" aria-label="Email to share with"><button class="btn primary">Share</button></form>
+  <div class="share-list">${rows.map(r=>`<div class="share-row"><span><b>${esc(nameOf[r.trip_id]||r.trip_id)}</b> · ${r.name?esc(r.name)+" · ":""}${esc(r.member_email)}</span><button class="btn small ghost" data-unshare="${esc(r.trip_id)}|${esc(r.member_email)}">Remove</button></div>`).join("")||`<p class="hint">No trips shared yet.</p>`}</div>
+  ${inbound.length?`<p class="hint" style="margin-top:12px">Shared with you: ${inbound.map(t=>esc(t.name)+" (from "+esc(t._sharedBy)+")").join(", ")}</p>`:""}
   <div class="dlg-f"><span></span><button class="btn" id="cx">Done</button></div>`,(s,close)=>{
     s.querySelector("#cx").onclick=close;
-    s.querySelector("#shf").onsubmit=async e=>{ e.preventDefault(); const em=s.querySelector("#she").value.trim().toLowerCase(); if(!em) return; const {error}=await SB.from("shares").insert({owner:UID,member_email:em,name:s.querySelector("#shn").value.trim()||null}); close(); toast(error?("Couldn't share: "+error.message):("Shared with "+em)); if(!error) openShare(); };
-    s.querySelectorAll("[data-unshare]").forEach(b=>b.onclick=async()=>{ await SB.from("shares").delete().eq("owner",UID).eq("member_email",b.dataset.unshare); close(); toast("Removed "+b.dataset.unshare); openShare(); });
+    s.querySelector("#shf").onsubmit=async e=>{ e.preventDefault(); const em=s.querySelector("#she").value.trim().toLowerCase(); const t=trips[s.querySelector("#sht").value]; if(!em||!t) return;
+      const {error}=await SB.from("trip_shares").insert({owner:UID,trip_id:rid(t),member_email:em,name:s.querySelector("#shn").value.trim()||null,owner_name:MYNAME||null});
+      close(); toast(error?(/duplicate/i.test(error.message)?"Already shared with "+em:"Couldn't share: "+error.message):(t.name+" shared with "+em)); if(!error) openShare(t.id); };
+    s.querySelectorAll("[data-unshare]").forEach(b=>b.onclick=async()=>{ const [tid,em]=b.dataset.unshare.split("|"); await SB.from("trip_shares").delete().eq("owner",UID).eq("trip_id",tid).eq("member_email",em); close(); toast("Stopped sharing with "+em); openShare(); });
   });
 }
-window.hostedTools=()=>`<div class="host-tools"><button class="btn small" id="shareB">${HOME&&HOME!==UID?"Shared with you":"Share"}</button><label class="btn small">Import file<input type="file" accept="application/json" id="impF" hidden></label><button class="btn small" id="expB">Back up</button><button class="btn small ghost" id="sOut">Sign out</button></div>`;
+window.hostedTools=()=>`<div class="host-tools"><button class="btn small" id="shareB">Share a trip</button><label class="btn small">Import file<input type="file" accept="application/json" id="impF" hidden></label><button class="btn small" id="expB">Back up</button><button class="btn small ghost" id="sOut">Sign out</button></div>`;
 window.wireHostedTools=()=>{ const f=$("#impF"); if(f) f.onchange=()=>f.files[0]&&importFile(f.files[0]); const x=$("#expB"); if(x) x.onclick=exportAll; const sh=$("#shareB"); if(sh) sh.onclick=openShare; const o=$("#sOut"); if(o) o.onclick=async()=>{ await SB.auth.signOut(); location.reload(); }; };
 (async()=>{
   if(!window.supabase||!CFG.url||!CFG.key){ $("#view").innerHTML=`<div class="empty">Trip Hub isn't connected to its database yet.</div>`; return; }
   SB=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,detectSessionInUrl:true}});
   db={doc:(path)=>{ const id=path.split("/")[1]; return {
-      set:async d=>{ const {_owner,...clean}=d; const owner=id==="__been"?UID:((trips[id]&&trips[id]._owner)||_owner||HOME||UID); if(trips[id]&&!trips[id]._owner) trips[id]._owner=owner;
-        const {error}=await SB.from("trips").upsert({id,user_id:owner,data:clean},{onConflict:"user_id,id"}); if(error) throw error; },
-      delete:async()=>{ const owner=(trips[id]&&trips[id]._owner)||UID; const {error}=await SB.from("trips").delete().eq("id",id).eq("user_id",owner); if(error) throw error; if(owner!==UID) throw new Error("Only the trip's owner can delete it"); } }; } };
+      set:async d=>{ const clean={}; Object.keys(d).forEach(k=>{ if(k[0]!=="_") clean[k]=d[k]; }); const t=trips[id]; const owner=id==="__been"?UID:((t&&t._owner)||UID); const realId=id==="__been"?id:rid(t)||id; if(t&&!t._owner) t._owner=owner;
+        const {error}=await SB.from("trips").upsert({id:realId,user_id:owner,data:clean},{onConflict:"user_id,id"}); if(error) throw error; },
+      delete:async()=>{ const t=trips[id]; const owner=(t&&t._owner)||UID; if(owner!==UID) throw new Error("Only the trip's owner can delete it"); const {error}=await SB.from("trips").delete().eq("id",rid(t)||id).eq("user_id",owner); if(error) throw error; } }; } };
   const hp=new URLSearchParams((location.hash||"").slice(1)); const authErr=hp.get("error_description");
   if(authErr){ history.replaceState(null,"",location.pathname); }
-  const go=async s=>{ if(s){ ME=(s.user.email||"").toLowerCase(); const r=await SB.from("shares").select("owner,name").eq("member_email",ME); HOME=(r.data&&r.data[0]&&r.data[0].owner)||s.user.id;
+  const go=async s=>{ if(s){ ME=(s.user.email||"").toLowerCase(); HOME=s.user.id; const r=await SB.from("trip_shares").select("name").eq("member_email",ME).limit(1);
     MYNAME=(s.user.user_metadata&&s.user.user_metadata.name)||(r.data&&r.data[0]&&r.data[0].name)||""; } if(!s){ loginView(authErr?("That sign-in link didn't work ("+authErr.replace(/\+/g," ")+"). Links work once and expire after an hour, so send yourself a new one."):""); return; } UID=s.user.id; render(); await loadTrips(); };
   const {data:{session}}=await SB.auth.getSession(); go(session);
   SB.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_IN"&&!UID) go(s); });
