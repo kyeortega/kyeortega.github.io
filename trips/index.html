@@ -1284,11 +1284,11 @@ function renderPlan(el){
       ${budgetHTML(t)}
     </details>
 
-    <details class="sec o5 fold" id="s-places" data-fold="places" ${foldOpen("places",true)?"open":""}>
+    <details class="sec o5 fold" id="s-places" data-fold="places" ${PLACES_OPEN[t.id]?"open":""}>
       <summary class="sec-h fold-sum"><span class="sec-ic">${icon("M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",20)}</span><span class="fold-l"><h2>Places to visit</h2><span class="hint">${pool.length?pool.length+" ideas not on a day yet":(t.places||[]).length?"Everything has a day":"No places yet"}</span></span><div class="fold-act"><button class="btn small" id="addP">+ Add place</button></div><span class="chev" aria-hidden="true">▾</span></summary>
       ${redditBanner(t)}
       ${poolHTML(t,pool,days)}
-      <details class="rank-box" ${(t.places||[]).some(p=>p.reddit)?"open":""}><summary><span class="label">Redditors' favorites, ranked</span></summary><div class="rank">${rankHTML(t)}</div></details>
+      <details class="rank-box"><summary><span class="label">Redditors' favorites, ranked</span></summary><div class="rank">${rankHTML(t)}</div></details>
     </details>
 
 
@@ -1361,6 +1361,7 @@ function renderPlan(el){
   const rc=el.querySelector("#rdCancel"); if(rc) rc.onclick=()=>{ t.reddit=null; delete t.reddit; save(t.id); render(); };
   const rn=el.querySelector("#rdNow"); if(rn) rn.addEventListener("click",()=>{ t.reddit.askedAt=new Date().toISOString(); save(t.id); setTimeout(render,50); });
   const rg=el.querySelector("#rdGo"); if(rg) rg.onclick=()=>{ t.reddit={status:"pending",askedAt:new Date().toISOString()}; window.open(redditAsk(t),"_blank","noopener"); save(t.id); render(); };
+  { const ps=el.querySelector("#s-places"); if(ps) ps.addEventListener("toggle",()=>{ PLACES_OPEN[t.id]=ps.open; }); }
   el.querySelectorAll("details.pool-g").forEach(g=>g.addEventListener("toggle",()=>{ if(g.open){ PLACE_OPEN[t.id]=g.dataset.poolg; el.querySelectorAll("details.pool-g").forEach(o=>{ if(o!==g) o.open=false; }); } else if(PLACE_OPEN[t.id]===g.dataset.poolg) PLACE_OPEN[t.id]=null; }));
   el.querySelectorAll("[data-bf]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const sel=b.closest(".card").querySelector("select[data-qa]"); if(sel){ sel.value=b.dataset.bf; sel.dispatchEvent(new Event("change")); } });
   el.querySelectorAll("select[data-qa]").forEach(b=>{ b.onclick=e=>e.stopPropagation(); b.onchange=e=>{ e.stopPropagation(); const p=t.places.find(x=>x.id===b.closest(".card").dataset.pid); if(!p||!b.value) return; snap(t); const d=+b.value, before=schedule(t,d).travel;
@@ -1502,7 +1503,7 @@ function openRes(t,i,type){
   });
 }
 
-const PLACE_OPEN={}; const KIND_PL={tourist:"Tourist spots",gem:"Local gems",food:"Food",coffee:"Coffee",shop:"Shops",event:"Events & shows",other:"Other"};
+const PLACE_OPEN={}; const PLACES_OPEN={}; const KIND_PL={tourist:"Tourist spots",gem:"Local gems",food:"Food",coffee:"Coffee",shop:"Shops",event:"Events & shows",other:"Other"};
 const shortT=m=>{ if(m==null) return "?"; const s=fmt(m); return s.replace(":00 "," "); };
 function poolHTML(t,pool,days){
   if(!pool.length) return `<div class="list pool-list" data-list="0"><div class="empty-col">${(t.places||[]).length?"Every place has a day. Drag one back here to unplan it.":"Places you add (or Redditors' favorites) show up here."}</div></div>`;
