@@ -748,8 +748,9 @@ function contOfName(name){ if(!name) return null; const k=name.toLowerCase().tri
   if(typeof GEO!=="undefined"&&GEO){ const v=(ALIAS[k]||name).toLowerCase(); const f=GEO.world.find(f=>f.properties.name.toLowerCase()===v); if(f) return continentOf(f); } return null; }
 function autoName(t){ const st=(t.state||"").trim(); if(!st) return ""; const nice=/^district of columbia$/i.test(st)?"Washington, D.C.":st; return t.start?nice+" '"+t.start.slice(2,4):nice; }
 function citiesLine(t){ const ab=x=>{ const k=ALIAS[x.toLowerCase()]||x; return ST_AB[k]||x; }; return [...(t.cities||[]),...(t.also||[]).map(x=>"+ "+ab(x))].join(" · "); }
-function regionLabel(t){ if(t.region==="international") return contOfName(t.state)||"International"; return REGIONS[t.region]||""; }
-function regionKey(t){ return t.region==="international"?"c:"+(contOfName(t.state)||"International"):t.region; }
+function mainPlace(t){ return t.state||(t.also||[])[0]||""; }
+function regionLabel(t){ if(t.region==="international") return contOfName(mainPlace(t))||"International"; return REGIONS[t.region]||""; }
+function regionKey(t){ return t.region==="international"?"c:"+(contOfName(mainPlace(t))||"International"):t.region; }
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s);
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
