@@ -1325,7 +1325,6 @@ function openNewTrip(edit){
     <label>Type<select id="t-region">${Object.entries(REGIONS).map(([k,v])=>`<option value="${k}" ${t?.region===k?"selected":""}>${v}</option>`).join("")}</select></label>
     <label>State or country<input id="t-state" value="${esc(t?.state||"")}" placeholder="Tennessee"></label>
     <label class="full">Cities you're visiting<input id="t-cities" value="${esc((t?.cities||[]).join(", "))}" placeholder="Nashville, Chattanooga"></label>
-    ${!t||!t._sharedBy?`<div class="full"><span class="lbl">Traveling with</span><div class="buddy-trips" id="t-with">${PEOPLE.map(p=>{ const on=t&&(SHARED_OUT[rid(t)]||[]).includes(p.email); return `<button type="button" class="tchip ${on?"on":""}" aria-pressed="${!!on}" data-em="${esc(p.email)}">${on?"✓ ":""}${esc(p.name)}</button>`; }).join("")||`<span class="hint">Add travel buddies from the Travel log to share trips.</span>`}</div><span class="hint">They'll see this trip in their own PlanPort.</span></div>`:""}
     <label class="full">Also visited (other states or countries)<input id="t-also" value="${esc((t?.also||[]).join(", "))}" placeholder="Virginia, Maryland"><span class="hint">These count on your Passport too.</span></label>
     <label>First day<input id="t-start" type="date" value="${esc(t?.start||"")}"></label>
     <label>Last day<input id="t-end" type="date" value="${esc(t?.end||"")}"></label>
@@ -1343,7 +1342,6 @@ function openNewTrip(edit){
     const nm=s.querySelector("#t-name"); let lastAuto=autoName({state:s.querySelector("#t-state").value,start:s.querySelector("#t-start").value});
     const reName=()=>{ const a=autoName({state:s.querySelector("#t-state").value.trim(),start:s.querySelector("#t-start").value}); if(!nm.value.trim()||nm.value.trim()===lastAuto) nm.value=a; lastAuto=a; };
     ["#t-state","#t-start"].forEach(q=>s.querySelector(q).addEventListener("input",reName));
-    s.querySelectorAll("#t-with .tchip").forEach(b=>b.onclick=()=>{ const on=!b.classList.contains("on"); b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); b.textContent=(on?"✓ ":"")+personName(b.dataset.em); });
     let armedDel=false;
     if(s.querySelector("#tdel")) s.querySelector("#tdel").onclick=()=>{ if(!armedDel){armedDel=true; s.querySelector("#tdel").textContent="Tap again to delete for good"; return;} if(db) db.doc("trips/"+t.id).delete().catch(()=>toast("Couldn't delete")); delete trips[t.id]; curId=Object.keys(trips)[0]||null; close(); render(); };
     s.querySelector("#ok").onclick=()=>{
@@ -1357,7 +1355,6 @@ function openNewTrip(edit){
           return {date:d.toISOString().slice(0,10),startTime:o.startTime&&(keep||i===0&&t)?o.startTime:v("#t-time")||"09:00",start:keep?o.start:lodge,end:(t&&o.end&&o.end.name!==(t.lodging||"Lodging"))?o.end:lodge};});
         trip.places.forEach(p=>{if(p.day>trip.days.length) p.day=0;}); }
       trips[id]=trip; save(id);
-      const withs=[...s.querySelectorAll("#t-with .tchip")]; if(withs.length) setTimeout(async()=>{ for(const b of withs) await setShared(trip,b.dataset.em,b.classList.contains("on")); render(); },700);
       close(); if(t){ render(); toast("Trip saved"); } else { curId=id; try{localStorage.setItem("triphub.trip",id);}catch(e){} setView("plan"); }
     };
   });
@@ -1479,7 +1476,7 @@ function renderTrips(el){
   el.querySelectorAll("[data-open]").forEach(c=>{ c.onclick=e=>{ if(e.target.closest("button")) return; openJ(c.dataset.open); }; c.onkeydown=e=>{ if(e.target===c&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); openJ(c.dataset.open); } }; });
   el.querySelectorAll("[data-jr]").forEach(b=>b.onclick=()=>openJ(b.dataset.jr));
   el.querySelectorAll("[data-more]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.more;
-    popMenu(b,[["Edit trip (name, dates, cities)",()=>openNewTrip(trips[id])],["Add a travel note",()=>openReflect(id)],["Open journal",()=>openJ(id)],["Open itinerary",()=>{ curId=id; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} setView("plan"); window.scrollTo(0,0); }]]); });
+    const t0=trips[id]; popMenu(b,[["Edit trip",()=>openNewTrip(t0)],...(t0&&!t0._sharedBy?[["Share this trip",()=>openShareTrip(id)]]:[]),["Add a travel note",()=>openReflect(id)]]); });
   el.querySelectorAll("[data-plan]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); curId=b.dataset.plan; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} setView("plan"); window.scrollTo(0,0); });
   fillCovers(el);
   if(!GEO&&all.some(t=>t.region==="international"&&!CONT_FALLBACK[(t.state||"").toLowerCase()])) loadGeo().then(g=>{ if(g&&view==="trips") render(); });
@@ -1760,6 +1757,21 @@ async function importFile(file){
 }
 function exportAll(){ const blob=new Blob([JSON.stringify({trips:Object.values(trips).filter(t=>!t._sharedBy).map(t=>{ const o={}; Object.keys(t).forEach(k=>{ if(k[0]!=="_") o[k]=t[k]; }); return o; })},null,1)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="planport-backup-"+today()+".json"; a.click(); }
 
+function openShareTrip(id){ const t=trips[id]; if(!t) return;
+  const chips=()=>PEOPLE.map(p=>{ const on=(SHARED_OUT[rid(t)]||[]).includes(p.email); return `<button type="button" class="tchip ${on?"on":""}" aria-pressed="${on}" data-em="${esc(p.email)}">${on?"✓ ":""}${esc(p.name)}</button>`; }).join("");
+  dialog(`<h2>Share ${esc(t.name)}</h2><p class="hint">Tap who was on this trip (✓ = shared). They'll see it in their own PlanPort.</p>
+  <div class="buddy-trips" id="stw" style="margin-bottom:12px">${chips()||`<span class="hint">No travel buddies yet. Add one below.</span>`}</div>
+  <form class="share-add" id="stf"><input id="stn" required placeholder="Name" aria-label="Their name" style="flex:0 1 130px"><input id="ste" type="email" required placeholder="their@email.com" aria-label="Their email"><button class="btn primary">Add &amp; share</button></form>
+  <div class="dlg-f"><span></span><button class="btn" id="cx">Done</button></div>`,(s,close)=>{
+    s.querySelector("#cx").onclick=()=>{ close(); render(); };
+    const wire=()=>s.querySelectorAll("#stw .tchip").forEach(b=>b.onclick=async()=>{ const on=!b.classList.contains("on"); b.disabled=true;
+      if(await setShared(t,b.dataset.em,on)){ b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); b.textContent=(on?"✓ ":"")+personName(b.dataset.em); } b.disabled=false; });
+    wire();
+    s.querySelector("#stf").onsubmit=async e=>{ e.preventDefault(); const em=s.querySelector("#ste").value.trim().toLowerCase(), nm=s.querySelector("#stn").value.trim(); if(!em||!nm) return;
+      if(!PEOPLE.some(x=>x.email===em)){ PEOPLE.push({name:nm,email:em}); savePeople(); }
+      await setShared(t,em,true); s.querySelector("#stw").innerHTML=chips(); wire(); s.querySelector("#stf").reset(); };
+  });
+}
 async function openShare(){
   const mine=Object.values(trips).filter(t=>!t._sharedBy).sort((a,b)=>(b.start||"").localeCompare(a.start||""));
   const inbound=Object.values(trips).filter(t=>t._sharedBy);
