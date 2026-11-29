@@ -736,7 +736,7 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 /* ===== Cozy island theme (overrides): cream paper, leaf green, sky blue, rounded type, chunky pressed buttons ===== */
 #view.cozy{
   --bg:#f6f0dc; --paper:#fffbee; --panel:#fffdf6; --ink:#4a3b2a; --muted:#7c6a55; --faint:#a3917a; --line:#e8dcbc; --soft:#f1e8cd; --grid:#eadfc0;
-  --accent:#4fae6b; --accent-ink:#ffffff; --brown:#6b4f33; --sea:#3e9ccf; --sun:#f5c84b; --coral:#ef8a6b; --shadow:#d9c9a0; --ocean:#6fc3df; --ocean-dot:#8fd3ea; --ocean-edge:#4fa9c9;
+  --accent:#4fae6b; --accent-ink:#ffffff; --brown:#6b4f33; --sea:#3e9ccf; --sun:#f5c84b; --coral:#ef8a6b; --shadow:#d9c9a0; --ocean:#5a3a24; --ocean-dot:#68452c; --ocean-edge:#43291a;
   --warn:#a8650a; --warn-bg:#fff0c9; --bad:#c2483a; --bad-bg:#fde1da; --good:#2f8a4e; --good-bg:#e0f3e2; --info-bg:#e6f3f8;
   --k-tourist:#3e9ccf; --k-gem:#4fae6b; --k-food:#ef8a6b; --k-coffee:#a06a3e; --k-shop:#b07cd0; --k-event:#e8679a; --k-other:#8f8270;
   --f-display:"Baloo 2","Nunito","Arial Rounded MT Bold",system-ui,sans-serif;
@@ -746,13 +746,13 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #view.cozy{
   --bg:#1d2740; --paper:#243152; --panel:#2a385c; --ink:#fbf3dc; --muted:#cfc3a6; --faint:#a99f86; --line:#3b4b74; --soft:#304068; --grid:#26335a;
-  --accent:#6cc985; --accent-ink:#12301b; --brown:#f8dca2; --sea:#7cc4ea; --sun:#f5d26b; --coral:#f4a189; --shadow:#141c30; --ocean:#123a55; --ocean-dot:#18486a; --ocean-edge:#0d2c42;
+  --accent:#6cc985; --accent-ink:#12301b; --brown:#f8dca2; --sea:#7cc4ea; --sun:#f5d26b; --coral:#f4a189; --shadow:#141c30; --ocean:#2a1a10; --ocean-dot:#352217; --ocean-edge:#1c110a;
   --warn:#ffcd73; --warn-bg:#4a3a17; --bad:#ff9c8f; --bad-bg:#4a2320; --good:#8ee0a4; --good-bg:#1d3a2a; --info-bg:#2b4568;
   --k-tourist:#7cc4ea; --k-gem:#6cc985; --k-food:#f4a189; --k-coffee:#d6a479; --k-shop:#cfa3ea; --k-event:#f28fb8; --k-other:#c9bda3;
   color-scheme:dark}}
 :root[data-theme="dark"] #view.cozy{
   --bg:#1d2740; --paper:#243152; --panel:#2a385c; --ink:#fbf3dc; --muted:#cfc3a6; --faint:#a99f86; --line:#3b4b74; --soft:#304068; --grid:#26335a;
-  --accent:#6cc985; --accent-ink:#12301b; --brown:#f8dca2; --sea:#7cc4ea; --sun:#f5d26b; --coral:#f4a189; --shadow:#141c30; --ocean:#123a55; --ocean-dot:#18486a; --ocean-edge:#0d2c42;
+  --accent:#6cc985; --accent-ink:#12301b; --brown:#f8dca2; --sea:#7cc4ea; --sun:#f5d26b; --coral:#f4a189; --shadow:#141c30; --ocean:#2a1a10; --ocean-dot:#352217; --ocean-edge:#1c110a;
   --warn:#ffcd73; --warn-bg:#4a3a17; --bad:#ff9c8f; --bad-bg:#4a2320; --good:#8ee0a4; --good-bg:#1d3a2a; --info-bg:#2b4568;
   --k-tourist:#7cc4ea; --k-gem:#6cc985; --k-food:#f4a189; --k-coffee:#d6a479; --k-shop:#cfa3ea; --k-event:#f28fb8; --k-other:#c9bda3;
   color-scheme:dark}
@@ -1905,7 +1905,7 @@ function autoBeen(){ const c=new Map(), s=new Map(); const td=today();
       if(stName){ if(!s.has(stName)) s.set(stName,t.name); if(!c.has(US)) c.set(US,t.name); } else if(!c.has(k)) c.set(k,t.name); }); });
   return {c,s}; }
 function saveBeen(){ if(!db) return; db.doc("trips/__been").set({kind:"been",countries:BEEN.countries,states:BEEN.states}).catch(e=>toast("Couldn't save: "+(e.message||e))); }
-let beenScope="world"; try{ beenScope=localStorage.getItem("triphub.beenScope")||"world"; }catch(e){}
+let beenScope="us"; try{ beenScope=localStorage.getItem("triphub.beenScope2")||"us"; }catch(e){}
 function renderBeen(el){
   const {c:ac,s:as}=autoBeen();
   const countries=new Set([...BEEN.countries,...ac.keys()]); const states=new Set([...BEEN.states,...as.keys()]);
@@ -1926,7 +1926,7 @@ function renderBeen(el){
     </section>
     <section class="been-card">
       <div class="bm-h">
-        <div class="seg" role="tablist" aria-label="Map"><button role="tab" data-bscope="world" class="${W?"on":""}" aria-selected="${W}">World</button><button role="tab" data-bscope="us" class="${W?"":"on"}" aria-selected="${!W}">United States</button></div>
+        <div class="seg" role="tablist" aria-label="Map"><button role="tab" data-bscope="us" class="${W?"":"on"}" aria-selected="${!W}">United States</button><button role="tab" data-bscope="world" class="${W?"on":""}" aria-selected="${W}">World</button></div>
         <form class="been-add" id="beenAdd"><input id="bn" list="beenList" placeholder="${W?"Add a country (Mexico, Italy…)":"Add a state (Texas, Ohio…)"}" aria-label="Add a place"><datalist id="beenList"></datalist><button class="btn primary">Add</button></form>
       </div>
       <div class="bm-body">
@@ -1937,7 +1937,7 @@ function renderBeen(el){
       </div>
       <div class="bm-legend"><span><i class="sw on"></i>Been there</span><span><i class="sw"></i>Not yet</span><span class="hint">Tap a place to add or remove it.${W?" Zoom in to see country codes.":""}</span></div>
     </section></div>`;
-  el.querySelectorAll("[data-bscope]").forEach(b=>b.onclick=()=>{ beenScope=b.dataset.bscope; try{localStorage.setItem("triphub.beenScope",beenScope);}catch(e){} render(); });
+  el.querySelectorAll("[data-bscope]").forEach(b=>b.onclick=()=>{ beenScope=b.dataset.bscope; try{localStorage.setItem("triphub.beenScope2",beenScope);}catch(e){} render(); });
   el.querySelectorAll("[data-rmc]").forEach(b=>b.onclick=()=>{ BEEN.countries=BEEN.countries.filter(x=>x!==b.dataset.rmc); saveBeen(); render(); });
   el.querySelectorAll("[data-rms]").forEach(b=>b.onclick=()=>{ BEEN.states=BEEN.states.filter(x=>x!==b.dataset.rms); saveBeen(); render(); });
   loadGeo().then(g=>{ if(!g||view!=="been") return;
