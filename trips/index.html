@@ -361,6 +361,14 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 .greviews{color:var(--accent);font-weight:700;text-decoration:none;white-space:nowrap}
 .greviews:hover{text-decoration:underline}
 .qa-pill.addnow{pointer-events:auto;cursor:pointer;background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.prow-n{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.prow .ktag{font-size:11px;padding:1px 8px}
+.pills{display:flex;gap:5px;flex-wrap:wrap;margin:3px 0 1px}.pills:empty{display:none}
+.addmin{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:1px 8px;background:var(--soft);color:var(--brown);border:1px solid var(--line)}
+.cost{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:1px 8px;}
+.cost.free{background:#dcefdc;color:#2f6b3a;border:1px solid #b5d9b7}
+.cost.paid{background:#fbe7c2;color:#8a5a12;border:1px solid #efcf8f}
+.pool-help{display:flex;align-items:center;gap:6px;margin:0 0 8px}
 .pool-by{margin-bottom:8px;align-items:center}
 .pool-by .info-i{margin-left:4px}
 .bestfit{align-self:flex-start;margin-top:4px;border:1px solid color-mix(in srgb,var(--good,#3f6e4b) 35%,var(--line));background:color-mix(in srgb,var(--good,#3f6e4b) 10%,var(--panel));color:var(--good,#3f6e4b);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;cursor:pointer}
@@ -1124,8 +1132,10 @@ function bestDay(t,p){
   (t.days||[]).forEach((_,i)=>{ const d=i+1; const list=dayPlaces(t,d); const base=schedule(t,d,list); if(!base) return;
     for(let k=0;k<=list.length;k++){ const nl=[...list.slice(0,k),p,...list.slice(k)]; const s=schedule(t,d,nl); if(!s) continue;
       if(s.issues>base.issues+.05) continue; if(s.finish>Math.max(22*60,base.finish+5)) continue;
-      const extra=s.travel-base.travel; const c=extra+s.wait*.2;
-      if(!best||c<best.c) best={d,extra:Math.max(0,Math.round(extra)),c,finish:s.finish}; } });
+      const day=t.days[d-1]; const prv=k===0?day.start:list[k-1], nxt=k===list.length?(day.end||day.start):list[k];
+      const est=(a,b)=>{ if(!a||!b||a.lat==null||b.lat==null) return 0; const r=km(a,b)*1.3; if(r<0.12) return 0; if(r<1.0) return r/4.8*60; return r/(r<15?30:r<60?55:85)*60+4; };
+      const extra=Math.max(0,est(prv,p)+est(p,nxt)-est(prv,nxt)); const c=extra+s.wait*.2+Math.max(0,s.travel-base.travel)*.1;
+      if(!best||c<best.c) best={d,extra:Math.max(1,Math.round(extra)),c,finish:s.finish}; } });
   return best;
 }
 function optimize(t,d){
@@ -1564,11 +1574,12 @@ function poolHTML(t,pool,days){
   const dayOpt=(d,i)=>`Day ${i+1}${d.date?" · "+esc(niceDate(d.date).split(",")[0]):""}${d.title?" · "+esc(d.title):""}`;
   const fits=new Map(pool.map(p=>[p.id,days.length?bestDay(t,p):null]));
   const row=(p,showFit)=>{ const fx=toMin(p.fixed); const hrs=fx!=null?"🎟 "+shortT(fx):(p.open||p.close)?`${p.open?shortT(toMin(p.open)):"?"}–${p.close?shortT(toMin(p.close)):"late"}`:""; const bf=fits.get(p.id);
-    const meta=[hrs,costTxt(p),!showFit&&bf?(bf.extra?`+${bf.extra} min`:"On the way"):""].filter(Boolean);
+    const meta=[hrs].filter(Boolean); const k=KINDS[p.kind]||KINDS.other; const addm=!showFit&&bf?`<span class="addmin" title="Extra travel if added to Day ${bf.d}">+${bf.extra} min</span>`:"";
+    const cost=p.cost==null||p.cost===""?"":(+p.cost===0?`<span class="cost free">Free</span>`:`<span class="cost paid">${esc(costTxt(p))}</span>`);
     const popts=days.map((d,i)=>`<option value="${i+1}">${dayOpt(d,i)}${bf&&bf.d===i+1?" ★ best fit":""}</option>`).join("");
-    return `<div class="card prow ${selPlace===p.id?"sel":""}" data-pid="${esc(p.id)}" style="--kc:var(${(KINDS[p.kind]||KINDS.other).c})"><span class="prow-t"><b>${esc(p.name)}</b><span class="hint">${meta.length?esc(meta.join(" · "))+" · ":""}<a class="greviews" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.name,(t.cities||[])[0]||mainPlace(t)].filter(Boolean).join(", "))}" target="_blank" rel="noopener" title="Google reviews">★ Reviews</a></span>${showFit&&days.length?(bf?`<button type="button" class="bestfit" data-bf="${bf.d}">★ Day ${bf.d}${bf.extra?` · +${bf.extra} min`:" · on the way"}</button>`:`<span class="bestfit none">Doesn't fit a day as planned</span>`):""}</span>${!showFit&&bf?`<button type="button" class="qa-pill addnow" data-bf="${bf.d}" aria-label="Add ${esc(p.name)} to Day ${bf.d}">+ Add</button><select data-qa hidden><option value=""></option>${popts}</select>`:days.length?`<label class="qa"><span class="qa-pill" aria-hidden="true">+ Day<svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><select data-qa aria-label="Add ${esc(p.name)} to a day"><option value="" selected>Add to which day?</option>${popts}</select></label>`:""}<span class="grip" title="Drag to a day" aria-hidden="true"><svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span></div>`; };
+    return `<div class="card prow ${selPlace===p.id?"sel":""}" data-pid="${esc(p.id)}" style="--kc:var(${(KINDS[p.kind]||KINDS.other).c})"><span class="prow-t"><span class="prow-n"><b>${esc(p.name)}</b><span class="ktag">${esc(k.l)}</span></span><span class="pills">${cost}${addm}</span><span class="hint">${meta.length?esc(meta.join(" · "))+" · ":""}<a class="greviews" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.name,(t.cities||[])[0]||mainPlace(t)].filter(Boolean).join(", "))}" target="_blank" rel="noopener" title="Google reviews">★ Reviews</a></span>${showFit&&days.length?(bf?`<button type="button" class="bestfit" data-bf="${bf.d}">★ Day ${bf.d}${bf.extra?` · +${bf.extra} min`:" · on the way"}</button>`:`<span class="bestfit none">Doesn't fit a day as planned</span>`):""}</span>${!showFit&&bf?`<button type="button" class="qa-pill addnow" data-bf="${bf.d}" aria-label="Add ${esc(p.name)} to Day ${bf.d}">+ Add</button><select data-qa hidden><option value=""></option>${popts}</select>`:days.length?`<label class="qa"><span class="qa-pill" aria-hidden="true">+ Day<svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><select data-qa aria-label="Add ${esc(p.name)} to a day"><option value="" selected>Add to which day?</option>${popts}</select></label>`:""}<span class="grip" title="Drag to a day" aria-hidden="true"><svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span></div>`; };
   let groups;
-  if(POOL_BY==="day"&&days.length){
+  if(days.length){
     groups=days.map((d,i)=>({k:"d"+(i+1),label:`<span class="dot" style="background:${dayColor(i+1)}"></span><span>${dayOpt(d,i)}</span>`,items:pool.filter(p=>{const f=fits.get(p.id); return f&&f.d===i+1;}).sort((a,b)=>fits.get(a.id).extra-fits.get(b.id).extra)}));
     const none=pool.filter(p=>!fits.get(p.id)); if(none.length) groups.push({k:"none",label:`<span class="dot" style="background:var(--faint)"></span><span>Doesn't fit as planned</span>`,items:none});
     groups=groups.filter(g=>g.items.length);
@@ -1576,9 +1587,9 @@ function poolHTML(t,pool,days){
     groups=Object.keys(KINDS).map(k=>({k,label:`<span class="dot" style="background:var(${KINDS[k].c})"></span><span>${esc(KIND_PL[k]||KINDS[k].l)}</span>`,items:pool.filter(p=>(KINDS[p.kind]?p.kind:"other")===k)})).filter(g=>g.items.length);
   }
   const tdi=days.findIndex(d=>d.date===localISO());
-  const keys=groups.map(g=>g.k); const pref=PLACE_OPEN[t.id]===null?null:keys.includes(PLACE_OPEN[t.id])?PLACE_OPEN[t.id]:(POOL_BY==="day"&&tdi>=0&&keys.includes("d"+(tdi+1))?"d"+(tdi+1):keys[0]);
-  const byDay=POOL_BY==="day"&&days.length;
-  return `${days.length?`<div class="seg pool-by" role="tablist" aria-label="Group places"><button type="button" data-poolby="day" class="${byDay?"on":""}">Best day</button><button type="button" data-poolby="type" class="${byDay?"":"on"}">Type</button><button type="button" class="info-i" data-ptip aria-label="What's this?">i</button></div><p class="tip" id="poolTip" hidden>Best day groups each place under the day it fits best: the least extra travel without making a ticket late or arriving after closing. "+X min" is the extra travel; "On the way" means almost none. During the trip, today's day opens first.</p>`:""}
+  const keys=groups.map(g=>g.k); const pref=PLACE_OPEN[t.id]===null?null:keys.includes(PLACE_OPEN[t.id])?PLACE_OPEN[t.id]:(tdi>=0&&keys.includes("d"+(tdi+1))?"d"+(tdi+1):keys[0]);
+  const byDay=!!days.length;
+  return `${days.length?`<p class="pool-help"><span class="hint">Grouped by the day each place fits best</span><button type="button" class="info-i" data-ptip aria-label="How is this picked?">i</button></p><p class="tip" id="poolTip" hidden>Each place sits under the day where it adds the least travel without making a ticket late, arriving after closing or ending after 10 PM. "+X min" is the extra travel it adds. Tap + Add to put it on that day. During the trip, today's day opens first.</p>`:""}
   <div class="list pool-list" data-list="0">${groups.map(g=>`<details class="pool-g" name="placeacc" data-poolg="${g.k}" ${g.k===pref?"open":""}><summary>${g.label}<b>${g.items.length}</b><span class="chev" aria-hidden="true">▾</span></summary><div class="pool-rows">${g.items.map(p=>row(p,!byDay)).join("")}</div></details>`).join("")}</div>`;
 }
 function cardHTML(p,r,dim,nDays,pin){
