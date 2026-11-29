@@ -338,6 +338,9 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 .qa{position:relative;display:inline-flex}
 .qa select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .qa:hover .qa-pill,.qa:focus-within .qa-pill{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rd-opt{flex-direction:row!important;align-items:flex-start;gap:10px!important;background:var(--soft);border-radius:12px;padding:10px 12px}
+.rd-opt input{width:20px!important;height:20px;margin-top:2px;flex:0 0 auto;accent-color:var(--accent)}
+.rd-opt > span{display:flex;flex-direction:column;gap:2px;color:var(--ink)}
 .rd-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;background:var(--info-bg);border-radius:14px;padding:12px 14px;margin-bottom:10px}
 .rd-banner > span{display:flex;flex-direction:column;gap:2px;flex:1;min-width:200px}
 .rd-banner.quiet{background:var(--soft)}
@@ -1237,7 +1240,7 @@ function renderPlan(el){
   el.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{ snap(t); const d=+b.dataset.opt, s0=schedule(t,d); optimize(t,d).forEach((p,k)=>p.order=k); const s=schedule(t,d); lastDelta[d]=s.travel-s0.travel; activeDay=d; save(t.id); render(); toast(s0.travel-s.travel>0?"Day "+d+": saved "+dur(s0.travel-s.travel):(s.issues<s0.issues?"Day "+d+": fixed a timing conflict":"Day "+d+" is already the fastest order"),true); });
   el.querySelectorAll(".rank-i[data-pid], .card").forEach(c=>c.addEventListener("click",e=>{ if(c.dataset.dragged||e.target.closest("button")) return; const p=(t.places||[]).find(x=>x.id===c.dataset.pid); if(p) openPlace(t,p);}));
   el.querySelectorAll(".day-h").forEach(h=>h.addEventListener("click",e=>{ if(e.target.closest("button")) return; setDay(t,+h.dataset.dayh); }));
-  const rg=el.querySelector("#rdGo"); if(rg) rg.onclick=()=>{ t.reddit={status:"pending",requestedAt:new Date().toISOString(),by:MYNAME||ME}; save(t.id); render(); toast(ME===GRAB_EMAIL?"Tap Find now to have Claude add them":"Saved. Kye's Claude adds them to Places"); };
+  const rg=el.querySelector("#rdGo"); if(rg) rg.onclick=()=>{ t.reddit={status:"pending",askedAt:new Date().toISOString()}; window.open(redditAsk(t),"_blank","noopener"); save(t.id); render(); };
   el.querySelectorAll("details.pool-g").forEach(g=>g.addEventListener("toggle",()=>{ if(g.open){ PLACE_OPEN[t.id]=g.dataset.poolg; el.querySelectorAll("details.pool-g").forEach(o=>{ if(o!==g) o.open=false; }); } else if(PLACE_OPEN[t.id]===g.dataset.poolg) PLACE_OPEN[t.id]=null; }));
   el.querySelectorAll("select[data-qa]").forEach(b=>{ b.onclick=e=>e.stopPropagation(); b.onchange=e=>{ e.stopPropagation(); const p=t.places.find(x=>x.id===b.closest(".card").dataset.pid); if(!p||!b.value) return; snap(t); const d=+b.value, before=schedule(t,d).travel;
     p.day=d; p.order=999; optimize(t,d).forEach((o,k)=>o.order=k); lastDelta[d]=schedule(t,d).travel-before; activeDay=d; save(t.id); render(); toast(p.name+" added to Day "+d+" in the best spot",true); }; });
@@ -1399,7 +1402,8 @@ function cardHTML(p,r,dim,nDays,pin){
 function redditAsk(t){ return "https://claude.ai/new?q="+encodeURIComponent(`In my Personal Tracker project: find Redditors' favorite places for my PlanPort trip "${t.name}" (${[t.state,...(t.also||[])].filter(Boolean).join(", ")}${(t.cities||[]).length?"; cities: "+t.cities.join(", "):""}) and add them to the trip's Places, following the "Reddit favorites" steps in claude/trip-hub.md.`); }
 function redditBanner(t){
   const st=t.reddit&&t.reddit.status; const has=(t.places||[]).some(p=>p.reddit);
-  if(st==="pending") return `<div class="rd-banner"><span class="rd-spin" aria-hidden="true"></span><span><b>Finding Redditors' favorites for ${esc(mainPlace(t)||t.name)}…</b><span class="hint">${ME===GRAB_EMAIL?"Tap Find now and Claude adds them to Places.":"Kye's Claude adds them to Places."}</span></span>${ME===GRAB_EMAIL?`<a class="btn small" href="${redditAsk(t)}" target="_blank" rel="noopener">Find now</a>`:""}</div>`;
+  if(st==="pending") return `<div class="rd-banner"><span class="rd-spin" aria-hidden="true"></span><span><b>Finding Redditors' favorites for ${esc(mainPlace(t)||t.name)}…</b><span class="hint">${ME===GRAB_EMAIL?"Send the message in the Claude tab that opened. They'll appear here when it's done. Closed it? Tap Find now.":"Kye's Claude is adding them to Places."}</span></span>${ME===GRAB_EMAIL?`<a class="btn small" href="${redditAsk(t)}" target="_blank" rel="noopener">Find now</a>`:""}</div>`;
+  if(ME!==GRAB_EMAIL) return "";
   if(st==="failed") return `<div class="rd-banner"><span><b>Couldn't find Reddit favorites yet.</b><span class="hint">${esc(t.reddit.note||"Try again in a bit.")}</span></span><button type="button" class="btn small" id="rdGo">Try again</button></div>`;
   if(!has&&!t._sharedBy) return `<div class="rd-banner quiet"><span class="hint">Want ideas? PlanPort can add the places Redditors love most.</span><button type="button" class="btn small" id="rdGo">Find Redditors' favorites</button></div>`;
   return "";
@@ -1605,6 +1609,7 @@ function openNewTrip(edit){
       <div class="tname-show" ${customName?"hidden":""}><span class="lbl">Trip name</span><b id="tnamePrev">${esc(auto0||"Fills in once you pick a place")}</b><span class="hint" id="tregPrev"></span><button type="button" class="linkish" id="tnameEdit">Change</button></div>
       <label class="tname-edit" ${customName?"":"hidden"}><span class="lbl">Trip name</span><input id="t-name" value="${esc(t?.name||"")}" placeholder="Tennessee '27"></label>
     </div>
+    ${!t&&ME===GRAB_EMAIL?`<label class="full rd-opt"><input type="checkbox" id="t-rd" checked><span><b>Find Redditors' favorites</b><span class="hint">Opens Claude with the request typed in. Tap send and the top Reddit picks land in Places.</span></span></label>`:""}
     <details class="full more-opt"><summary>More options</summary>
       <label><span class="lbl">Usually start the day at${tipBtn("time","Used to plan each day's timing, like opening hours and when to leave for a ticket. You can still change a single day later.")}<input id="t-time" type="time" value="${esc(t?.days?.[1]?.startTime||t?.days?.[0]?.startTime||"09:00")}"></label>
     </details>
@@ -1640,12 +1645,14 @@ function openNewTrip(edit){
       const oldL=t&&t.days&&t.days[0]&&t.days[0].end&&t.days[0].end.name===(t.lodging||"Lodging")?t.days[0].end:null;
       const lodge={name:lodgeName||"Lodging",lat:!lodgeChanged&&oldL?oldL.lat:null,lng:!lodgeChanged&&oldL?oldL.lng:null};
       const id=t?t.id:slug(v("#t-name"));
-      const trip=t||{id,places:[],lessons:[],status:"planned",reddit:{status:"pending",requestedAt:new Date().toISOString(),by:MYNAME||ME}};
+      const trip=t||{id,places:[],lessons:[],status:"planned"};
       Object.assign(trip,{cities:v("#t-cities").split(",").map(x=>x.trim()).filter(Boolean),also:picks.slice(1),name:v("#t-name"),region:a.region,state:a.state,start:v("#t-start"),end:v("#t-end")||v("#t-start"),lodging:lodgeName});
       if(trip.start){ const n=Math.max(1,Math.round((new Date(trip.end+"T12:00")-new Date(trip.start+"T12:00"))/864e5)+1); const old=trip.days||[]; const oldLN=t?(t.lodging||"Lodging"):"Lodging";
         trip.days=Array.from({length:Math.min(n,21)},(_,i)=>{ const d=new Date(trip.start+"T12:00"); d.setDate(d.getDate()+i); const o=old[i]||{}; const keep=t&&o.start&&o.start.name!==oldLN&&o.start.name!==(lodgeName||"Lodging");
           return {...o,date:d.toISOString().slice(0,10),startTime:o.startTime&&(keep||i===0&&t)?o.startTime:v("#t-time")||"09:00",start:keep?o.start:lodge,end:(t&&o.end&&o.end.name!==oldLN&&o.end.name!==(lodgeName||"Lodging"))?o.end:lodge};});
         trip.places.forEach(p=>{if(p.day>trip.days.length) p.day=0;}); }
+      const rdBox=s.querySelector("#t-rd");
+      if(!t&&rdBox&&rdBox.checked){ trip.reddit={status:"pending",askedAt:new Date().toISOString()}; window.open(redditAsk(trip),"_blank","noopener"); }
       trips[id]=trip; save(id);
       close(); if(t){ render(); toast("Trip saved"); } else { curId=id; try{localStorage.setItem("triphub.trip",id);}catch(e){} setView("plan"); }
       if(lodgeName&&lodge.lat==null&&trip.days&&trip.days.length) findLodging(trip).then(hit=>{ if(!hit){ toast("Couldn't find "+lodgeName+" on the map. Try the full address in Edit trip."); return; }
