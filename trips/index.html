@@ -587,6 +587,11 @@ body.noscroll{overflow:hidden}
   .map-foot{flex-wrap:nowrap!important}.map-foot #gmap{flex:1 1 auto!important}
   #mapMini{display:inline-flex!important}}
 #mapMini{display:none}
+.flightbox{display:flex;gap:10px;align-items:flex-start;margin:6px 0 2px 28px;background:color-mix(in srgb,var(--sea,#3e9ccf) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--sea,#3e9ccf) 35%,var(--line));border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45}
+.flightbox > div{display:flex;flex-direction:column;gap:4px}
+.flightbox .fb-ic{color:var(--sea,#3e9ccf);flex:none;margin-top:1px}
+.flightbox .flag{align-self:flex-start}
+.leg.end{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .leg-ic span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--c);color:var(--c);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .leg-ic svg{width:13px;height:13px}
 @media (max-width:640px){
@@ -1042,10 +1047,26 @@ function schedule(t,d,order){
     rows.push({p,leg,from:prev,legKm:prev&&prev.lat!=null&&p.lat!=null?roadKm(prev,p,lm):0,legMode:prev?lm:TMODE,legSet:!!p.legMode,arrive,start,end:start+dd,flags});
     clock=start+dd; prev=p;
   }
-  const back=drive(prev,day.end||day.start); travel+=back; const backKm=prev&&prev.lat!=null&&(day.end||day.start)?.lat!=null?roadKm(prev,day.end||day.start):0; const backMode=mode(prev,day.end||day.start);
+  const endP=day.end||day.start; const backMode=day.endMode&&prev&&prev.lat!=null&&endP&&endP.lat!=null?day.endMode:mode(prev,endP);
+  const back=drive(prev,endP,backMode); travel+=back; const backKm=prev&&prev.lat!=null&&endP?.lat!=null?roadKm(prev,endP,backMode):0;
   return {rows,travel,back,backKm,backMode,finish:clock+back,issues,wait,km:rows.reduce((a,r)=>a+r.legKm,0)+backKm};
 }
 const TIX_BUF=30;
+const isAirport=p=>!!(p&&/airport|\b[A-Z]{3} (intl|international)\b|\bATL\b|\bDJT\b|\bPBI\b/i.test(p.name||""));
+function dayFlight(t,d){ return (t.reservations||[]).find(r=>r.type==="flight"&&((r.flight&&r.flight.date===d.date)||(!r.flight&&fday(r.when||"")===niceDate(d.date)))); }
+function depTime(r){ const m=String(r&&r.when||"").match(/(\d{1,2}):(\d{2})\s*([AP]M)/i); if(!m) return null; let h=+m[1]%12; if(/p/i.test(m[3])) h+=12; return h*60+ +m[2]; }
+function flightBox(t,d,s){
+  const f=dayFlight(t,d); if(!f) return ""; const dep=depTime(f); if(dep==null) return "";
+  const endP=d.end||d.start; if(!isAirport(endP)) return "";
+  const intl=t.region==="international"; const lead=intl?180:120; const beBy=dep-lead;
+  const rows=s?s.rows:[]; const last=rows.length?rows[rows.length-1]:null; const fromName=last?last.p.name:(d.start&&d.start.name)||"your stay";
+  const legMin=s?s.back:0; const leaveBy=beBy-legMin; const arrive=s?s.finish:null;
+  const code=(f.flight&&f.flight.no)||(String(f.title||"").match(/\b[A-Z]{2}\s?\d{2,4}\b/)||[""])[0];
+  let status="";
+  if(arrive!=null&&rows.length){ if(arrive>beBy) status=`<span class="flag bad">You'd reach the airport at ${fmt(arrive)}, after ${fmt(beBy)}. Drop a stop or start earlier.</span>`;
+    else if(beBy-arrive>=45) status=`<span class="flag good">You'd be done by ${fmt(arrive)}: about ${dur(beBy-arrive)} to spare.</span>`; }
+  return `<div class="flightbox"><span class="fb-ic">${icon("M2 13l8-2 4-7h2l-2 7 5 1 2-2h1l-1 4 1 4h-1l-2-2-5 1 2 7h-2l-4-7-8-2z",18)}</span><div><b>${esc(code||"Your flight")} departs ${fmt(dep)}</b><span>Be at ${esc(endP.name)} by <b>${fmt(beBy)}</b> (${intl?"3 h":"2 h"} before)${legMin?`. Leave ${esc(fromName)} by <b>${fmt(leaveBy)}</b> (${MODES[s.backMode].toLowerCase()} ~${dur(legMin)}${s.backMode==="transit"?", an estimate":""})`:""}.</span>${status}</div></div>`;
+}
 const score=s=>s.travel+s.issues*600+s.wait*.4;
 const tixMiss=s=>s?s.rows.filter(r=>toMin(r.p.fixed)!=null&&r.arrive>toMin(r.p.fixed)-TIX_BUF).length:0;
 function bestDay(t,p){
@@ -1343,6 +1364,7 @@ function renderPlan(el){
   el.querySelectorAll("[data-sj]").forEach(a=>a.onclick=e=>{ e.preventDefault(); if(a.dataset.sd) unfoldDay(+a.dataset.sd); const x=document.querySelector(a.getAttribute("href")); if(x&&x.tagName==="DETAILS") x.open=true; if(x) scrollToEl(x); if(a.dataset.sd) setDay(t,+a.dataset.sd); });
   el.querySelectorAll("[data-sv]").forEach(a=>a.onclick=e=>{ e.preventDefault(); setView(a.dataset.sv); window.scrollTo(0,0); });
   el.querySelectorAll("[data-dname]").forEach(inp=>inp.onchange=()=>{ const d=t.days[+inp.dataset.dname-1]; d.title=inp.value.trim(); save(t.id); const sm=document.querySelector(`.side-day[data-sd="${inp.dataset.dname}"] small`); if(sm) sm.textContent=d.title||"Unnamed day"; });
+  el.querySelectorAll("[data-endset]").forEach(b=>b.onclick=e=>{ e.preventDefault(); const dd=t.days[+b.dataset.endset-1]; if(!dd) return; if(b.dataset.lm) dd.endMode=b.dataset.lm; else delete dd.endMode; save(t.id); render(); toast(b.dataset.lm?MODES[b.dataset.lm]+" for the last stretch":"Back to the trip default"); });
   el.querySelectorAll("[data-legset]").forEach(b=>b.onclick=e=>{ e.preventDefault(); const p=t.places.find(x=>x.id===b.dataset.legset); if(!p) return; p.legMode=b.dataset.lm||null; if(!p.legMode) delete p.legMode; save(t.id); render(); toast(b.dataset.lm?MODES[b.dataset.lm]+" for this stretch":"Back to the trip default"); });
   el.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{ t.mode=b.dataset.mode; save(t.id); render(); toast("Times now assume "+MODES[t.mode].toLowerCase()+(t.mode==="drive"?" (short hops stay walking)":t.mode==="transit"?" (short hops are walking)":"")); });
   setGmap(t);
@@ -1403,7 +1425,7 @@ function daySection(t,d,n,s,fpass){
     </div>
     <div class="list" data-list="${n}">
       ${rows.map((r,ri)=>(r.leg?`<div class="leg"><span>${legTxt(r)}</span></div>`:(r.from&&r.from.lat!=null&&r.p.lat!=null?`<div class="leg near"><span><span class="lg-i">${icon(LEGICON.walk,16)}</span>Next door · a short walk</span></div>`:""))+cardHTML(r.p,r,!fpass(r.p),0,{n:ri+1,col:dayColor(n)})).join("")||`<div class="empty-col">Drag places here, or tap "+ Day" on a place above.</div>`}
-      ${rows.length?`<div class="leg end"><span>${s.back?MODES[s.backMode]+" "+dur(s.back)+(s.backKm?" · "+mi(s.backKm):"")+" back to ":"Back at "}${esc((d.end||d.start)?.name||"lodging")}</span></div>`:""}
+      ${rows.length?`<div class="leg end"><span>${s.back?`<span class="lg-i">${icon(LEGICON[s.backMode]||LEGICON.drive,16)}</span>`+MODES[s.backMode]+" "+dur(s.back)+(s.backKm?" · "+mi(s.backKm):"")+(isAirport(d.end||d.start)?" to ":" back to "):"Back at "}${esc((d.end||d.start)?.name||"lodging")}</span>${s.back?`<details class="legmenu"><summary>${d.endMode?"Change":"How?"}</summary><div class="lm-pop">${Object.entries(MODES).map(([k,l])=>`<button type="button" data-endset="${n}" data-lm="${k}" class="${s.backMode===k?"on":""}">${icon(LEGICON[k],15)} ${l}${s.backMode===k&&!d.endMode?" (auto)":""}</button>`).join("")}${d.endMode?`<button type="button" data-endset="${n}" data-lm="">Use trip default</button>`:""}${rows.length&&rows[rows.length-1].p.lat!=null&&(d.end||d.start)?.lat!=null?`<a href="${gmap([rows[rows.length-1].p,d.end||d.start],s.backMode)}" target="_blank" rel="noopener">Open in Google Maps</a>`:""}</div></details>`:""}</div>${flightBox(t,d,s)}`:flightBox(t,d,s)}
     </div>
     <div class="day-f"><button class="btn small add-stop" data-addday="${n}">+ Add a place</button>${rows.length>1?`<button class="btn small" data-opt="${n}">Optimize Day ${n}</button>`:""}</div>
   </section>`;
@@ -1531,7 +1553,7 @@ function drawMap(t){
     L.circleMarker([p.lat,p.lng],{radius:5,weight:p.day?0:2,color:css("--muted"),fillColor:p.day?css("--faint"):css("--panel"),fillOpacity:p.day?.45:1}).bindTooltip(p.name+(p.day?" (Day "+p.day+")":" (not planned)")).on("click",()=>openPlace(t,p)).addTo(LL); });
   showDays.forEach(d=>{ const day=days[d-1]; const list=dayPlaces(t,d).filter(p=>p.lat!=null); const col=dayColor(d); const dim=mapScope==="all"&&d!==activeDay;
     const seq=day?[day.start,...list,day.end||day.start].filter(p=>p&&p.lat!=null):list;
-    for(let i=1;i<seq.length;i++){ const a=seq[i-1],b=seq[i]; const m=(list.includes(b)&&b.legMode)||mode(a,b); const c=RC[rkey(a,b,m)];
+    for(let i=1;i<seq.length;i++){ const a=seq[i-1],b=seq[i]; const m=(list.includes(b)&&b.legMode)||(day&&i===seq.length-1&&day.endMode)||mode(a,b); const c=RC[rkey(a,b,m)];
       const line=c&&c.geo?c.geo:[[a.lat,a.lng],[b.lat,b.lng]];
       if(!dim) L.polyline(line,{color:"#ffffff",weight:9,opacity:.9,lineCap:"round",interactive:false}).addTo(LL);
       L.polyline(line,{color:col,weight:dim?3:5,opacity:dim?.55:.9,dashArray:(c&&c.geo)?(m==="walk"?"2 8":null):"8 8",lineCap:"round"}).bindTooltip(`${MODES[m]} ${dur(drive(a,b,m))} · ${mi(roadKm(a,b,m))}`,{sticky:true}).addTo(LL);
