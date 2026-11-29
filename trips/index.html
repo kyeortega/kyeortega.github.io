@@ -466,7 +466,8 @@ body.noscroll{overflow:hidden}
 .blbl.ctry{display:none}
 .blbl.ctry text{font-weight:800;fill:#6b5a44;stroke:#fffbee;stroke-linejoin:round;paint-order:stroke;letter-spacing:.03em}
 .blbl.ctry text.on{fill:#fff;stroke:#2f7a46}
-.bmap.zoomable{position:relative;touch-action:pan-y}
+.bmap.zoomable{position:relative;touch-action:pan-y;display:flex;flex-direction:column}
+.bmap.zoomable svg{flex:1 1 auto;min-height:0}
 .bmap.zoomed{touch-action:none}
 .bmap.zoomed svg{cursor:grab}
 .zctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
