@@ -141,6 +141,9 @@ button{cursor:pointer}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .fl-look{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
 .fl-look .full{grid-column:1/-1}
+.fl-num{display:flex;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden}
+.fl-num b{padding:0 4px 0 12px;color:var(--faint);font-weight:700}
+.fl-num input{border:0!important;background:transparent!important;flex:1;min-width:0}
 @media (max-width:520px){.fl-look{grid-template-columns:1fr 1fr}.fl-look #flGo{grid-column:1/-1}}
 .tix{display:flex;gap:10px;align-items:center;background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:8px 12px;margin-top:2px;align-self:flex-start}
 .tix svg{width:22px;height:22px;flex:none}
@@ -1151,6 +1154,7 @@ function daySection(t,d,n,s,fpass){
 }
 
 /* flight lookup (Supabase Edge Function "flight-lookup" -> AeroDataBox) */
+const AIRLINES=[["DL","Delta Air Lines"],["AA","American Airlines"],["UA","United Airlines"],["WN","Southwest Airlines"],["B6","JetBlue"],["AS","Alaska Airlines"],["NK","Spirit Airlines"],["F9","Frontier Airlines"],["G4","Allegiant Air"],["MX","Breeze Airways"],["AC","Air Canada"],["BA","British Airways"],["KL","KLM"],["LH","Lufthansa"],["PR","Philippine Airlines"],["JL","Japan Airlines"],["NH","ANA"]];
 const ftime=x=>{ if(!x) return ""; const m=String(x).match(/(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})/); if(!m) return ""; const h=+m[2]; return (h%12||12)+":"+m[3]+" "+(h<12?"AM":"PM"); };
 const fday=x=>{ const m=String(x||"").match(/\d{4}-\d{2}-\d{2}/); return m?new Date(m[0]+"T12:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}):""; };
 async function lookupFlight(no,date){ const {data,error}=await SB.functions.invoke("flight-lookup",{body:{flight:no,date}});
@@ -1175,7 +1179,10 @@ function openRes(t,i,type){
   dialog(`<h2>${isNew?"Add a booking":esc(r.title)}</h2>
   <form class="form" onsubmit="return false">
     <label>Type<select id="r-type">${Object.entries(RES).map(([k,v])=>`<option value="${k}" ${r.type===k?"selected":""}>${v.l}</option>`).join("")}</select></label>
-    <div class="full fl-look" id="flBox" ${r.type&&r.type!=="flight"?"hidden":""}><label>Flight number<input id="r-fno" value="${esc(r.flight&&r.flight.no||"")}" placeholder="DL1234" autocapitalize="characters"></label><label>Flight date<input id="r-fdate" type="date" value="${esc(r.flight&&r.flight.date||(t.days&&t.days[0]&&t.days[0].date)||t.start||"")}"></label><button type="button" class="btn" id="flGo">Look up</button><span class="hint full" id="flMsg">${r.flight?esc(flightLine(r)||"Flight found."):"Fills in the times, airports and terminal. On travel day it also checks for delays."}</span></div>
+    <div class="full fl-look" id="flBox" ${r.type&&r.type!=="flight"?"hidden":""}>${(()=>{ const m=String(r.flight&&r.flight.no||"").match(/^([A-Z0-9]{2})(\d+[A-Z]?)$/); const code=m?m[1]:"DL", num=m?m[2]:""; const known=AIRLINES.some(a=>a[0]===code);
+      return `<label class="full">Airline<select id="r-air">${AIRLINES.map(([c,n])=>`<option value="${c}" ${c===code?"selected":""}>${n}</option>`).join("")}<option value="" ${known?"":"selected"}>Other…</option></select></label>
+      <label class="fl-code-l" ${known?"hidden":""}>Airline code<input id="r-acode" maxlength="2" value="${known?"":esc(code)}" placeholder="e.g. B6" autocapitalize="characters"></label>
+      <label>Flight number<span class="fl-num"><b id="r-pre">${esc(code)}</b><input id="r-fno" value="${esc(num)}" inputmode="numeric" placeholder="1352"></span></label>`; })()}<label>Flight date<input id="r-fdate" type="date" value="${esc(r.flight&&r.flight.date||(t.days&&t.days[0]&&t.days[0].date)||t.start||"")}"></label><button type="button" class="btn" id="flGo">Look up</button><span class="hint full" id="flMsg">${r.flight?esc(flightLine(r)||"Flight found."):"Fills in the times, airports and terminal. On travel day it also checks for delays."}</span></div>
     <label>When<input id="r-when" value="${esc(r.when||"")}" placeholder="Thu Dec 3, 8:05 AM"></label>
     <label class="full">What<input id="r-title" value="${esc(r.title||"")}" placeholder="Delta PBI → ATL"></label>
     <label>Confirmation code<input id="r-conf" value="${esc(r.conf||"")}"></label>
@@ -1186,7 +1193,10 @@ function openRes(t,i,type){
   (s,close)=>{
     s.querySelector("#cx").onclick=close;
     const ty=s.querySelector("#r-type"); ty.onchange=()=>{ s.querySelector("#flBox").hidden=ty.value!=="flight"; };
-    s.querySelector("#flGo").onclick=async()=>{ const no=s.querySelector("#r-fno").value.trim(), dt=s.querySelector("#r-fdate").value, m=s.querySelector("#flMsg"); if(!no||!dt){ m.textContent="Add the flight number and date first."; return; }
+    const air=s.querySelector("#r-air"), acode=s.querySelector("#r-acode"); const code=()=>(air.value||acode.value.trim()).toUpperCase();
+    air.onchange=()=>{ acode.closest("label").hidden=!!air.value; s.querySelector("#r-pre").textContent=code()||"??"; if(!air.value) acode.focus(); };
+    acode.oninput=()=>{ s.querySelector("#r-pre").textContent=code()||"??"; };
+    s.querySelector("#flGo").onclick=async()=>{ const no=code()+s.querySelector("#r-fno").value.trim().replace(/\D*(\d+[A-Z]?).*/i,"$1"), dt=s.querySelector("#r-fdate").value, m=s.querySelector("#flMsg"); if(!/\d/.test(no)||code().length!==2||!dt){ m.textContent="Pick the airline, then add the flight number and date."; return; }
       m.textContent="Looking up "+no.toUpperCase()+"…"; const b=s.querySelector("#flGo"); b.disabled=true;
       try{ const f=await lookupFlight(no,dt); r.flight={no:no.toUpperCase().replace(/\s/g,""),date:dt}; if(applyFlight(r,f,dt)){ s.querySelector("#r-title").value=r.title; s.querySelector("#r-when").value=r.when; m.textContent=r.flight.partial?"Found it, but the airline hasn't published every time yet. It'll fill in when you open the trip closer to the date.":(flightLine(r)||"Flight found. Times are filled in below."); } else m.textContent="No flight found with that number on that date."; }
       catch(e){ m.textContent=e.message; } b.disabled=false; };
