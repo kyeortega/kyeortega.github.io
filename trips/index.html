@@ -289,6 +289,7 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 @media (max-width:560px){.trip-name{font-size:30px}.pass{padding:16px}.pass-row{grid-template-columns:1fr 1fr}.pass-row > div:nth-child(2){grid-column:1/-1;order:-1}.trip-pick select{font-size:26px}}
 .jump{min-width:0;max-width:100%;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:6px;overflow-x:auto;padding:8px 2px;background:var(--bg);scrollbar-width:none}
 .jump a{flex:none;text-decoration:none;color:var(--muted);font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper)}
+.itin.solo .day:not(.active){display:none}
 .jump a.on{background:var(--brown);color:var(--paper);border-color:var(--brown)}
 .sec{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;scroll-margin-top:60px;min-width:0}
 .sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -1176,7 +1177,7 @@ function renderPlan(el){
   if(!t){ el.innerHTML=`<div class="empty"><p>No trip picked yet.</p><button class="btn primary" id="nt">New trip</button></div>`; $("#nt").onclick=openNewTrip; return; }
   const days=t.days||[]; if(activeDay>days.length) activeDay=1;
   if(loaded){ refreshWx(t); refreshFlights(t); }
-  const scheds=days.map((_,i)=>schedule(t,i+1));
+  const scheds=days.map((_,i)=>schedule(t,i+1)); const solo=daySolo(t)&&days.length>1; if(activeDay>days.length||activeDay<1) activeDay=1;
   const totalTravel=scheds.reduce((a,s)=>a+(s?s.travel:0),0);
   const pool=(t.places||[]).filter(p=>!p.day);
   const fpass=()=>true;
@@ -1247,9 +1248,9 @@ function renderPlan(el){
 
 
     <nav class="jump o7" aria-label="Days">
-      ${days.map((d,i)=>`<a href="#day-${i+1}" data-jd="${i+1}" class="${i+1===activeDay?"on":""}">Day ${i+1}</a>`).join("")}
+      ${days.map((d,i)=>`<a href="#day-${i+1}" data-jd="${i+1}" class="${solo&&i+1===activeDay?"on":""}">Day ${i+1}</a>`).join("")}${days.length>1?`<a href="#s-itin" id="allDays" class="${solo?"":"on"}">All days</a>`:""}
     </nav>
-    <section class="itin o7" id="s-itin">
+    <section class="itin o7 ${solo?"solo":""}" id="s-itin">
       ${days.map((d,i)=>daySection(t,d,i+1,scheds[i],fpass)).join("")||`<div class="empty">Add trip dates to get day-by-day planning.</div>`}
     </section>
    </div>
@@ -1280,7 +1281,9 @@ function renderPlan(el){
   $("#addRes").onclick=()=>openRes(t,null,"flight");
   el.querySelectorAll("[data-addres]").forEach(b=>b.onclick=()=>openRes(t,null,b.dataset.addres));
   el.querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>openRes(t,+b.dataset.res));
-  el.querySelectorAll(".jump a:not(#allTrips)").forEach(a=>a.onclick=e=>{ e.preventDefault(); if(a.dataset.jd) unfoldDay(+a.dataset.jd); const x=document.querySelector(a.getAttribute("href")); if(x) x.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"}); if(a.dataset.jd) setDay(t,+a.dataset.jd); });
+  el.querySelectorAll(".jump a:not(#allTrips)").forEach(a=>a.onclick=e=>{ e.preventDefault(); const it=$("#s-itin"); const sm=matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
+    if(a.id==="allDays"){ setSolo(t,false); if(it) it.scrollIntoView({behavior:sm,block:"start"}); return; }
+    const d=+a.dataset.jd; if(!d) return; unfoldDay(d); setDay(t,d); setSolo(t,true); const j=document.querySelector(".jump"); const top=(it?it.getBoundingClientRect().top+scrollY:0)-((j&&j.offsetHeight)||0)-12; if(it&&Math.abs(scrollY-top)>40) window.scrollTo({top,behavior:sm}); });
   el.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{ const d=+b.dataset.md; scrollToEl(document.getElementById("day-"+d)); if(mapScope!=="day"){ setScope("day"); if(d===activeDay){ drawMap(t); markMapTabs(); return; } } setDay(t,d); });
   el.querySelectorAll("[data-pk]").forEach(c=>c.onchange=()=>{ const P=myPack(t); P[+c.dataset.pk].done=c.checked; c.closest(".pk").classList.toggle("done",c.checked); save(t.id); const dn=P.filter(p=>p.done).length, tot=P.length; { const ph=document.getElementById("packHint"); if(ph&&/left to pack/.test(ph.textContent)) ph.textContent=(tot-dn)+" left to pack · updates with the forecast"; } if(dn===tot&&tot&&!PACK_SHOW[t.id]){ toast("All packed! Tucked the list away."); setTimeout(()=>{ const y=window.scrollY; render(); window.scrollTo(0,y); },600); } const gd=c.closest(".pack-g"); if(gd){ const bx=[...gd.querySelectorAll("[data-pk]")]; const gm=gd.querySelector(".pack-gh .mono"); if(gm) gm.textContent=bx.filter(x=>x.checked).length+"/"+bx.length; } const m=$("#packCount"); if(m) m.textContent=`${dn}/${tot} packed`; const mb=$("#packBar"); if(mb) mb.style.width=(tot?Math.round(dn/tot*100):0)+"%"; const mm=$("#packMini"); if(mm) mm.textContent=`${dn}/${tot}`;
     });
@@ -1345,9 +1348,11 @@ function setScope(v){ mapScope=v; try{localStorage.setItem("triphub.mapscope",v)
 function markMapTabs(){ document.querySelectorAll("[data-md]").forEach(b=>b.classList.toggle("on",mapScope==="day"&&+b.dataset.md===activeDay)); document.querySelectorAll("[data-mscope]").forEach(b=>b.classList.toggle("on",mapScope==="all")); const t=trips[curId]; const m=$("#mapTot"); if(m&&t) m.textContent=mapTotText(t); }
 function mapTotText(t,sc){ const days=t.days||[]; if(mapScope==="all"){ let tr=0,k=0; days.forEach((_,i)=>{ const s=sc?sc[i]:schedule(t,i+1); if(s){ tr+=s.travel; k+=s.km; } }); return "All days · "+dur(tr)+" · "+mi(k); }
   const s=sc?sc[activeDay-1]:schedule(t,activeDay); return s?"Day "+activeDay+" · "+dur(s.travel)+" · "+mi(s.km):""; }
+function daySolo(t){ try{ return localStorage.getItem("triphub.dayview."+t.id)!=="all"; }catch(e){ return true; } }
+function setSolo(t,on){ try{ localStorage.setItem("triphub.dayview."+t.id,on?"one":"all"); }catch(e){} const it=document.getElementById("s-itin"); if(it) it.classList.toggle("solo",on); const ad=document.getElementById("allDays"); if(ad) ad.classList.toggle("on",!on); document.querySelectorAll("[data-jd]").forEach(b=>b.classList.toggle("on",on&&+b.dataset.jd===activeDay)); }
 function setDay(t,d){ if(d===activeDay) return; activeDay=d;
   markMapTabs();
-  document.querySelectorAll("[data-jd]").forEach(b=>b.classList.toggle("on",+b.dataset.jd===d));
+  { const so=document.getElementById("s-itin"); const on=so&&so.classList.contains("solo"); document.querySelectorAll("[data-jd]").forEach(b=>b.classList.toggle("on",on&&+b.dataset.jd===d)); }
   document.querySelectorAll("[data-sd]").forEach(b=>b.classList.toggle("on",+b.dataset.sd===d));
   document.querySelectorAll(".day").forEach(s=>s.classList.toggle("active",+s.dataset.day===d));
   drawMap(t); setGmap(t); }
