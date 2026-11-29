@@ -338,6 +338,9 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 .pool-rows .card.prow:last-child{border-bottom:0!important}
 .prow-t{display:flex;flex-direction:column;min-width:0;line-height:1.3}
 .prow-t b{font-weight:700}
+.bestfit{align-self:flex-start;margin-top:4px;border:1px solid color-mix(in srgb,var(--good,#3f6e4b) 35%,var(--line));background:color-mix(in srgb,var(--good,#3f6e4b) 10%,var(--panel));color:var(--good,#3f6e4b);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.bestfit:hover{background:var(--good,#3f6e4b);color:#fff}
+.bestfit.none{border-color:var(--line);background:var(--soft);color:var(--faint);cursor:default;font-weight:600}
 .card.prow .grip{position:static;width:26px;height:32px}
 .qa{position:relative;display:inline-flex}
 .qa select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
@@ -547,6 +550,9 @@ body.noscroll{overflow:hidden}
 .map-wrap{position:relative;flex:1;min-height:0;display:flex}
 .plan-map .map-wrap #map{flex:1;height:auto;aspect-ratio:auto;min-height:320px}
 .map-ctl{position:absolute;top:10px;right:10px;z-index:1000;display:flex;flex-direction:column;gap:6px}
+.map-tip{position:absolute;top:10px;right:58px;z-index:1001;max-width:260px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:10px 12px;font-size:13px;line-height:1.4;color:var(--ink)}
+.map-tip b{display:block;margin-bottom:3px;color:var(--brown)}
+.mc.on{background:var(--accent)!important;color:var(--accent-ink)!important}
 .mc{position:relative;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 6px rgba(0,0,0,.18);color:var(--brown);cursor:pointer;padding:0}
 .mc:hover{border-color:var(--accent)}
 .mc svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -999,6 +1005,15 @@ function schedule(t,d,order){
   return {rows,travel,back,backKm,backMode,finish:clock+back,issues,wait,km:rows.reduce((a,r)=>a+r.legKm,0)+backKm};
 }
 const score=s=>s.travel+s.issues*600+s.wait*.4;
+function bestDay(t,p){
+  if(!p||p.lat==null) return null; let best=null;
+  (t.days||[]).forEach((_,i)=>{ const d=i+1; const list=dayPlaces(t,d); const base=schedule(t,d,list); if(!base) return;
+    for(let k=0;k<=list.length;k++){ const nl=[...list.slice(0,k),p,...list.slice(k)]; const s=schedule(t,d,nl); if(!s) continue;
+      if(s.issues>base.issues+.05) continue; if(s.finish>Math.max(22*60,base.finish+5)) continue;
+      const extra=s.travel-base.travel; const c=extra+s.wait*.2;
+      if(!best||c<best.c) best={d,extra:Math.max(0,Math.round(extra)),c,finish:s.finish}; } });
+  return best;
+}
 function optimize(t,d){
   const list=dayPlaces(t,d); if(list.length<2) return list;
   let best=list, bs=score(schedule(t,d,list));
@@ -1210,7 +1225,6 @@ function renderPlan(el){
     </nav>
     <section class="itin o7" id="s-itin">
       ${days.map((d,i)=>daySection(t,d,i+1,scheds[i],fpass)).join("")||`<div class="empty">Add trip dates to get day-by-day planning.</div>`}
-      <p class="hint" style="max-width:70ch">Drive and walk times come from OpenStreetMap road routing (no live traffic), plus a few minutes to park. Transit times are estimates; use the Directions links for real schedules.</p>
     </section>
    </div>
 
@@ -1224,13 +1238,15 @@ function renderPlan(el){
          <button class="mc" id="fitBtn" title="Fit to stops" aria-label="Fit to stops"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button>
          <button class="mc" id="lodgeBtn" title="Go to lodging" aria-label="Go to lodging"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></button>
          <button class="mc" id="expandMap" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ex" d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/><path class="cl" d="M6 6l12 12M18 6 6 18"/></svg></button>
-       </div></div>
+         <button class="mc" id="mapInfo" title="About travel times" aria-label="About travel times" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
+       </div><div class="map-tip" id="mapTip" hidden><b>About travel times</b>Drive and walk times come from OpenStreetMap road routing (no live traffic), plus a few minutes to park. Transit times are estimates; use the Directions links for real schedules.</div></div>
      <div class="map-foot"><a class="btn small" id="gmap" target="_blank" rel="noopener" href="#">Open live map</a>
        <div class="legend"><span><span class="dot" style="border:2px solid var(--muted)"></span>Not planned</span><span><span class="dot" style="background:var(--line)"></span>Other days</span><span><span class="dot" style="background:var(--brown);border-radius:2px"></span>Lodging</span></div></div>
    </aside>
   </div>`;
 
   $("#nt").onclick=()=>openNewTrip(); $("#et").onclick=()=>openNewTrip(t);
+  if($("#mapInfo")) $("#mapInfo").onclick=e=>{ e.stopPropagation(); const tp=$("#mapTip"); tp.hidden=!tp.hidden; $("#mapInfo").setAttribute("aria-expanded",String(!tp.hidden)); $("#mapInfo").classList.toggle("on",!tp.hidden); };
   if($("#seeL")) $("#seeL").onclick=e=>{e.preventDefault(); curId=$("#seeL").dataset.trip; render(); setTimeout(()=>{const j=$("#s-notes"); if(j) j.scrollIntoView();},50);};
   $("#addP").onclick=()=>openPlace(t,null);
   el.querySelectorAll("[data-reflect]").forEach(b=>b.onclick=()=>openReflect(b.dataset.reflect));
@@ -1268,6 +1284,7 @@ function renderPlan(el){
   const rn=el.querySelector("#rdNow"); if(rn) rn.addEventListener("click",()=>{ t.reddit.askedAt=new Date().toISOString(); save(t.id); setTimeout(render,50); });
   const rg=el.querySelector("#rdGo"); if(rg) rg.onclick=()=>{ t.reddit={status:"pending",askedAt:new Date().toISOString()}; window.open(redditAsk(t),"_blank","noopener"); save(t.id); render(); };
   el.querySelectorAll("details.pool-g").forEach(g=>g.addEventListener("toggle",()=>{ if(g.open){ PLACE_OPEN[t.id]=g.dataset.poolg; el.querySelectorAll("details.pool-g").forEach(o=>{ if(o!==g) o.open=false; }); } else if(PLACE_OPEN[t.id]===g.dataset.poolg) PLACE_OPEN[t.id]=null; }));
+  el.querySelectorAll("[data-bf]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const sel=b.closest(".card").querySelector("select[data-qa]"); if(sel){ sel.value=b.dataset.bf; sel.dispatchEvent(new Event("change")); } });
   el.querySelectorAll("select[data-qa]").forEach(b=>{ b.onclick=e=>e.stopPropagation(); b.onchange=e=>{ e.stopPropagation(); const p=t.places.find(x=>x.id===b.closest(".card").dataset.pid); if(!p||!b.value) return; snap(t); const d=+b.value, before=schedule(t,d).travel;
     p.day=d; p.order=999; optimize(t,d).forEach((o,k)=>o.order=k); lastDelta[d]=schedule(t,d).travel-before; activeDay=d; save(t.id); render(); toast(p.name+" added to Day "+d+" in the best spot",true); }; });
   wireBudget(t,el);
@@ -1402,9 +1419,9 @@ function poolHTML(t,pool,days){
   if(!pool.length) return `<div class="list pool-list" data-list="0"><div class="empty-col">${(t.places||[]).length?"Every place has a day. Drag one back here to unplan it.":"Places you add (or Redditors' favorites) show up here."}</div></div>`;
   const kinds=Object.keys(KINDS).filter(k=>pool.some(p=>(KINDS[p.kind]?p.kind:"other")===k));
   const openK=PLACE_OPEN[t.id]===null?null:kinds.includes(PLACE_OPEN[t.id])?PLACE_OPEN[t.id]:kinds[0];
-  const opts=days.map((d,i)=>`<option value="${i+1}">Day ${i+1}${d.date?" · "+esc(niceDate(d.date).split(",")[0]):""}${d.title?" · "+esc(d.title):""}</option>`).join("");
-  const row=p=>{ const fx=toMin(p.fixed); const bits=[fx!=null?"🎟 "+shortT(fx):(p.open||p.close)?`${p.open?shortT(toMin(p.open)):"?"}–${p.close?shortT(toMin(p.close)):"late"}`:"", p.reddit?"Reddit #"+p.reddit:""].filter(Boolean);
-    return `<div class="card prow ${selPlace===p.id?"sel":""}" data-pid="${esc(p.id)}"><span class="prow-t"><b>${esc(p.name)}</b>${bits.length?`<span class="hint">${esc(bits.join(" · "))}</span>`:""}</span>${days.length?`<label class="qa"><span class="qa-pill" aria-hidden="true">+ Day<svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><select data-qa aria-label="Add ${esc(p.name)} to a day"><option value="" selected>Add to which day?</option>${opts}</select></label>`:""}<span class="grip" title="Drag to a day" aria-hidden="true"><svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span></div>`; };
+  const row=p=>{ const fx=toMin(p.fixed); const hrs=fx!=null?"🎟 "+shortT(fx):(p.open||p.close)?`Open ${p.open?shortT(toMin(p.open)):"?"}–${p.close?shortT(toMin(p.close)):"late"}`:"Hours not saved"; const bits=[hrs,p.reddit?"Reddit #"+p.reddit:""].filter(Boolean); const bf=days.length?bestDay(t,p):null;
+    const popts=days.map((d,i)=>`<option value="${i+1}">Day ${i+1}${d.date?" · "+esc(niceDate(d.date).split(",")[0]):""}${d.title?" · "+esc(d.title):""}${bf&&bf.d===i+1?" ★ best fit":""}</option>`).join("");
+    return `<div class="card prow ${selPlace===p.id?"sel":""}" data-pid="${esc(p.id)}"><span class="prow-t"><b>${esc(p.name)}</b><span class="hint">${esc(bits.join(" · "))}</span>${days.length?(bf?`<button type="button" class="bestfit" data-bf="${bf.d}" title="Adds about ${bf.extra} min of travel to Day ${bf.d}">★ Best fit: Day ${bf.d}${bf.extra?` · +${bf.extra} min`:" · on the way"}</button>`:`<span class="bestfit none">Doesn't fit a day as planned</span>`):""}</span>${days.length?`<label class="qa"><span class="qa-pill" aria-hidden="true">+ Day<svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><select data-qa aria-label="Add ${esc(p.name)} to a day"><option value="" selected>Add to which day?</option>${popts}</select></label>`:""}<span class="grip" title="Drag to a day" aria-hidden="true"><svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span></div>`; };
   return `<div class="list pool-list" data-list="0">${kinds.map(k=>{ const items=pool.filter(p=>(KINDS[p.kind]?p.kind:"other")===k); return `<details class="pool-g" name="placeacc" data-poolg="${k}" ${k===openK?"open":""}><summary><span class="dot" style="background:var(${KINDS[k].c})"></span><span>${esc(KIND_PL[k]||KINDS[k].l)}</span><b>${items.length}</b><span class="chev" aria-hidden="true">▾</span></summary><div class="pool-rows">${items.map(row).join("")}</div></details>`; }).join("")}</div>`;
 }
 function cardHTML(p,r,dim,nDays,pin){
