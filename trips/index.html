@@ -705,6 +705,7 @@ body.bfull-on{overflow:hidden}
 .wxm{display:inline-flex;align-items:center;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;color:var(--muted);font-weight:600;text-decoration:none}
 .wxm b{color:var(--brown);font-weight:800}
 .wxm.rainy,.wx.rainy{background:#e4f0fb!important;border-color:#a9cbea!important}
+.pd-name{position:relative}.pd-sugg{margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden}.pd-sg{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:9px 12px;font:inherit;color:var(--ink);cursor:pointer}.pd-sg small{color:var(--muted);font-size:12.5px}.pd-sg:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}.pd-sgh{margin:0;padding:8px 12px;font-size:12.5px}.pd-picked{margin:6px 0 0}.pd-addto{margin:0}.pd-addto a,.pd-picked a{color:var(--accent);font-weight:700}
 .pd-head{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}.pd-head h2{margin:0}.pd-head .ktag{flex:0 0 auto;margin-top:6px}
 .pd-acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pd-acts a.btn{text-decoration:none}
 .pd-facts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
@@ -1042,6 +1043,7 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 
 <script>
 (()=>{
+const KDUR={food:60,coffee:25,shop:30,tourist:90,gem:45,event:120,other:15};
 const KINDS={tourist:{l:"Tourist spot",c:"--k-tourist"},gem:{l:"Local gem",c:"--k-gem"},food:{l:"Food",c:"--k-food"},coffee:{l:"Coffee",c:"--k-coffee"},shop:{l:"Shop",c:"--k-shop"},event:{l:"Event / show",c:"--k-event"},other:{l:"Other",c:"--k-other"}};
 const REGIONS={florida:"Florida",states:"U.S.",international:"International"};
 const CONT_FALLBACK={"japan":"Asia","south korea":"Asia","korea":"Asia","china":"Asia","taiwan":"Asia","thailand":"Asia","vietnam":"Asia","philippines":"Asia","singapore":"Asia","india":"Asia","indonesia":"Asia","malaysia":"Asia","hong kong":"Asia","united arab emirates":"Asia","israel":"Asia","turkey":"Asia","mexico":"North America","canada":"North America","costa rica":"North America","bahamas":"North America","jamaica":"North America","puerto rico":"North America","dominican republic":"North America","cuba":"North America","belize":"North America","guatemala":"North America","panama":"North America","united kingdom":"Europe","uk":"Europe","england":"Europe","scotland":"Europe","ireland":"Europe","france":"Europe","italy":"Europe","spain":"Europe","portugal":"Europe","germany":"Europe","netherlands":"Europe","belgium":"Europe","switzerland":"Europe","austria":"Europe","greece":"Europe","iceland":"Europe","norway":"Europe","sweden":"Europe","denmark":"Europe","finland":"Europe","czechia":"Europe","czech republic":"Europe","poland":"Europe","hungary":"Europe","croatia":"Europe","russia":"Europe","brazil":"South America","argentina":"South America","peru":"South America","chile":"South America","colombia":"South America","ecuador":"South America","egypt":"Africa","morocco":"Africa","south africa":"Africa","kenya":"Africa","tanzania":"Africa","australia":"Oceania","new zealand":"Oceania","fiji":"Oceania"};
@@ -1825,15 +1827,15 @@ let OH_Q=null; function ohQueue(t){ if(OH_Q) return; const list=(t.places||[]).f
 function hoursLine(t,p){ if(p.hoursTxt) return esc(p.hoursTxt); if(p.oh) return esc(ohPretty(p.oh)); if(p.open||p.close){ const dd=(t.days||[])[(p.day||0)-1]; return `${dd?esc(new Date(dd.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"}))+": ":""}${p.open?fmtS(toMin(p.open)):"?"} – ${p.close?fmtS(toMin(p.close)):"late"}`; } return ""; }
 const DUR_CH=[[15,"15 min"],[30,"30 min"],[45,"45 min"],[60,"1 h"],[90,"1½ h"],[120,"2 h"],[180,"3 h"]];
 function openPlace(t,p,day){
-  const isNew=!p; p=p||{id:"p-"+Math.random().toString(36).slice(2,9),kind:"gem",day:day||0,duration:60,order:day?dayPlaces(t,day).length:0};
+  const isNew=!p; p=p||{id:"p-"+Math.random().toString(36).slice(2,9),kind:"gem",day:day||0,order:day?dayPlaces(t,day).length:0};
   selPlace=p.id; const k=KINDS[p.kind]||KINDS.other;
   const hrs=hoursLine(t,p), fx=toMin(p.fixed);
   const cost=p.cost===0||p.cost==="0"?"Free":p.cost!=null&&p.cost!==""?`$${(+p.cost).toFixed(2).replace(/\.00$/,"")} per person`:"";
   const dayTiles=[[0,"Not planned"],...(t.days||[]).map((d,i)=>[i+1,new Date(d.date+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}),new Date(d.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"})])].map(([v,l,sub])=>`<button type="button" class="pd-tile ${(p.day||0)===v?"on":""}" data-pday="${v}">${esc(l)}${sub?`<small>${esc(sub)}</small>`:""}</button>`).join("");
-  const durTiles=DUR_CH.map(([v,l])=>`<button type="button" class="pd-chip ${(+p.duration||60)===v?"on":""}" data-pdur="${v}">${l}</button>`).join("")+(DUR_CH.some(([v])=>v===(+p.duration||60))?"":`<button type="button" class="pd-chip on" data-pdur="${+p.duration}">${dur(+p.duration)}</button>`);
+  const durTiles=""&&DUR_CH.map(([v,l])=>`<button type="button" class="pd-chip ${(+p.duration||60)===v?"on":""}" data-pdur="${v}">${l}</button>`).join("")+(DUR_CH.some(([v])=>v===(+p.duration||60))?"":`<button type="button" class="pd-chip on" data-pdur="${+p.duration}">${dur(+p.duration)}</button>`);
   dialog(`${isNew?`<h2>Add a place</h2>`:`<div class="pd-head"><h2>${esc(p.name)}</h2><span class="ktag"><span class="dot" style="background:var(${k.c})"></span>${esc(k.l)}</span></div>`}
   <form class="form pd" id="pf" onsubmit="return false">
-    ${isNew?`<label class="full">Name<input id="f-name" required value="" placeholder="e.g. Ponce City Market"></label>`:""}
+    ${isNew?`<div class="full pd-name"><label>Name<input id="f-name" required value="" placeholder="Type a place name or address" autocomplete="off"></label><div class="pd-sugg" id="pd-sugg" hidden></div><p class="hint pd-picked" id="pd-picked" hidden></p></div>`:""}
     <div class="full pd-acts"><a class="btn small" id="f-gmap" target="_blank" rel="noopener" href="${gUrl(t,p)}"${p.name?"":" hidden"}>📍 Google Maps ↗</a><span class="hint">Hours, reviews and photos</span></div>
     ${isNew?"":`<ul class="full pd-facts">
       <li><span class="pd-ic">🕘</span><span><b>Hours</b><span id="pd-hrs">${hrs||`<span class="muted">Looking them up…</span>`}</span></span></li>
@@ -1841,8 +1843,9 @@ function openPlace(t,p,day){
       ${fx!=null?`<li><span class="pd-ic">🎟️</span><span><b>Ticket</b>${fmt(fx)} · be there by ${fmt(fx-TIX_BUF)}</span></li>`:p.ticket?`<li><span class="pd-ic">🎟️</span><span><b>Ticket</b>Book ahead</span></li>`:""}
       ${p.redditNote?`<li><span class="pd-ic">💬</span><span><b>What locals say</b>${esc(p.redditNote)}</span></li>`:""}
     </ul>`}
-    <div class="full"><span class="lbl">Day</span><div class="pd-tiles">${dayTiles}</div><input type="hidden" id="f-day" value="${p.day||0}"></div>
-    <div class="full"><span class="lbl">Time there</span><div class="pd-chips">${durTiles}</div><input type="hidden" id="f-dur" value="${+p.duration||60}"></div>
+    ${isNew&&day?`<p class="full pd-addto" id="pd-addto">Adding to <b>${esc(noteDayLbl(t,day))}</b> <a href="#" id="pd-chday">Change</a></p>`:""}
+    <div class="full" id="pd-daywrap"${isNew&&day?" hidden":""}><span class="lbl">Day</span><div class="pd-tiles">${dayTiles}</div></div><input type="hidden" id="f-day" value="${p.day||0}">
+    <input type="hidden" id="f-dur" value="${+p.duration||KDUR[p.kind]||60}">
     <label class="full">My notes<textarea id="f-note" rows="2" placeholder="Shows on the stop card, e.g. inside the Ritz-Carlton">${esc(p.note||"")}</textarea></label>
     <details class="full pd-more"${isNew?"":""}><summary>Edit details</summary><div class="form">
       ${isNew?"":`<label class="full">Name<input id="f-name" required value="${esc(p.name||"")}"></label>`}
@@ -1868,6 +1871,13 @@ function openPlace(t,p,day){
     s.querySelectorAll("[data-pday]").forEach(b=>b.onclick=()=>{ s.querySelectorAll("[data-pday]").forEach(x=>x.classList.toggle("on",x===b)); s.querySelector("#f-day").value=b.dataset.pday; });
     s.querySelectorAll("[data-pdur]").forEach(b=>b.onclick=()=>{ s.querySelectorAll("[data-pdur]").forEach(x=>x.classList.toggle("on",x===b)); s.querySelector("#f-dur").value=b.dataset.pdur; });
     const nm=s.querySelector("#f-name"), gl=s.querySelector("#f-gmap"); nm.addEventListener("input",()=>{ gl.hidden=!nm.value.trim(); gl.href=gUrl(t,{name:nm.value.trim()}); });
+    const cd=s.querySelector("#pd-chday"); if(cd) cd.onclick=e=>{ e.preventDefault(); s.querySelector("#pd-addto").hidden=true; s.querySelector("#pd-daywrap").hidden=false; };
+    if(isNew){ const sg=s.querySelector("#pd-sugg"), pk=s.querySelector("#pd-picked"); let tmr=null, seq=0, picked=null;
+      const showPick=()=>{ pk.hidden=!picked; if(picked){ pk.innerHTML=`📍 <b>${esc(picked.name)}</b>${picked.addr?" · "+esc(picked.addr):""} ✓ <a href="#" id="pd-unpick">Change</a>`; pk.querySelector("#pd-unpick").onclick=e=>{ e.preventDefault(); picked=null; s.querySelector("#f-lat").value=""; s.querySelector("#f-lng").value=""; p.addr=""; showPick(); nm.focus(); nm.dispatchEvent(new Event("input")); }; } };
+      nm.addEventListener("input",()=>{ clearTimeout(tmr); if(picked) return; const q=nm.value.trim(); if(q.length<3){ sg.hidden=true; return; }
+        tmr=setTimeout(async()=>{ const my=++seq; const res=await geoSuggest(t,q); if(my!==seq||picked) return;
+          sg.innerHTML=res.length?res.map((r,i)=>`<button type="button" class="pd-sg" data-sg="${i}"><b>${esc(r.name)}</b><small>${esc(r.addr||"")}</small></button>`).join("")+`<p class="hint pd-sgh">Not listed? Just tap Add; you can fix the pin later.</p>`:`<p class="hint pd-sgh">No matches yet. Try adding the street or city.</p>`; sg.hidden=false;
+          sg.querySelectorAll("[data-sg]").forEach(b=>b.onclick=()=>{ const r=res[+b.dataset.sg]; picked=r; nm.value=r.name; s.querySelector("#f-lat").value=r.lat; s.querySelector("#f-lng").value=r.lng; p.addr=r.addr||""; gl.href=gUrl(t,{name:r.name,addr:r.addr}); sg.hidden=true; showPick(); }); },350); }); }
     s.querySelector("#f-locbtn").onclick=()=>{ const f=s.querySelector("#f-locfind"); f.hidden=!f.hidden; if(!f.hidden) s.querySelector("#f-locq").focus(); };
     const findLoc=async()=>{ const q=s.querySelector("#f-locq").value.trim()||nm.value.trim(); if(!q) return; const st=s.querySelector("#f-locst"); st.textContent="Looking it up…";
       const hit=await geoFind(t,q,p.lat!=null?p:null); if(!document.body.contains(st)) return;
@@ -1880,11 +1890,11 @@ function openPlace(t,p,day){
       const v=id=>s.querySelector(id).value.trim(); if(!v("#f-name")){ const d=s.querySelector(".pd-more"); if(d) d.open=true; s.querySelector("#f-name").focus();return;}
       const num=x=>x===""?null:+x;
       const oldDay=p.day;
-      Object.assign(p,{name:v("#f-name"),kind:v("#f-kind"),day:+v("#f-day"),lat:num(v("#f-lat")),lng:num(v("#f-lng")),open:v("#f-open"),close:v("#f-close"),fixed:v("#f-fixed"),duration:+v("#f-dur")||60,cost:v("#f-cost")===""?undefined:+v("#f-cost"),peak:v("#f-peak"),after:v("#f-after"),reddit:num(v("#f-reddit")),ticket:!!v("#f-ticket"),redditNote:v("#f-rnote"),note:v("#f-note")});
+      Object.assign(p,{name:v("#f-name"),kind:v("#f-kind"),day:+v("#f-day"),lat:num(v("#f-lat")),lng:num(v("#f-lng")),open:v("#f-open"),close:v("#f-close"),fixed:v("#f-fixed"),duration:p.duration||KDUR[v("#f-kind")]||60,cost:v("#f-cost")===""?undefined:+v("#f-cost"),peak:v("#f-peak"),after:v("#f-after"),reddit:num(v("#f-reddit")),ticket:!!v("#f-ticket"),redditNote:v("#f-rnote"),note:v("#f-note")}); if(!p.addr) delete p.addr;
       if(p.day!==oldDay){ p.order=dayPlaces(t,p.day).length+1; if(p.oh){ const dd=(t.days||[])[(p.day||1)-1]; const o=dd?ohFor(p.oh,new Date(dd.date+"T12:00").getDay()):null; if(o&&!o.closed){ p.open=o.open; p.close=o.close; } } }
       if(isNew){ t.places=t.places||[]; t.places.push(p); }
       save(t.id); close(); render();
-      if(p.lat==null) geoFind(t,p.name).then(h=>{ if(h&&p.lat==null){ p.lat=h.lat; p.lng=h.lng; save(t.id); render(); toast("Put "+p.name+" on the map"); ohLookup(t,p).then(ok=>{ if(ok) render(); }); } });
+      if(p.lat==null) geoFind(t,p.name).then(h=>{ if(h&&p.lat==null){ p.lat=h.lat; p.lng=h.lng; save(t.id); render(); toast("Pinned "+p.name+" at the closest match · tap it to check"); ohLookup(t,p).then(ok=>{ if(ok) render(); }); } });
       else ohLookup(t,p).then(ok=>{ if(ok) render(); });
     };
   });
@@ -1898,7 +1908,12 @@ function tripAutoName(picks,mode,start,cities){ if(!picks.length) return ""; let
   if(mode==="intl"&&picks.length>=3){ const cs=picks.map(contOfName); if(cs[0]&&cs.every(c=>c===cs[0])) main=cs[0]; }
   return autoName({state:main,start,region:mode==="intl"?"international":main==="Florida"?"florida":"states",cities}); }
 const tipBtn=(id,txt)=>`<button type="button" class="info-i" data-tip="${id}" aria-label="What's this?" aria-expanded="false">i</button></span><span class="tip" id="tip-${id}" hidden>${txt}</span>`;
-const gUrl=(t,p)=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([p.name,(t.cities||[])[0]||mainPlace(t)].filter(Boolean).join(", "));
+const gUrl=(t,p)=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([p.name,p.addr||(t.cities||[])[0]||mainPlace(t)].filter(Boolean).join(", "));
+async function geoSuggest(t,q){ const ref=(t.places||[]).find(x=>x.lat!=null)||(t.days||[]).map(d=>d.start).find(x=>x&&x.lat!=null); const bias=ref?`&lat=${ref.lat}&lon=${ref.lng}`:"";
+  try{ const r=await fetch("https://photon.komoot.io/api/?limit=6&lang=en&q="+encodeURIComponent(q)+bias); if(!r.ok) return []; const j=await r.json();
+    const seen=new Set(); return (j.features||[]).map(f=>{ const pr=f.properties||{}; const street=pr.street?((pr.housenumber?pr.housenumber+" ":"")+pr.street):""; const addr=[street,pr.city||pr.town||pr.village||pr.county,pr.state].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(", ");
+      return {name:pr.name||street||q,addr,lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}; }).filter(x=>{ const k=x.name+"|"+x.addr; if(seen.has(k)) return false; seen.add(k); return true; }).slice(0,5);
+  }catch(e){ return []; } }
 async function geoFind(t,q,near){ const ctx=[(t.cities||[]).join(" "),t.state==="District of Columbia"?"Washington DC":t.state].filter(Boolean);
   const ref=near||(t.places||[]).find(x=>x.lat!=null)||null; const bias=ref?`&lat=${ref.lat}&lon=${ref.lng}`:"";
   const get=async u=>{ try{ const r=await fetch(u,{headers:{"Accept":"application/json"}}); return r.ok?await r.json():null; }catch(e){ return null; } };
