@@ -706,7 +706,7 @@ body.bfull-on{overflow:hidden}
 .wxm b{color:var(--brown);font-weight:800}
 .wxm.rainy,.wx.rainy{background:#e4f0fb!important;border-color:#a9cbea!important}
 .pd-name{position:relative}.pd-sugg{margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden}.pd-sg{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:9px 12px;font:inherit;color:var(--ink);cursor:pointer}.pd-sg small{color:var(--muted);font-size:12.5px}.pd-sg:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}.pd-sgh{margin:0;padding:8px 12px;font-size:12.5px}.pd-picked{margin:6px 0 0}.pd-addto{margin:0}.pd-addto a,.pd-picked a{color:var(--accent);font-weight:700}
-.pd-head{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}.pd-head h2{margin:0}.pd-head .ktag{flex:0 0 auto;margin-top:6px}
+.pd-head{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}.pd-head h2{margin:0}.pd-addr{margin:4px 0 0;font-size:14px;color:var(--muted);user-select:text}.pd-addr:empty{display:none}.pd-head .ktag{flex:0 0 auto;margin-top:6px}
 .pd-acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pd-acts a.btn{text-decoration:none}
 .pd-facts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
 .pd-facts li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px}.pd-facts b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.pd-ic{font-size:17px;line-height:1.3}
@@ -1833,7 +1833,7 @@ function openPlace(t,p,day){
   const cost=p.cost===0||p.cost==="0"?"Free":p.cost!=null&&p.cost!==""?`$${(+p.cost).toFixed(2).replace(/\.00$/,"")} per person`:"";
   const dayTiles=[[0,"Not planned"],...(t.days||[]).map((d,i)=>[i+1,new Date(d.date+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}),new Date(d.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"})])].map(([v,l,sub])=>`<button type="button" class="pd-tile ${(p.day||0)===v?"on":""}" data-pday="${v}">${esc(l)}${sub?`<small>${esc(sub)}</small>`:""}</button>`).join("");
   const durTiles=""&&DUR_CH.map(([v,l])=>`<button type="button" class="pd-chip ${(+p.duration||60)===v?"on":""}" data-pdur="${v}">${l}</button>`).join("")+(DUR_CH.some(([v])=>v===(+p.duration||60))?"":`<button type="button" class="pd-chip on" data-pdur="${+p.duration}">${dur(+p.duration)}</button>`);
-  dialog(`${isNew?`<h2>Add a place</h2>`:`<div class="pd-head"><h2>${esc(p.name)}</h2><span class="ktag"><span class="dot" style="background:var(${k.c})"></span>${esc(k.l)}</span></div>`}
+  dialog(`${isNew?`<h2>Add a place</h2>`:`<div class="pd-head"><div><h2>${esc(p.name)}</h2><p class="pd-addr" id="pd-addr">${p.addr?`📍 ${esc(p.addr)}`:p.lat!=null?`<span class="muted">Finding the address…</span>`:""}</p></div><span class="ktag"><span class="dot" style="background:var(${k.c})"></span>${esc(k.l)}</span></div>`}
   <form class="form pd" id="pf" onsubmit="return false">
     ${isNew?`<div class="full pd-name"><label>Name<input id="f-name" required value="" placeholder="Type a place name or address" autocomplete="off"></label><div class="pd-sugg" id="pd-sugg" hidden></div><p class="hint pd-picked" id="pd-picked" hidden></p></div>`:""}
     <div class="full pd-acts"><a class="btn small" id="f-gmap" target="_blank" rel="noopener" href="${gUrl(t,p)}"${p.name?"":" hidden"}>📍 Google Maps ↗</a><span class="hint">Hours, reviews and photos</span></div>
@@ -1884,6 +1884,7 @@ function openPlace(t,p,day){
       if(hit){ s.querySelector("#f-lat").value=hit.lat; s.querySelector("#f-lng").value=hit.lng; st.textContent="Found: "+hit.label+" ✓"; s.querySelector("#f-locfind").hidden=true; s.querySelector("#f-locbtn").hidden=false; }
       else st.textContent="Couldn't find that. Try the street address."; };
     s.querySelector("#f-locgo").onclick=findLoc; s.querySelector("#f-locq").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); findLoc(); } });
+    const aEl=s.querySelector("#pd-addr"); if(aEl&&!p.addr&&p.lat!=null) revAddr(p).then(ad=>{ if(!document.body.contains(aEl)) return; if(ad){ p.addr=ad; save(t.id); aEl.innerHTML="📍 "+esc(ad); const g=s.querySelector("#f-gmap"); if(g) g.href=gUrl(t,p); } else aEl.innerHTML=""; });
     const hEl=s.querySelector("#pd-hrs"); if(hEl&&!hrs){ ohLookup(t,p).then(()=>{ if(!document.body.contains(hEl)) return; const h2=hoursLine(t,p); hEl.innerHTML=h2||`<span class="muted">Not listed · tap Google Maps</span>`; if(h2){ if(p.open) s.querySelector("#f-open").value=p.open; if(p.close) s.querySelector("#f-close").value=p.close; } }); }
     if(s.querySelector("#del")) s.querySelector("#del").onclick=()=>{ snap(t); t.places=t.places.filter(x=>x.id!==p.id); save(t.id); close(); render(); toast("Removed "+p.name,true); };
     s.querySelector("#ok").onclick=()=>{
@@ -1914,6 +1915,9 @@ function tripArea(t,day){ const pts=[...(t.places||[]),...(t.days||[]).flatMap(d
   const c={lat:ref.reduce((a,x)=>a+x.lat,0)/ref.length,lng:ref.reduce((a,x)=>a+x.lng,0)/ref.length};
   const la=pts.map(x=>x.lat), lo=pts.map(x=>x.lng), pad=0.35; return {c,bbox:[Math.min(...lo)-pad,Math.min(...la)-pad,Math.max(...lo)+pad,Math.max(...la)+pad]}; }
 const kmBetween=(a,b)=>{ const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r; const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
+async function revAddr(p){ try{ const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&lat=${p.lat}&lon=${p.lng}`,{headers:{"Accept":"application/json"}}); if(!r.ok) return "";
+  const j=await r.json(), a=j.address||{}; const st=[a.house_number,a.road].filter(Boolean).join(" "); const city=a.city||a.town||a.village||a.hamlet||a.suburb||a.county||"";
+  const stt=(a["ISO3166-2-lvl4"]||"").split("-")[1]||a.state||""; return [st,city,[stt,a.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", "); }catch(e){ return ""; } }
 async function geoSuggest(t,q,day){ const ar=tripArea(t,day); const get=async u=>{ try{ const r=await fetch(u,{headers:{"Accept":"application/json"}}); return r.ok?await r.json():null; }catch(e){ return null; } };
   const lab=pr=>{ const street=pr.street?((pr.housenumber?pr.housenumber+" ":"")+pr.street):""; return [street,pr.city||pr.town||pr.village||pr.county,pr.state].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(", "); };
   let out=[];
