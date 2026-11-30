@@ -771,14 +771,25 @@ details.fold > summary .fold-act{flex:none;flex-wrap:nowrap}
 details.fold > summary > .chev{align-self:flex-start;margin-top:8px}
 @media (max-width:560px){#view details.fold > summary h2{font-size:19px!important;line-height:1.15}details.fold > summary .fold-act .btn{padding:5px 10px!important;font-size:12px!important}.grab-long{display:none}}
 .tnotes{display:flex;flex-direction:column;gap:10px}
-.nchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.nchips::-webkit-scrollbar{display:none}
+.nchips{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:6px;padding:2px 0 12px}.nchips::-webkit-scrollbar{display:none}
 .nchip-t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}.nchip-t small{font-size:11px;font-weight:500;opacity:.8}.nck{font-size:12px;font-weight:800}
 .ntag.today{background:var(--accent);color:var(--accent-ink,#fff)}.nshow{margin:0 0 8px}
 #tn-day{flex:0 0 auto;max-width:42%;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:10px 8px;font:inherit;color:var(--ink)}
 .tnote-add{flex-wrap:nowrap}
-.nchip{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 13px/1.2 inherit;cursor:pointer}
+.nchip{position:relative;justify-content:center;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 13px/1.2 inherit;cursor:pointer}
 .nchip.empty{color:var(--faint)}.nchip.on{background:var(--brown,#5a3a22);border-color:var(--brown,#5a3a22);color:#fff}
 .nct{background:var(--accent);color:var(--accent-ink,#fff);border-radius:999px;font-size:11px;padding:1px 6px;font-weight:800}.nchip.on .nct{background:#fff;color:var(--brown,#5a3a22)}
+.nchips .nchip{border-radius:12px;padding:6px 4px;font-size:13.5px;background:transparent;border:1.5px dashed var(--line);color:var(--faint)}
+.nchips .nchip.on{background:color-mix(in srgb,#c98a0c 14%,var(--panel));border:1.5px solid color-mix(in srgb,#c98a0c 45%,var(--line));color:var(--ink)}
+.nchips .nchip-t{align-items:center;text-align:center}.nchips .nck{display:none}
+.nchips .nct{position:absolute;top:-6px;right:-4px;background:#c98a0c;color:#fff;font-size:10.5px;padding:1px 5px}
+.nchips .nchip:not(.on) .nct{background:var(--faint)}
+.ngroup{display:flex;flex-direction:column;gap:8px}.ngroup+.ngroup{margin-top:6px}
+.pool-full{display:flex;align-items:center;gap:10px;padding:12px 16px;border:1.5px dashed var(--line);border-radius:14px;color:var(--muted);font-weight:700}.pool-full .hint{margin-left:auto;font-weight:600}
+.nhead{margin:4px 2px 0;font:800 12px/1.2 inherit;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.nhead.today{color:var(--accent)}
+.tnote{position:relative;padding-right:34px!important}.tnote>.x{position:absolute;top:6px;right:6px;border:0;background:transparent;color:var(--faint);font-size:18px;cursor:pointer}
+.tnote p{margin:0}.nlist{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}.nlist li{line-height:1.4}
+.nby{margin-top:6px;font-size:11.5px;color:var(--faint);font-weight:600}
 .ntag{font-size:11.5px;font-weight:700;background:#efe3d3;color:#6b4a2e;border-radius:999px;padding:2px 8px}
 .nempty{margin:2px 0 10px}
 details.fold{gap:0!important}
@@ -1294,14 +1305,14 @@ function rainWin(h,date){ if(!h||!h.time) return ""; const v=[]; for(let x=0;x<2
 async function refreshWx(t,force){
   const days=t.days||[]; if(!days.length||isPast(t)||WXbusy[t.id]) return; const td=today();
   const span=Math.round((new Date(days[0].date+"T12:00")-new Date(td+"T12:00"))/864e5); if(span>15) return;
-  if(!force&&t.weatherAt&&Date.now()-Date.parse(t.weatherAt)<3*36e5) return;
+  if(!force&&t.wxV===2&&t.weatherAt&&Date.now()-Date.parse(t.weatherAt)<3*36e5) return;
   const spots=days.map((d,i)=>wxSpot(t,i)); if(!spots.some(Boolean)) return; WXbusy[t.id]=1;
   try{ const fall=spots.find(Boolean); const pts=spots.map(x=>x||fall);
     const u=`https://api.open-meteo.com/v1/forecast?latitude=${pts.map(p=>p.lat.toFixed(3)).join(",")}&longitude=${pts.map(p=>p.lng.toFixed(3)).join(",")}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&hourly=precipitation_probability&temperature_unit=fahrenheit&timezone=auto&start_date=${days[0].date}&end_date=${days[days.length-1].date}`;
     const j=await (await fetch(u)).json(); const arr=Array.isArray(j)?j:[j]; const old=t.weather||[];
     const out=days.map((d,i)=>{ const r=arr[i]&&arr[i].daily; if(!r) return null; const k=r.time.indexOf(d.date); if(k<0||r.temperature_2m_max[k]==null) return null;
       const prev=old.find(w=>w.date===d.date)||{}; return {date:d.date,hi:Math.round(r.temperature_2m_max[k]),lo:Math.round(r.temperature_2m_min[k]),rain:r.precipitation_probability_max[k]??0,rainHrs:rainWin(arr[i].hourly,d.date),summary:WXC[r.weather_code[k]]||"",place:prev.place||""}; }).filter(Boolean);
-    if(out.length){ t.weather=out; t.weatherAsOf=td; t.weatherAt=new Date().toISOString(); save(t.id); if(view==="plan"&&curId===t.id&&!document.querySelector(".scrim,.ghost-card")){ const y=window.scrollY; render(); window.scrollTo(0,y); } }
+    if(out.length){ t.weather=out; t.wxV=2; t.weatherAsOf=td; t.weatherAt=new Date().toISOString(); save(t.id); if(view==="plan"&&curId===t.id&&!document.querySelector(".scrim,.ghost-card")){ const y=window.scrollY; render(); window.scrollTo(0,y); } }
   }catch(e){} finally{ delete WXbusy[t.id]; } }
 /* collapsible sections remember open/closed per trip */
 function foldKey(k){ return "triphub.fold."+(curId||"")+"."+k; }
@@ -1628,15 +1639,15 @@ function poolHTML(t,pool,days){
   if(days.length){
     groups=days.map((d,i)=>({k:"d"+(i+1),label:`<span class="dot" style="background:${dayColor(i+1)}"></span><span>${dayOpt(d,i)}</span>`,items:pool.filter(p=>{const f=fits.get(p.id); return f&&f.d===i+1;}).sort((a,b)=>fits.get(a.id).extra-fits.get(b.id).extra)}));
     const none=pool.filter(p=>!fits.get(p.id)); if(none.length) groups.push({k:"none",label:`<span class="dot" style="background:var(--faint)"></span><span>Not on the map yet</span>`,items:none});
-    groups=groups.filter(g=>g.items.length);
+    groups.forEach(g=>{ if(!g.items.length&&g.k[0]==="d") g.full=true; }); groups=groups.filter(g=>g.items.length||g.full);
   } else {
     groups=Object.keys(KINDS).map(k=>({k,label:`<span class="dot" style="background:var(${KINDS[k].c})"></span><span>${esc(KIND_PL[k]||KINDS[k].l)}</span>`,items:pool.filter(p=>(KINDS[p.kind]?p.kind:"other")===k)})).filter(g=>g.items.length);
   }
   const tdi=days.findIndex(d=>d.date===localISO());
-  const keys=groups.map(g=>g.k); const pref=PLACE_OPEN[t.id]===null?null:keys.includes(PLACE_OPEN[t.id])?PLACE_OPEN[t.id]:(tdi>=0&&keys.includes("d"+(tdi+1))?"d"+(tdi+1):keys[0]);
+  const keys=groups.filter(g=>!g.full).map(g=>g.k); const pref=PLACE_OPEN[t.id]===null?null:keys.includes(PLACE_OPEN[t.id])?PLACE_OPEN[t.id]:(tdi>=0&&keys.includes("d"+(tdi+1))?"d"+(tdi+1):keys[0]);
   const byDay=!!days.length;
-  return `${days.length?`<p class="pool-help"><span class="hint">Grouped by the day each place fits best</span><button type="button" class="info-i" data-ptip aria-label="How is this picked?">i</button></p><p class="tip" id="poolTip" hidden>Each place sits under the day where it adds the least travel without making a ticket late, arriving after closing or ending after 10 PM. "+X min" is the extra travel it adds, and places are sorted from least to most. If a place still clashes with something that day (like a show time or a late finish), it shows a warning so you can decide. Tap + Add to put it on that day. During the trip, today's day opens first.</p>`:""}
-  <div class="list pool-list" data-list="0">${groups.map(g=>`<details class="pool-g" name="placeacc" data-poolg="${g.k}" ${g.k===pref?"open":""}><summary>${g.label}<b>${g.items.length}</b><span class="chev" aria-hidden="true">▾</span></summary><div class="pool-rows">${g.items.map(p=>row(p,!byDay)).join("")}</div></details>`).join("")}</div>`;
+  return `${days.length?`<p class="pool-help"><span class="hint">Grouped by the day each place fits best</span><button type="button" class="info-i" data-ptip aria-label="How is this picked?">i</button></p><p class="tip" id="poolTip" hidden>Each place sits under the day where it adds the least travel without making a ticket late, arriving after closing or ending after 10 PM. "+X min" is the extra travel it adds, and places are sorted from least to most. If a place still clashes with something that day (like a show time or a late finish), it shows a warning so you can decide. Tap + Add to put it on that day. A day marked "Day is full" has no room left (for example, adding anything would make you late for a ticket), so no ideas are listed under it. During the trip, today's day opens first.</p>`:""}
+  <div class="list pool-list" data-list="0">${groups.map(g=>g.full?`<div class="pool-g pool-full">${g.label}<span class="hint">Day is full</span></div>`:`<details class="pool-g" name="placeacc" data-poolg="${g.k}" ${g.k===pref?"open":""}><summary>${g.label}<b>${g.items.length}</b><span class="chev" aria-hidden="true">▾</span></summary><div class="pool-rows">${g.items.map(p=>row(p,!byDay)).join("")}</div></details>`).join("")}</div>`;
 }
 const NOTE_OFF={};
 const dShort=dt=>new Date(dt+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
@@ -1645,14 +1656,17 @@ function noteDayLbl(t,d){ if(!d) return "Whole trip"; const dd=(t.days||[])[d-1]
 function noteOff(t){ return NOTE_OFF[t.id]||(NOTE_OFF[t.id]=new Set()); }
 function noteAddDay(t){ const days=t.days||[], off=noteOff(t); const on=[0,...days.map((d,i)=>i+1)].filter(d=>!off.has(d));
   if(on.length===1) return on[0]; const ti=days.findIndex(d=>d.date===localISO()); return ti>=0?ti+1:0; }
+function noteBody(txt){ const lines=(txt||"").split(/\n+/).map(x=>x.trim()).filter(Boolean); const bl=lines.filter(x=>/^[•\-*]\s/.test(x));
+  if(bl.length>=2){ const head=lines.filter(x=>!/^[•\-*]\s/.test(x)); return (head.length?`<p>${head.map(linkify).join("<br>")}</p>`:"")+`<ul class="nlist">${bl.map(x=>`<li>${linkify(x.replace(/^[•\-*]\s+/,""))}</li>`).join("")}</ul>`; }
+  return `<p>${linkify(txt)}</p>`; }
 function notesHTML(t){ const ns=(t.notes||[]).map((n,i)=>({n,i})), days=t.days||[], off=noteOff(t), cnt=d=>ns.filter(x=>(x.n.day||0)===d).length, ti=days.findIndex(d=>d.date===localISO())+1;
-  const chips=[0,...days.map((d,i)=>i+1)].map(d=>{ const dd=days[d-1]; return `<button type="button" class="nchip ${off.has(d)?"":"on"} ${cnt(d)?"":"empty"}" data-ntog="${d}" aria-pressed="${!off.has(d)}">${off.has(d)?"":`<span class="nck" aria-hidden="true">✓</span>`}<span class="nchip-t">${d?esc(dShort(dd.date)):"Whole trip"}${d?`<small>${esc(ti===d?"Today":dWk(dd.date))}</small>`:""}</span>${cnt(d)?`<span class="nct">${cnt(d)}</span>`:""}</button>`; }).join("");
+  const chips=[0,...days.map((d,i)=>i+1)].map(d=>{ const dd=days[d-1]; return `<button type="button" class="nchip ${off.has(d)?"":"on"} ${cnt(d)?"":"empty"}" data-ntog="${d}" aria-pressed="${!off.has(d)}">${off.has(d)?"":`<span class="nck" aria-hidden="true">✓</span>`}<span class="nchip-t">${d?`<small>${esc(ti===d?"Today":dWk(dd.date))}</small>${esc(dShort(dd.date))}`:`<small>Whole</small>trip`}</span>${cnt(d)?`<span class="nct">${cnt(d)}</span>`:""}</button>`; }).join("");
   const shown=ns.filter(x=>!off.has(x.n.day||0)).sort((a,b)=>(a.n.day||0)-(b.n.day||0)||a.i-b.i);
   const addDay=noteAddDay(t), hidden=ns.length-shown.length;
   const dayOpts=[0,...days.map((d,i)=>i+1)].map(d=>`<option value="${d}" ${d===addDay?"selected":""}>${esc(noteDayLbl(t,d))}</option>`).join("");
   return `${days.length?`<div class="nchips" role="group" aria-label="Show notes for">${chips}</div>`:""}
   ${off.size?`<p class="hint nshow">${hidden?hidden+" note"+(hidden===1?"":"s")+" hidden · ":""}<a href="#" id="nShowAll">Show all dates</a></p>`:""}
-  ${shown.length?`<div class="tnotes">${shown.map(({n,i})=>`<div class="tnote"><div class="tnote-m">${days.length?`<span class="ntag ${(n.day||0)===ti&&ti?"today":""}">${esc((n.day||0)===ti&&ti?"Today":noteDayLbl(t,n.day||0))}</span>`:""}<b>${esc(n.by||"Someone")}</b><button class="x" data-tndel="${i}" aria-label="Remove note">×</button></div><p>${linkify(n.text)}</p></div>`).join("")}</div>`:`<p class="hint nempty">${ns.length?"No notes for the dates you picked.":"No notes yet."}</p>`}
+  ${shown.length?`<div class="tnotes">${[...new Set(shown.map(x=>x.n.day||0))].map(d=>`<div class="ngroup"><h4 class="nhead ${d&&d===ti?"today":""}">${esc(d&&d===ti?"Today · "+noteDayLbl(t,d):d?noteDayLbl(t,d):"Whole trip")}</h4>${shown.filter(x=>(x.n.day||0)===d).map(({n,i})=>`<div class="tnote"><button class="x" data-tndel="${i}" aria-label="Remove note">×</button>${noteBody(n.text)}<div class="nby">${esc(n.by||"Someone")}</div></div>`).join("")}</div>`).join("")}</div>`:`<p class="hint nempty">${ns.length?"No notes for the dates you picked.":"No notes yet."}</p>`}
   <form class="tnote-add" id="tnAdd">${days.length?`<select id="tn-day" aria-label="Note is for">${dayOpts}</select>`:""}<textarea id="tn-text" rows="1" placeholder="Add a note" aria-label="New note"></textarea><button class="btn small primary">Add</button></form>`; }
 function cardHTML(p,r,dim,nDays,pin){
   const k=KINDS[p.kind]||KINDS.other; const flags=(r?r.flags:[]).filter(f=>f[0]!=="info"&&f[0]!=="free");
