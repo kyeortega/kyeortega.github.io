@@ -518,6 +518,7 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 
 
 .drop{position:relative;display:block;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--pc);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);margin:0 0 0 0}
+.clus{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:30px;padding:0 8px;border-radius:999px;background:var(--pc);color:#fff;font:800 13px var(--f-body);border:2.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer;white-space:nowrap}.clus.dim{opacity:.55}
 .drop b{position:absolute;inset:0;display:grid;place-items:center;transform:rotate(45deg);color:#fff;font:700 13px var(--f-body)}
 .drop.sel{transform:rotate(-45deg) scale(1.15)}
 .drop.dim{opacity:.6}
@@ -721,7 +722,7 @@ body.bfull-on{overflow:hidden}
 .wx-hi{color:#c2412a;font-weight:800}.wx-lo{color:#2f6fae;font-weight:800}
 .wx-rain{display:inline-flex;align-items:center;gap:3px;color:var(--muted)}.wx-rain svg{width:15px;height:15px}
 .wxm.rainy .wx-rain{color:#2f6fae}
-.wx-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:-4px}
+.wx-foot{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin-top:-4px}.wx-foot .hint{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wx-foot #wxRef{margin-left:auto;flex:none}
 .trip-pick{flex-wrap:nowrap!important;align-items:flex-start!important}
 .trip-pick .trip-name{min-width:0;overflow-wrap:normal;word-break:normal}
 @media (max-width:560px){.trip-pick .trip-name{font-size:26px}.trip-pick .pass-actions{gap:6px}.trip-pick .pass-actions .btn{padding:5px 9px!important;font-size:12px!important}}
@@ -763,7 +764,7 @@ details.fold:not([data-fold])[open] > summary .sec-ic{background:var(--accent);c
 details.fold.pack-sec > summary .pack-sum-l{flex:1 1 160px}
 @media (max-width:560px){#view details.fold > summary h2{font-size:19px!important}.sec-ic{width:34px;height:34px}}
 /* weather as even day tiles */
-.wx-mini{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
+.wx-mini{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;width:100%}
 .wxm{flex-direction:column;align-items:center!important;gap:1px!important;border-radius:14px!important;padding:7px 4px!important;text-align:center}
 .wxm .wx-temps{display:flex;gap:6px}
 .wxm .wx-rain{font-size:12.5px}
@@ -1032,7 +1033,7 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
       <path d="M33 33 v-5 a3 3 0 0 1 3-3 h8 a3 3 0 0 1 3 3 v5" fill="none" stroke="var(--brown)" stroke-width="3"/>
       <rect x="29" y="33" width="4" height="25" fill="var(--brown)"/><rect x="47" y="33" width="4" height="25" fill="var(--brown)"/>
       <path d="M22 37 v-0 a4 4 0 0 1 4-4 h3 v5 h-7z M58 37 a4 4 0 0 0-4-4 h-3 v5 h7z M22 54 a4 4 0 0 0 4 4 h3 v-5 h-7z M58 54 a4 4 0 0 1-4 4 h-3 v-5 h7z" fill="var(--brown)"/>
-    </svg><div><h1>PlanPort</h1><p>Plan the days, map the route, keep your travel notes.</p></div><button type="button" class="app-refresh" id="appRefresh" aria-label="Refresh" title="Refresh" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    </svg><div><h1>PlanPort</h1></div><button type="button" class="app-refresh" id="appRefresh" aria-label="Refresh" title="Refresh" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="top-r"><label class="tswitch" id="tswitch" hidden><span>Planning</span><select id="tripSel" aria-label="Switch trip"></select></label>
     <div class="tabs" role="tablist">
       <button role="tab" data-view="plan" aria-selected="true">Itinerary</button>
@@ -1300,19 +1301,19 @@ function rainWin(h,date){ if(!h||!h.time) return ""; const v=[]; for(let x=0;x<2
   const e=b+1; if(e-a>=14) return "most of the day";
   const f=x=>{ x=x%24; return (x%12||12)+(x<12?" AM":" PM"); }; const fs=f(a),fe=e>=24?"12 AM":f(e);
   const day=Math.max(...v.slice(7,21)); const rng=(fs.slice(-2)===fe.slice(-2)&&e<24?fs.slice(0,-3):fs)+"–"+fe;
-  if(e<=7||a>=21) return (a<7?"overnight ":"late ")+rng+(day<30?" · drier by day":"");
+  if(e<=7||a>=21) return "🌙 "+rng+(day<30?" · drier by day":"");
   return rng; }
 async function refreshWx(t,force){
   const days=t.days||[]; if(!days.length||isPast(t)||WXbusy[t.id]) return; const td=today();
   const span=Math.round((new Date(days[0].date+"T12:00")-new Date(td+"T12:00"))/864e5); if(span>15) return;
-  if(!force&&t.wxV===2&&t.weatherAt&&Date.now()-Date.parse(t.weatherAt)<3*36e5) return;
+  if(!force&&t.wxV===3&&t.weatherAt&&Date.now()-Date.parse(t.weatherAt)<3*36e5) return;
   const spots=days.map((d,i)=>wxSpot(t,i)); if(!spots.some(Boolean)) return; WXbusy[t.id]=1;
   try{ const fall=spots.find(Boolean); const pts=spots.map(x=>x||fall);
     const u=`https://api.open-meteo.com/v1/forecast?latitude=${pts.map(p=>p.lat.toFixed(3)).join(",")}&longitude=${pts.map(p=>p.lng.toFixed(3)).join(",")}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&hourly=precipitation_probability&temperature_unit=fahrenheit&timezone=auto&start_date=${days[0].date}&end_date=${days[days.length-1].date}`;
     const j=await (await fetch(u)).json(); const arr=Array.isArray(j)?j:[j]; const old=t.weather||[];
     const out=days.map((d,i)=>{ const r=arr[i]&&arr[i].daily; if(!r) return null; const k=r.time.indexOf(d.date); if(k<0||r.temperature_2m_max[k]==null) return null;
       const prev=old.find(w=>w.date===d.date)||{}; return {date:d.date,hi:Math.round(r.temperature_2m_max[k]),lo:Math.round(r.temperature_2m_min[k]),rain:r.precipitation_probability_max[k]??0,rainHrs:rainWin(arr[i].hourly,d.date),summary:WXC[r.weather_code[k]]||"",place:prev.place||""}; }).filter(Boolean);
-    if(out.length){ t.weather=out; t.wxV=2; t.weatherAsOf=td; t.weatherAt=new Date().toISOString(); save(t.id); if(view==="plan"&&curId===t.id&&!document.querySelector(".scrim,.ghost-card")){ const y=window.scrollY; render(); window.scrollTo(0,y); } }
+    if(out.length){ t.weather=out; t.wxV=3; t.weatherAsOf=td; t.weatherAt=new Date().toISOString(); save(t.id); if(view==="plan"&&curId===t.id&&!document.querySelector(".scrim,.ghost-card")){ const y=window.scrollY; render(); window.scrollTo(0,y); } }
   }catch(e){} finally{ delete WXbusy[t.id]; } }
 /* collapsible sections remember open/closed per trip */
 function foldKey(k){ return "triphub.fold."+(curId||"")+"."+k; }
@@ -1460,7 +1461,7 @@ function renderPlan(el){
   el.querySelectorAll("[data-addday]").forEach(b=>b.onclick=()=>openPlace(t,null,+b.dataset.addday));
   el.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{ snap(t); const d=+b.dataset.opt, s0=schedule(t,d); optimize(t,d).forEach((p,k)=>p.order=k); const s=schedule(t,d); lastDelta[d]=s.travel-s0.travel; activeDay=d; save(t.id); render(); toast(s0.travel-s.travel>0?"Day "+d+": saved "+dur(s0.travel-s.travel):(s.issues<s0.issues?"Day "+d+": fixed a timing conflict":"Day "+d+" is already the fastest order"),true); });
   el.querySelectorAll(".rank-i[data-pid], .card").forEach(c=>c.addEventListener("click",e=>{ if(c.dataset.dragged||e.target.closest("button,a,select,label")) return; const p=(t.places||[]).find(x=>x.id===c.dataset.pid); if(!p) return;
-    if(NARROW.matches&&c.closest(".day")&&selPlace!==p.id&&typeof LM!=="undefined"&&LM&&p.lat!=null&&!(document.querySelector(".plan-map")||{classList:{contains:()=>true}}).classList.contains("mini")){ selPlace=p.id; document.querySelectorAll(".card.sel").forEach(x=>x.classList.remove("sel")); c.classList.add("sel"); LM.panTo([p.lat,p.lng],{animate:true}); Object.keys(MK).forEach(k=>hlMarker(k,k===p.id)); try{ if(!localStorage.getItem("triphub.tapTip")){ toast("Shown on the map. Tap again for details"); localStorage.setItem("triphub.tapTip","1"); } }catch(_){} return; }
+    if(NARROW.matches&&c.closest(".day")&&selPlace!==p.id&&typeof LM!=="undefined"&&LM&&p.lat!=null&&!(document.querySelector(".plan-map")||{classList:{contains:()=>true}}).classList.contains("mini")){ selPlace=p.id; document.querySelectorAll(".card.sel").forEach(x=>x.classList.remove("sel")); c.classList.add("sel"); const mk=MK[p.id]; if(mk&&!mk._map) LM.setView([p.lat,p.lng],Math.max(LM.getZoom()+2,16),{animate:true}); else LM.panTo([p.lat,p.lng],{animate:true}); Object.keys(MK).forEach(k=>hlMarker(k,k===p.id)); try{ if(!localStorage.getItem("triphub.tapTip")){ toast("Shown on the map. Tap again for details"); localStorage.setItem("triphub.tapTip","1"); } }catch(_){} return; }
     openPlace(t,p);}));
   accAnchor(el);
   const mm=el.querySelector("#mapMini"); if(mm) mm.onclick=()=>{ const pm=el.querySelector(".plan-map"); const on=!pm.classList.contains("mini"); pm.classList.toggle("mini",on); mm.textContent=on?"Show map":"Hide map"; try{localStorage.setItem("triphub.mapMini",on?"1":"0");}catch(e){} setMapH(); if(!on&&LM) setTimeout(()=>LM.invalidateSize(),60); };
@@ -1511,8 +1512,8 @@ function focusStop(t,p){ selPlace=p.id; if(p.day&&p.day!==activeDay){ activeDay=
   document.querySelectorAll(".card.sel").forEach(c=>c.classList.remove("sel"));
   const c=document.querySelector(`.day .card[data-pid="${CSS.escape(p.id)}"]`)||document.querySelector(`.card[data-pid="${CSS.escape(p.id)}"]`);
   if(c){ c.classList.add("sel"); scrollToEl(c,"center"); flash(c); } else openPlace(t,p);
-  const m=MK[p.id]; if(m) m.openTooltip(); }
-function hlMarker(id,on){ const m=MK[id]; if(!m) return; const el=m.getElement(); if(el) el.classList.toggle("mk-hl",on); m.setZIndexOffset(on?3000:(selPlace===id?2000:1000)); if(on) m.openTooltip(); else if(!m.getTooltip()?.options.permanent) m.closeTooltip(); }
+  const m=MK[p.id]; if(m&&LM){ if(!m._map) LM.setView(m.getLatLng(),Math.max(LM.getZoom()+2,16)); setTimeout(()=>{ if(m._map) m.openTooltip(); },350); } }
+function hlMarker(id,on){ const m=MK[id]; if(!m||!m._map) return; const el=m.getElement(); if(el) el.classList.toggle("mk-hl",on); m.setZIndexOffset(on?3000:(selPlace===id?2000:1000)); if(on) m.openTooltip(); else if(!m.getTooltip()?.options.permanent) m.closeTooltip(); }
 function setScope(v){ mapScope=v; try{localStorage.setItem("triphub.mapscope",v);}catch(e){} }
 function markMapTabs(){ document.querySelectorAll("[data-md]").forEach(b=>b.classList.toggle("on",mapScope==="day"&&+b.dataset.md===activeDay)); document.querySelectorAll("[data-mscope]").forEach(b=>b.classList.toggle("on",mapScope==="all")); const t=trips[curId]; const m=$("#mapTot"); if(m&&t) m.textContent=mapTotText(t); }
 function mapTotText(t,sc){ const days=t.days||[]; if(mapScope==="all"){ let tr=0,k=0; days.forEach((_,i)=>{ const s=sc?sc[i]:schedule(t,i+1); if(s){ tr+=s.travel; k+=s.km; } }); return "All days · "+dur(tr)+" · "+mi(k); }
@@ -1539,7 +1540,7 @@ function daySection(t,d,n,s,fpass){
   return `<section class="day ${n===activeDay?"active":""} ${foldOpen("day"+n,true)?"":"folded"}" id="day-${n}" data-day="${n}">
     <button type="button" class="day-fold" data-dfold="${n}" aria-label="Show or hide Day ${n}" aria-expanded="${foldOpen("day"+n,true)}"><span class="chev" aria-hidden="true">▾</span></button>
     <div class="day-h" data-dayh="${n}">
-      <div class="day-eyebrow"><span class="dbadge" style="background:${dayColor(n)}">Day ${n}</span>${wxChip(w)}${w&&w.rainHrs?`<span class="wx-when">Rain most likely ${esc(w.rainHrs)}</span>`:""}</div>
+      <div class="day-eyebrow"><span class="dbadge" style="background:${dayColor(n)}">Day ${n}</span>${wxChip(w)}${w&&w.rainHrs?`<span class="wx-when">Rain most likely ${esc(w.rainHrs.replace("🌙","overnight"))}</span>`:""}</div>
       <div class="day-title"><div class="dt-col"><h2>${esc(longDate(d.date))}</h2><input class="day-name" data-dname="${n}" value="${esc(d.title||"")}" placeholder="Name this day (Downtown + theatre)" aria-label="Name for day ${n}"></div>${rows.length?`<span class="day-tot">${icon(LEGICON[t.mode||"drive"],16)} ${dur(s.travel)} · ${mi(s.km)}</span>`:""}</div>
       <div class="day-sub"><span class="endpoint"><span class="sq"></span>Start from ${esc(d.start?.name||"lodging")}</span>
       ${rows.length?`<span class="sum"><span class="flag info">${rows.length} stop${rows.length>1?"s":""}${delta?` · ${delta<0?"−":"+"}${dur(Math.abs(delta))} after your change`:""}</span>${b?`<span class="flag bad">${b} conflict${b>1?"s":""}</span>`:""}${wn?`<span class="flag warn">${wn} heads-up</span>`:""}${!b&&!wn?`<span class="flag good">Timing works</span>`:""}</span>`:""}</div>
@@ -1708,8 +1709,8 @@ const houseIcon=()=>L.divIcon({className:"",html:`<span class="lhouse"></span>`,
 function drawMap(t){
   const el=$("#map"); if(!el||!window.L) return;
   if(!LM||LM.getContainer()!==el){ if(LM) LM.remove();
-    LM=L.map(el,{zoomControl:false,attributionControl:true}); L.control.zoom({position:"bottomright"}).addTo(LM); L.control.scale({position:"bottomleft",maxWidth:110}).addTo(LM); TL=null; setTiles(); LL=L.layerGroup().addTo(LM); }
-  LL.clearLayers(); MK={};
+    LM=L.map(el,{zoomControl:false,attributionControl:true}); L.control.zoom({position:"bottomright"}).addTo(LM); L.control.scale({position:"bottomleft",maxWidth:110}).addTo(LM); TL=null; setTiles(); LL=L.layerGroup().addTo(LM); CLL=L.layerGroup().addTo(LM); LM.on("zoomend",recluster); }
+  LL.clearLayers(); if(CLL) CLL.clearLayers(); MK={}; CLM=[];
   TMODE=t.mode||"drive";
   const days=t.days||[]; const showDays=mapScope==="all"?days.map((_,i)=>i+1):[activeDay];
   const fitPts=[];
@@ -1725,10 +1726,26 @@ function drawMap(t){
       if(!c&&m!=="transit") queueLeg(a,b,m); }
     if(day) [day.start,day.end].filter((p,i,arr)=>p&&p.lat!=null&&(i===0||!arr[0]||p.name!==arr[0].name)).forEach(p=>L.marker([p.lat,p.lng],{icon:houseIcon(),zIndexOffset:500}).bindTooltip(p.name).addTo(LL));
     list.forEach((p,i)=>MK[p.id]=L.marker([p.lat,p.lng],{icon:dropIcon(i+1,col,selPlace===p.id,dim),zIndexOffset:selPlace===p.id?2000:dim?800:1000}).bindTooltip((mapScope==="all"?"Day "+d+" · ":"")+p.name,{permanent:mapScope==="day"&&list.length<=8&&(($("#map")||{}).clientWidth||0)>=480,direction:"right",offset:[12,-18],className:"lbl"}).on("click",()=>focusStop(t,p)).addTo(LL));
-    seq.forEach(p=>fitPts.push([p.lat,p.lng])); });
-  lastFit=fitPts; fitMap();
+    list.forEach((p,i)=>CLM.push({m:MK[p.id],n:i+1,col,d,dim,id:p.id}));
+    if(mapScope==="day"&&list.length){ const cx=list.reduce((a,p)=>a+p.lat,0)/list.length, cy=list.reduce((a,p)=>a+p.lng,0)/list.length;
+      const far=x=>kmBetween({lat:cx,lng:cy},x)>12&&list.every(p=>kmBetween(p,x)>6);
+      seq.forEach(p=>{ if(list.includes(p)||!far(p)) fitPts.push([p.lat,p.lng]); }); }
+    else seq.forEach(p=>fitPts.push([p.lat,p.lng])); });
+  lastFit=fitPts; fitMap(); setTimeout(recluster,0);
   setTimeout(()=>LM&&LM.invalidateSize(),60);
 }
+let CLL=null, CLM=[];
+function recluster(){ if(!LM||!CLL||!LL) return; CLL.clearLayers(); const z=LM.getZoom();
+  const items=CLM.filter(e=>e.m).map(e=>({e,pt:LM.latLngToLayerPoint(e.m.getLatLng())})); const used=new Set();
+  items.forEach((a,i)=>{ if(used.has(i)) return; const grp=[a]; used.add(i);
+    items.forEach((b,j)=>{ if(used.has(j)||b.e.d!==a.e.d||a.e.id===selPlace||b.e.id===selPlace) return; if(grp.some(g=>g.pt.distanceTo(b.pt)<30)){ grp.push(b); used.add(j); } });
+    if(grp.length<2||z>=18){ grp.forEach(g=>{ if(!LL.hasLayer(g.e.m)) LL.addLayer(g.e.m); }); return; }
+    grp.forEach(g=>{ if(LL.hasLayer(g.e.m)) LL.removeLayer(g.e.m); });
+    const ns=grp.map(g=>g.e.n).sort((x,y)=>x-y); const consec=ns.every((n,k)=>k===0||n===ns[k-1]+1); const lbl=consec?ns[0]+"–"+ns[ns.length-1]:grp.length+" stops";
+    const ll=grp.map(g=>g.e.m.getLatLng()); const c=L.latLng(ll.reduce((s2,x)=>s2+x.lat,0)/ll.length,ll.reduce((s2,x)=>s2+x.lng,0)/ll.length);
+    L.marker(c,{icon:L.divIcon({className:"",html:`<span class="clus${a.e.dim?" dim":""}" style="--pc:${a.e.col}">${lbl}</span>`,iconSize:[44,30],iconAnchor:[22,15]}),zIndexOffset:a.e.dim?850:1500})
+      .bindTooltip(`Stops ${ns.join(", ")} · tap to zoom in`,{direction:"top",offset:[0,-14]})
+      .on("click",()=>LM.fitBounds(L.latLngBounds(ll),{padding:[60,60],maxZoom:18})).addTo(CLL); }); }
 let mapScope="day", lastFit=[], TL=null, mapStyle="streets"; try{ mapStyle=localStorage.getItem("triphub.mapstyle2")||"streets"; mapScope=localStorage.getItem("triphub.mapscope")||"day"; }catch(e){}
 const DAYCOL=["#e6197e","#1a73e8","#0f9d58","#8e24aa","#f57c00","#00acc1","#d93025","#5d4037"];
 const dayColor=d=>DAYCOL[(d-1)%DAYCOL.length];
