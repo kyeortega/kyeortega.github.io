@@ -757,6 +757,12 @@ details.fold > summary .fold-act{flex:none;flex-wrap:nowrap}
 details.fold > summary > .chev{align-self:flex-start;margin-top:8px}
 @media (max-width:560px){#view details.fold > summary h2{font-size:19px!important;line-height:1.15}details.fold > summary .fold-act .btn{padding:5px 10px!important;font-size:12px!important}.grab-long{display:none}}
 .tnotes{display:flex;flex-direction:column;gap:10px}
+.nchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.nchips::-webkit-scrollbar{display:none}
+.nchip{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 13px/1.2 inherit;cursor:pointer}
+.nchip.empty{color:var(--faint)}.nchip.on{background:var(--brown,#5a3a22);border-color:var(--brown,#5a3a22);color:#fff}
+.nct{background:var(--accent);color:var(--accent-ink,#fff);border-radius:999px;font-size:11px;padding:1px 6px;font-weight:800}.nchip.on .nct{background:#fff;color:var(--brown,#5a3a22)}
+.ntag{font-size:11.5px;font-weight:700;background:#efe3d3;color:#6b4a2e;border-radius:999px;padding:2px 8px}
+.nempty{margin:2px 0 10px}
 details.fold{gap:0!important}
 details.fold[open] > summary{margin-bottom:14px}
 details.fold > :not(summary) + :not(summary){margin-top:14px}
@@ -1324,8 +1330,7 @@ function renderPlan(el){
     </section>
     <details class="sec o1 fold" id="s-tnotes" data-fold="notes" ${foldOpen("notes",false)?"open":""}>
       <summary class="sec-h fold-sum"><span class="sec-ic">${icon("M5 4h10l4 4v12H5zM15 4v4h4M8 12h8M8 16h6",20)}</span><span class="fold-l"><h2>Notes</h2><span class="hint">${(t.notes||[]).length?(t.notes.length+" note"+(t.notes.length===1?"":"s")):"No notes yet · shared with your travel buddies"}</span></span><span class="chev" aria-hidden="true">▾</span></summary>
-      ${(t.notes||[]).length?`<div class="tnotes">${t.notes.map((n,i)=>`<div class="tnote"><div class="tnote-m"><b>${esc(n.by||"Someone")}</b><span class="hint">${esc(n.at?new Date(n.at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"")}</span><button class="x" data-tndel="${i}" aria-label="Remove note">×</button></div><p>${linkify(n.text)}</p></div>`).join("")}</div>`:""}
-      <form class="tnote-add" id="tnAdd"><textarea id="tn-text" rows="1" placeholder="Put any reminders here" aria-label="New note"></textarea><button class="btn small primary">Add note</button></form>
+      ${notesHTML(t)}
     </details>
     ${allPacked&&!PACK_SHOW[t.id]?`<div class="sec o1 pack-done" id="s-pack"><span>✓ <b>You're all packed</b> <span class="muted">(${pack.length} items)</span></span><button type="button" class="btn small ghost" id="packShow">Show list</button></div>`:`
     <details class="sec o1 pack-sec fold" id="s-pack" data-fold="pack" ${foldOpen("pack",false)||PACK_SHOW[t.id]?"open":""}>
@@ -1402,7 +1407,8 @@ function renderPlan(el){
   el.querySelectorAll("details.fold > summary .fold-act").forEach(box=>box.addEventListener("click",e=>{ const a=e.target.closest("a[href]"); e.preventDefault(); if(a) window.open(a.href,"_blank","noopener"); }));
   el.querySelectorAll("[data-dfold]").forEach(b=>b.onclick=()=>{ const n=b.dataset.dfold, sec=b.closest(".day"); const open=sec.classList.toggle("folded")===false; setFold("day"+n,open); b.setAttribute("aria-expanded",open); });
   const tta=$("#tn-text"); if(tta) tta.oninput=()=>{ tta.style.height="auto"; tta.style.height=tta.scrollHeight+"px"; };
-  const tn=$("#tnAdd"); if(tn) tn.onsubmit=e=>{ e.preventDefault(); const v=$("#tn-text").value.trim(); if(!v) return; t.notes=t.notes||[]; t.notes.push({id:"n-"+Date.now().toString(36),text:v,by:MYNAME||(ME===GRAB_EMAIL?"Kye":ME.split("@")[0]),byEmail:ME,at:new Date().toISOString()}); save(t.id); render(); };
+  const tn=$("#tnAdd"); if(tn) tn.onsubmit=e=>{ e.preventDefault(); const v=$("#tn-text").value.trim(); if(!v) return; t.notes=t.notes||[]; const sl=noteSel(t); NOTE_SEL[t.id]=sl; t.notes.push({id:"n-"+Date.now().toString(36),day:sl==="all"?0:sl,text:v,by:MYNAME||(ME===GRAB_EMAIL?"Kye":ME.split("@")[0]),byEmail:ME,at:new Date().toISOString()}); save(t.id); render(); };
+  el.querySelectorAll("[data-nsel]").forEach(b=>b.onclick=()=>{ const v=b.dataset.nsel; NOTE_SEL[t.id]=v==="all"?"all":+v; const y=window.scrollY; render(); window.scrollTo(0,y); });
   el.querySelectorAll("[data-tndel]").forEach(b=>b.onclick=()=>{ t.notes.splice(+b.dataset.tndel,1); save(t.id); render(); toast("Note removed"); });
   el.querySelectorAll("[data-openpack]").forEach(a=>a.addEventListener("click",e=>{ e.preventDefault(); const x=$("#s-pack"); if(x){ x.open=true; x.scrollIntoView({behavior:"smooth",block:"start"}); } }));
   el.querySelectorAll("[data-pkdel]").forEach(b=>b.onclick=e=>{ e.preventDefault(); myPack(t).splice(+b.dataset.pkdel,1); save(t.id); render(); });
@@ -1608,6 +1614,17 @@ function poolHTML(t,pool,days){
   return `${days.length?`<p class="pool-help"><span class="hint">Grouped by the day each place fits best</span><button type="button" class="info-i" data-ptip aria-label="How is this picked?">i</button></p><p class="tip" id="poolTip" hidden>Each place sits under the day where it adds the least travel without making a ticket late, arriving after closing or ending after 10 PM. "+X min" is the extra travel it adds, and places are sorted from least to most. If a place still clashes with something that day (like a show time or a late finish), it shows a warning so you can decide. Tap + Add to put it on that day. During the trip, today's day opens first.</p>`:""}
   <div class="list pool-list" data-list="0">${groups.map(g=>`<details class="pool-g" name="placeacc" data-poolg="${g.k}" ${g.k===pref?"open":""}><summary>${g.label}<b>${g.items.length}</b><span class="chev" aria-hidden="true">▾</span></summary><div class="pool-rows">${g.items.map(p=>row(p,!byDay)).join("")}</div></details>`).join("")}</div>`;
 }
+const NOTE_SEL={};
+function noteDayLbl(t,d){ if(!d) return "Whole trip"; const dd=(t.days||[])[d-1]; return "Day "+d+(dd&&dd.date?" · "+new Date(dd.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"}):""); }
+function noteSel(t){ if(NOTE_SEL[t.id]!=null) return NOTE_SEL[t.id]; const days=t.days||[], ns=t.notes||[]; const ti=days.findIndex(d=>d.date===localISO()); if(ti>=0) return ti+1;
+  const firstD=days.findIndex((d,i)=>ns.some(n=>(n.day||0)===i+1)); if(firstD>=0) return firstD+1; return ns.length?0:(days.length?1:0); }
+function notesHTML(t){ const ns=(t.notes||[]).map((n,i)=>({n,i})), days=t.days||[], sel=noteSel(t), cnt=d=>ns.filter(x=>(x.n.day||0)===d).length;
+  const chips=[0,...days.map((d,i)=>i+1)].map(d=>`<button type="button" class="nchip ${sel===d?"on":""} ${cnt(d)?"":"empty"}" data-nsel="${d}" aria-pressed="${sel===d}">${esc(d?"Day "+d:"Whole trip")}${cnt(d)?`<span class="nct">${cnt(d)}</span>`:""}</button>`).join("")+(ns.length>1?`<button type="button" class="nchip ${sel==="all"?"on":""}" data-nsel="all" aria-pressed="${sel==="all"}">All<span class="nct">${ns.length}</span></button>`:"");
+  const shown=sel==="all"?[...ns].sort((a,b)=>(a.n.day||0)-(b.n.day||0)):ns.filter(x=>(x.n.day||0)===sel);
+  const addDay=sel==="all"?0:sel;
+  return `${days.length?`<div class="nchips" role="group" aria-label="Notes for">${chips}</div>`:""}
+  ${shown.length?`<div class="tnotes">${shown.map(({n,i})=>`<div class="tnote"><div class="tnote-m"><b>${esc(n.by||"Someone")}</b><span class="hint">${esc(n.at?new Date(n.at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"")}</span>${sel==="all"&&days.length?`<span class="ntag">${esc(noteDayLbl(t,n.day||0))}</span>`:""}<button class="x" data-tndel="${i}" aria-label="Remove note">×</button></div><p>${linkify(n.text)}</p></div>`).join("")}</div>`:`<p class="hint nempty">No notes for ${esc(addDay?noteDayLbl(t,addDay):"the whole trip")} yet.</p>`}
+  <form class="tnote-add" id="tnAdd"><textarea id="tn-text" rows="1" placeholder="${esc(days.length?"Add a note for "+(addDay?noteDayLbl(t,addDay):"the whole trip"):"Put any reminders here")}" aria-label="New note"></textarea><button class="btn small primary">Add note</button></form>`; }
 function cardHTML(p,r,dim,nDays,pin){
   const k=KINDS[p.kind]||KINDS.other; const flags=(r?r.flags:[]).filter(f=>f[0]!=="info"&&f[0]!=="free");
   const tags=[]; if(p.fixed){} else if(p.ticket) tags.push(["info","Book ahead"]); if(p.reddit) tags.push(["good","Reddit #"+p.reddit]);
