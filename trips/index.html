@@ -1875,8 +1875,8 @@ function openPlace(t,p,day){
     if(isNew){ const sg=s.querySelector("#pd-sugg"), pk=s.querySelector("#pd-picked"); let tmr=null, seq=0, picked=null;
       const showPick=()=>{ pk.hidden=!picked; if(picked){ pk.innerHTML=`📍 <b>${esc(picked.name)}</b>${picked.addr?" · "+esc(picked.addr):""} ✓ <a href="#" id="pd-unpick">Change</a>`; pk.querySelector("#pd-unpick").onclick=e=>{ e.preventDefault(); picked=null; s.querySelector("#f-lat").value=""; s.querySelector("#f-lng").value=""; p.addr=""; showPick(); nm.focus(); nm.dispatchEvent(new Event("input")); }; } };
       nm.addEventListener("input",()=>{ clearTimeout(tmr); if(picked) return; const q=nm.value.trim(); if(q.length<3){ sg.hidden=true; return; }
-        tmr=setTimeout(async()=>{ const my=++seq; const res=await geoSuggest(t,q); if(my!==seq||picked) return;
-          sg.innerHTML=res.length?res.map((r,i)=>`<button type="button" class="pd-sg" data-sg="${i}"><b>${esc(r.name)}</b><small>${esc(r.addr||"")}</small></button>`).join("")+`<p class="hint pd-sgh">Not listed? Just tap Add; you can fix the pin later.</p>`:`<p class="hint pd-sgh">No matches yet. Try adding the street or city.</p>`; sg.hidden=false;
+        tmr=setTimeout(async()=>{ const my=++seq; const res=await geoSuggest(t,q,+s.querySelector("#f-day").value||day||0); if(my!==seq||picked) return;
+          sg.innerHTML=res.length?res.map((r,i)=>`<button type="button" class="pd-sg" data-sg="${i}"><b>${esc(r.name)}</b><small>${esc(r.addr||"")}${r.km!=null?" · "+esc(mi(r.km))+" away":""}</small></button>`).join("")+`<p class="hint pd-sgh">Not listed? Just tap Add; you can fix the pin later.</p>`:`<p class="hint pd-sgh">Nothing by that name near your trip. Try the street address, or tap Add and fix the pin later.</p>`; sg.hidden=false;
           sg.querySelectorAll("[data-sg]").forEach(b=>b.onclick=()=>{ const r=res[+b.dataset.sg]; picked=r; nm.value=r.name; s.querySelector("#f-lat").value=r.lat; s.querySelector("#f-lng").value=r.lng; p.addr=r.addr||""; gl.href=gUrl(t,{name:r.name,addr:r.addr}); sg.hidden=true; showPick(); }); },350); }); }
     s.querySelector("#f-locbtn").onclick=()=>{ const f=s.querySelector("#f-locfind"); f.hidden=!f.hidden; if(!f.hidden) s.querySelector("#f-locq").focus(); };
     const findLoc=async()=>{ const q=s.querySelector("#f-locq").value.trim()||nm.value.trim(); if(!q) return; const st=s.querySelector("#f-locst"); st.textContent="Looking it up…";
@@ -1909,11 +1909,20 @@ function tripAutoName(picks,mode,start,cities){ if(!picks.length) return ""; let
   return autoName({state:main,start,region:mode==="intl"?"international":main==="Florida"?"florida":"states",cities}); }
 const tipBtn=(id,txt)=>`<button type="button" class="info-i" data-tip="${id}" aria-label="What's this?" aria-expanded="false">i</button></span><span class="tip" id="tip-${id}" hidden>${txt}</span>`;
 const gUrl=(t,p)=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([p.name,p.addr||(t.cities||[])[0]||mainPlace(t)].filter(Boolean).join(", "));
-async function geoSuggest(t,q){ const ref=(t.places||[]).find(x=>x.lat!=null)||(t.days||[]).map(d=>d.start).find(x=>x&&x.lat!=null); const bias=ref?`&lat=${ref.lat}&lon=${ref.lng}`:"";
-  try{ const r=await fetch("https://photon.komoot.io/api/?limit=6&lang=en&q="+encodeURIComponent(q)+bias); if(!r.ok) return []; const j=await r.json();
-    const seen=new Set(); return (j.features||[]).map(f=>{ const pr=f.properties||{}; const street=pr.street?((pr.housenumber?pr.housenumber+" ":"")+pr.street):""; const addr=[street,pr.city||pr.town||pr.village||pr.county,pr.state].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(", ");
-      return {name:pr.name||street||q,addr,lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}; }).filter(x=>{ const k=x.name+"|"+x.addr; if(seen.has(k)) return false; seen.add(k); return true; }).slice(0,5);
-  }catch(e){ return []; } }
+function tripArea(t,day){ const pts=[...(t.places||[]),...(t.days||[]).flatMap(d=>[d.start,d.end])].filter(x=>x&&x.lat!=null&&Math.abs(x.lat)>0.01);
+  const near=day?dayPlaces(t,day).filter(x=>x.lat!=null):[]; const ref=(near.length?near:pts); if(!ref.length) return null;
+  const c={lat:ref.reduce((a,x)=>a+x.lat,0)/ref.length,lng:ref.reduce((a,x)=>a+x.lng,0)/ref.length};
+  const la=pts.map(x=>x.lat), lo=pts.map(x=>x.lng), pad=0.35; return {c,bbox:[Math.min(...lo)-pad,Math.min(...la)-pad,Math.max(...lo)+pad,Math.max(...la)+pad]}; }
+const kmBetween=(a,b)=>{ const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r; const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
+async function geoSuggest(t,q,day){ const ar=tripArea(t,day); const get=async u=>{ try{ const r=await fetch(u,{headers:{"Accept":"application/json"}}); return r.ok?await r.json():null; }catch(e){ return null; } };
+  const lab=pr=>{ const street=pr.street?((pr.housenumber?pr.housenumber+" ":"")+pr.street):""; return [street,pr.city||pr.town||pr.village||pr.county,pr.state].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(", "); };
+  let out=[];
+  const j=await get("https://photon.komoot.io/api/?limit=10&lang=en&q="+encodeURIComponent(q)+(ar?`&lat=${ar.c.lat}&lon=${ar.c.lng}&bbox=${ar.bbox.map(x=>x.toFixed(4)).join(",")}`:""));
+  if(j&&j.features) out=j.features.map(f=>{ const pr=f.properties||{}; return {name:pr.name||lab(pr)||q,addr:lab(pr),lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}; });
+  if(!out.length&&ar){ const [w,so,e,n]=ar.bbox; const k=await get(`https://nominatim.openstreetmap.org/search?format=json&limit=8&bounded=1&viewbox=${w},${n},${e},${so}&q=`+encodeURIComponent(q));
+    if(Array.isArray(k)) out=k.map(x=>({name:(x.name||x.display_name.split(",")[0]),addr:x.display_name.split(",").slice(1,4).join(",").trim(),lat:+x.lat,lng:+x.lon})); }
+  if(ar){ out.forEach(x=>x.km=kmBetween(ar.c,x)); out=out.filter(x=>x.km<120).sort((a,b)=>a.km-b.km); }
+  const seen=new Set(); return out.filter(x=>{ const k2=x.name+"|"+x.addr; if(seen.has(k2)) return false; seen.add(k2); return true; }).slice(0,5); }
 async function geoFind(t,q,near){ const ctx=[(t.cities||[]).join(" "),t.state==="District of Columbia"?"Washington DC":t.state].filter(Boolean);
   const ref=near||(t.places||[]).find(x=>x.lat!=null)||null; const bias=ref?`&lat=${ref.lat}&lon=${ref.lng}`:"";
   const get=async u=>{ try{ const r=await fetch(u,{headers:{"Accept":"application/json"}}); return r.ok?await r.json():null; }catch(e){ return null; } };
