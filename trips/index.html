@@ -1498,7 +1498,7 @@ function renderPlan(el){
          <button class="mc" id="expandMap" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ex" d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/><path class="cl" d="M6 6l12 12M18 6 6 18"/></svg></button>
        </div>
        <div class="map-pop" id="mapPop" hidden>
-         <label class="mp-row"><span>Map style</span><select id="mapStyle"><option value="green">Green</option><option value="voyager">Soft color</option><option value="light">Light gray</option><option value="streets">Streets</option><option value="osm">OpenStreetMap</option><option value="satellite">Satellite</option><option value="terrain">Terrain</option></select></label>
+         <label class="mp-row"><span>Map style</span><select id="mapStyle"><option value="green">Green</option><option value="light">Light gray</option><option value="streets">Streets</option><option value="osm">OpenStreetMap</option><option value="satellite">Satellite</option><option value="terrain">Terrain</option></select></label>
          <label class="mp-row mp-chk"><input type="checkbox" id="mapIdeas" ${mapIdeas?"checked":""}><span>Show other places<small>Ideas and other days' stops</small></span></label>
          <div class="mp-row"><span>Getting around</span><div class="modes" role="group" aria-label="How you get around">${Object.entries(MODES).map(([k,l])=>`<button class="${(t.mode||"drive")===k?"on":""}" data-mode="${k}" aria-pressed="${(t.mode||"drive")===k}">${l}</button>`).join("")}</div></div>
          <p class="mp-note">Drive and walk times come from OpenStreetMap routing (no live traffic) plus a few minutes to park. Transit times are estimates; use Directions for real schedules.</p>
@@ -1846,13 +1846,12 @@ let mapIdeas=false; let mapScope="day", lastFit=[], TL=null, mapStyle="streets";
 const DAYCOL=["#e6197e","#1a73e8","#0f9d58","#8e24aa","#f57c00","#00acc1","#d93025","#5d4037"];
 const dayColor=d=>DAYCOL[(d-1)%DAYCOL.length];
 const TILES={green:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, HERE, Garmin, FAO, NOAA, USGS, &copy; OpenStreetMap contributors",19],
-  voyager:["https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png","&copy; OpenStreetMap contributors &copy; CARTO",20],
   streets:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors",19],
   osm:["https://tile.openstreetmap.org/{z}/{x}/{y}.png",'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',19],
   light:["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors",16],
   satellite:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, Maxar, Earthstar Geographics",19],
   terrain:["https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",'&copy; OpenStreetMap contributors, SRTM | &copy; <a href="https://opentopomap.org">OpenTopoMap</a>',17]};
-function setTiles(){ if(!LM) return; if(TL) LM.removeLayer(TL); const [u,a,z]=TILES[mapStyle]||TILES.streets; TL=L.tileLayer(u,{maxZoom:19,maxNativeZoom:z,attribution:a,subdomains:"abcd",r:""}).addTo(LM); }
+function setTiles(){ if(!LM) return; if(!TILES[mapStyle]) mapStyle="green"; if(TL) LM.removeLayer(TL); const [u,a,z]=TILES[mapStyle]||TILES.streets; TL=L.tileLayer(u,{maxZoom:19,maxNativeZoom:z,attribution:a,subdomains:"abcd",r:""}).addTo(LM); }
 function fitMap(which){ if(!LM) return; const pts=which==="lodging"?lodgingPts():lastFit;
   if(pts.length>1) LM.fitBounds(pts,{padding:[40,40],maxZoom:16}); else if(pts.length) LM.setView(pts[0],15); else LM.setView([33.75,-84.39],4); }
 function lodgingPts(){ const t=trips[curId]; const d=(t&&t.days||[])[activeDay-1]; return d&&d.end&&d.end.lat!=null?[[d.end.lat,d.end.lng]]:lastFit; }
