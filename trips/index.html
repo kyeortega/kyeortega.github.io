@@ -1827,7 +1827,7 @@ let OH_Q=null; function ohQueue(t){ if(OH_Q) return; const list=(t.places||[]).f
 function hoursLine(t,p){ if(p.hoursTxt) return esc(p.hoursTxt); if(p.oh) return esc(ohPretty(p.oh)); if(p.open||p.close){ const dd=(t.days||[])[(p.day||0)-1]; return `${dd?esc(new Date(dd.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"}))+": ":""}${p.open?fmtS(toMin(p.open)):"?"} – ${p.close?fmtS(toMin(p.close)):"late"}`; } return ""; }
 const DUR_CH=[[15,"15 min"],[30,"30 min"],[45,"45 min"],[60,"1 h"],[90,"1½ h"],[120,"2 h"],[180,"3 h"]];
 function openPlace(t,p,day){
-  const isNew=!p; p=p||{id:"p-"+Math.random().toString(36).slice(2,9),kind:"gem",day:day||0,order:day?dayPlaces(t,day).length:0};
+  const isNew=!p; p=p||{id:"p-"+Math.random().toString(36).slice(2,9),kind:"other",day:day||0,order:day?dayPlaces(t,day).length:0};
   selPlace=p.id; const k=KINDS[p.kind]||KINDS.other;
   const hrs=hoursLine(t,p), fx=toMin(p.fixed);
   const cost=p.cost===0||p.cost==="0"?"Free":p.cost!=null&&p.cost!==""?`$${(+p.cost).toFixed(2).replace(/\.00$/,"")} per person`:"";
@@ -1872,12 +1872,14 @@ function openPlace(t,p,day){
     s.querySelectorAll("[data-pdur]").forEach(b=>b.onclick=()=>{ s.querySelectorAll("[data-pdur]").forEach(x=>x.classList.toggle("on",x===b)); s.querySelector("#f-dur").value=b.dataset.pdur; });
     const nm=s.querySelector("#f-name"), gl=s.querySelector("#f-gmap"); nm.addEventListener("input",()=>{ gl.hidden=!nm.value.trim(); gl.href=gUrl(t,{name:nm.value.trim()}); });
     const cd=s.querySelector("#pd-chday"); if(cd) cd.onclick=e=>{ e.preventDefault(); s.querySelector("#pd-addto").hidden=true; s.querySelector("#pd-daywrap").hidden=false; };
-    if(isNew){ const sg=s.querySelector("#pd-sugg"), pk=s.querySelector("#pd-picked"); let tmr=null, seq=0, picked=null;
-      const showPick=()=>{ pk.hidden=!picked; if(picked){ pk.innerHTML=`📍 <b>${esc(picked.name)}</b>${picked.addr?" · "+esc(picked.addr):""} ✓ <a href="#" id="pd-unpick">Change</a>`; pk.querySelector("#pd-unpick").onclick=e=>{ e.preventDefault(); picked=null; s.querySelector("#f-lat").value=""; s.querySelector("#f-lng").value=""; p.addr=""; showPick(); nm.focus(); nm.dispatchEvent(new Event("input")); }; } };
+    if(isNew){ const sg=s.querySelector("#pd-sugg"), pk=s.querySelector("#pd-picked"); let tmr=null, seq=0, picked=null, kindSet=false;
+      s.querySelector("#f-kind").addEventListener("change",()=>{ kindSet=true; });
+      nm.addEventListener("input",()=>{ if(kindSet) return; const kd=kindFromName(nm.value); s.querySelector("#f-kind").value=kd||"other"; });
+      const showPick=()=>{ pk.hidden=!picked; if(picked){ const kl=(KINDS[s.querySelector("#f-kind").value]||KINDS.other).l; pk.innerHTML=`📍 <b>${esc(picked.name)}</b>${picked.addr?" · "+esc(picked.addr):""} ✓ <span class="ktag">${esc(kl)}</span> <a href="#" id="pd-unpick">Change</a>`; pk.querySelector("#pd-unpick").onclick=e=>{ e.preventDefault(); picked=null; s.querySelector("#f-lat").value=""; s.querySelector("#f-lng").value=""; p.addr=""; showPick(); nm.focus(); nm.dispatchEvent(new Event("input")); }; } };
       nm.addEventListener("input",()=>{ clearTimeout(tmr); if(picked) return; const q=nm.value.trim(); if(q.length<3){ sg.hidden=true; return; }
         tmr=setTimeout(async()=>{ const my=++seq; const res=await geoSuggest(t,q,+s.querySelector("#f-day").value||day||0); if(my!==seq||picked) return;
           sg.innerHTML=res.length?res.map((r,i)=>`<button type="button" class="pd-sg" data-sg="${i}"><b>${esc(r.name)}</b><small>${esc(r.addr||"")}${r.km!=null?" · "+esc(mi(r.km))+" away":""}</small></button>`).join("")+`<p class="hint pd-sgh">Not listed? Just tap Add; you can fix the pin later.</p>`:`<p class="hint pd-sgh">Nothing by that name near your trip. Try the street address, or tap Add and fix the pin later.</p>`; sg.hidden=false;
-          sg.querySelectorAll("[data-sg]").forEach(b=>b.onclick=()=>{ const r=res[+b.dataset.sg]; picked=r; nm.value=r.name; s.querySelector("#f-lat").value=r.lat; s.querySelector("#f-lng").value=r.lng; p.addr=r.addr||""; gl.href=gUrl(t,{name:r.name,addr:r.addr}); sg.hidden=true; showPick(); }); },350); }); }
+          sg.querySelectorAll("[data-sg]").forEach(b=>b.onclick=()=>{ const r=res[+b.dataset.sg]; picked=r; nm.value=r.name; s.querySelector("#f-lat").value=r.lat; s.querySelector("#f-lng").value=r.lng; p.addr=r.addr||""; const kd=r.kind||kindFromName(r.name); if(kd){ s.querySelector("#f-kind").value=kd; kindSet=true; } gl.href=gUrl(t,{name:r.name,addr:r.addr}); sg.hidden=true; showPick(); }); },350); }); }
     s.querySelector("#f-locbtn").onclick=()=>{ const f=s.querySelector("#f-locfind"); f.hidden=!f.hidden; if(!f.hidden) s.querySelector("#f-locq").focus(); };
     const findLoc=async()=>{ const q=s.querySelector("#f-locq").value.trim()||nm.value.trim(); if(!q) return; const st=s.querySelector("#f-locst"); st.textContent="Looking it up…";
       const hit=await geoFind(t,q,p.lat!=null?p:null); if(!document.body.contains(st)) return;
@@ -1915,6 +1917,21 @@ function tripArea(t,day){ const pts=[...(t.places||[]),...(t.days||[]).flatMap(d
   const c={lat:ref.reduce((a,x)=>a+x.lat,0)/ref.length,lng:ref.reduce((a,x)=>a+x.lng,0)/ref.length};
   const la=pts.map(x=>x.lat), lo=pts.map(x=>x.lng), pad=0.35; return {c,bbox:[Math.min(...lo)-pad,Math.min(...la)-pad,Math.max(...lo)+pad,Math.max(...la)+pad]}; }
 const kmBetween=(a,b)=>{ const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r; const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
+function kindFromOsm(k,v){ if(!k) return ""; v=v||"";
+  if(k==="amenity"){ if(v==="cafe") return "coffee"; if(/^(restaurant|fast_food|food_court|bar|pub|biergarten|ice_cream)$/.test(v)) return "food"; if(/^(theatre|cinema|arts_centre|nightclub|concert_hall|events_venue)$/.test(v)) return "event"; if(v==="place_of_worship") return "tourist"; return "other"; }
+  if(k==="shop"){ if(v==="coffee"||v==="tea") return "coffee"; if(/^(bakery|confectionery|deli|chocolate|pastry)$/.test(v)) return "food"; return "shop"; }
+  if(k==="tourism"){ if(/^(museum|attraction|gallery|viewpoint|zoo|aquarium|theme_park|artwork)$/.test(v)) return "tourist"; return "other"; }
+  if(k==="leisure"){ if(/^(park|garden|nature_reserve)$/.test(v)) return "tourist"; return "other"; }
+  if(k==="historic"||k==="natural"||k==="waterway") return "tourist";
+  if(/^(railway|public_transport|highway|aeroway|building|place|landuse|boundary)$/.test(k)) return "other"; return ""; }
+function kindFromName(n){ n=(n||"").toLowerCase();
+  if(/coffee|café|cafe|espresso|starbucks|dunkin|roaster|tea house|boba/.test(n)) return "coffee";
+  if(/mcdonald|burger|wendy|chick-fil-a|taco|pizza|grill|kitchen|diner|bbq|barbecue|sushi|ramen|pho|bistro|restaurant|eatery|tavern|biscuit|bakery|donut|deli|wings|steak|cafeteria|food hall|brewery/.test(n)) return "food";
+  if(/\bgas\b|shell|chevron|exxon|\bbp\b|racetrac|quiktrip|\bqt\b|circle k|murphy usa|texaco|marathon|sunoco|wawa|parking|marta|station|airport|rent-a-car|enterprise|hertz|avis|luggage|bounce|hotel|airbnb/.test(n)) return "other";
+  if(/museum|aquarium|zoo|park|garden|falls|monument|memorial|cathedral|church|historic|tower|plaza|trail/.test(n)) return "tourist";
+  if(/theat(er|re)|playhouse|cinema|concert|arena|stadium|show/.test(n)) return "event";
+  if(/shop|store|market|mall|boutique|books|records|vintage|grocery|outlet|mart\b|h mart|target|walmart/.test(n)) return "shop";
+  return ""; }
 async function revAddr(p){ try{ const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&lat=${p.lat}&lon=${p.lng}`,{headers:{"Accept":"application/json"}}); if(!r.ok) return "";
   const j=await r.json(), a=j.address||{}; const st=[a.house_number,a.road].filter(Boolean).join(" "); const city=a.city||a.town||a.village||a.hamlet||a.suburb||a.county||"";
   const stt=(a["ISO3166-2-lvl4"]||"").split("-")[1]||a.state||""; return [st,city,[stt,a.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", "); }catch(e){ return ""; } }
@@ -1922,9 +1939,9 @@ async function geoSuggest(t,q,day){ const ar=tripArea(t,day); const get=async u=
   const lab=pr=>{ const street=pr.street?((pr.housenumber?pr.housenumber+" ":"")+pr.street):""; return [street,pr.city||pr.town||pr.village||pr.county,pr.state].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(", "); };
   let out=[];
   const j=await get("https://photon.komoot.io/api/?limit=10&lang=en&q="+encodeURIComponent(q)+(ar?`&lat=${ar.c.lat}&lon=${ar.c.lng}&bbox=${ar.bbox.map(x=>x.toFixed(4)).join(",")}`:""));
-  if(j&&j.features) out=j.features.map(f=>{ const pr=f.properties||{}; return {name:pr.name||lab(pr)||q,addr:lab(pr),lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}; });
+  if(j&&j.features) out=j.features.map(f=>{ const pr=f.properties||{}; return {name:pr.name||lab(pr)||q,addr:lab(pr),lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],kind:kindFromOsm(pr.osm_key,pr.osm_value)}; });
   if(!out.length&&ar){ const [w,so,e,n]=ar.bbox; const k=await get(`https://nominatim.openstreetmap.org/search?format=json&limit=8&bounded=1&viewbox=${w},${n},${e},${so}&q=`+encodeURIComponent(q));
-    if(Array.isArray(k)) out=k.map(x=>({name:(x.name||x.display_name.split(",")[0]),addr:x.display_name.split(",").slice(1,4).join(",").trim(),lat:+x.lat,lng:+x.lon})); }
+    if(Array.isArray(k)) out=k.map(x=>({name:(x.name||x.display_name.split(",")[0]),addr:x.display_name.split(",").slice(1,4).join(",").trim(),lat:+x.lat,lng:+x.lon,kind:kindFromOsm(x.class,x.type)})); }
   if(ar){ out.forEach(x=>x.km=kmBetween(ar.c,x)); out=out.filter(x=>x.km<120).sort((a,b)=>a.km-b.km); }
   const seen=new Set(); return out.filter(x=>{ const k2=x.name+"|"+x.addr; if(seen.has(k2)) return false; seen.add(k2); return true; }).slice(0,5); }
 async function geoFind(t,q,near){ const ctx=[(t.cities||[]).join(" "),t.state==="District of Columbia"?"Washington DC":t.state].filter(Boolean);
