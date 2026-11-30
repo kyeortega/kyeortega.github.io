@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
@@ -663,7 +664,13 @@ body.noscroll{overflow:hidden}
 .bgrp h4{margin:0;font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:flex;gap:6px;align-items:center}
 .bgrp h4 span{font-size:11px;background:var(--soft);border-radius:999px;padding:1px 7px}
 #view.cozy #bList .bchip{transform:none;border-color:var(--sea);color:var(--sea);border-style:solid;border-width:1.5px;padding:3px 6px 3px 10px;font-size:14px}
-#view.cozy #bList .bchip:has(button){border-style:dashed;border-color:var(--coral);color:var(--coral)}
+#view.cozy #bList .bchip:has(button){border-style:solid;border-color:var(--sea);color:var(--sea)}
+#view.cozy #bList .bchip{background:color-mix(in srgb,var(--sea) 8%,var(--panel));font-weight:800}
+#view.cozy #bList .bchip i{font-style:normal;font-size:11px;opacity:.6}
+#view.cozy #bList .bchip button{color:var(--sea);opacity:.5}#view.cozy #bList .bchip button:hover{opacity:1}
+.bm-list .been-add{margin:6px 0 12px;max-width:none;flex-wrap:nowrap}.bm-list .been-add input{flex:1 1 0;min-width:0;width:0;padding:8px 14px}
+.bm-sum{font-weight:800;color:var(--muted);font-size:14px}
+.blbl.cont text{opacity:.6}.blbl.cont text.on{opacity:.85}
 .bmap.bfull{position:fixed;inset:0;z-index:200;border-radius:0!important;border:0!important;margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .bmap.bfull .zctl{top:calc(env(safe-area-inset-top) + 12px);bottom:auto;right:12px;flex-direction:column}
 body.bfull-on{overflow:hidden}
@@ -1581,8 +1588,7 @@ function daySection(t,d,n,s,fpass){
   const longDrive=(m,min)=>m==="drive"&&min>=40;
   const legTxt=r=>{ const tr=longDrive(r.legMode,r.leg)&&r.from&&r.from.lat!=null&&r.p.lat!=null; return `<span class="lg-i">${icon(LEGICON[r.legMode],16)}</span><b>${dur(r.leg)}</b>${r.legKm?` · ${mi(r.legKm)}`:""}</span>${tr?`<a class="traffic" href="${gmap([r.from,r.p],"drive")}" target="_blank" rel="noopener" title="Opens Google Maps with live traffic">Live traffic ↗</a>`:""}<details class="legmenu"><summary>Directions</summary><div class="lm-pop">${Object.entries(MODES).map(([k,l])=>`<button type="button" data-legset="${esc(r.p.id)}" data-lm="${k}" class="${r.legMode===k?"on":""}">${icon(LEGICON[k],15)} ${l}${r.legMode===k&&!r.legSet?" (auto)":""}</button>`).join("")}${r.legSet?`<button type="button" data-legset="${esc(r.p.id)}" data-lm="">Use trip default</button>`:""}${!tr&&r.from&&r.from.lat!=null&&r.p.lat!=null?`<a href="${gmap([r.from,r.p],r.legMode)}" target="_blank" rel="noopener">Open in Google Maps</a>`:""}</div></details><span hidden>`; };
   const b=rows.reduce((a,r)=>a+r.flags.filter(f=>f[0]==="bad").length,0), wn=rows.reduce((a,r)=>a+r.flags.filter(f=>f[0]==="warn").length,0);
-  return `<section class="day ${n===activeDay?"active":""} ${foldOpen("day"+n,true)?"":"folded"}" id="day-${n}" data-day="${n}">
-    <button type="button" class="day-fold" data-dfold="${n}" aria-label="Show or hide Day ${n}" aria-expanded="${foldOpen("day"+n,true)}"><span class="chev" aria-hidden="true">▾</span></button>
+  return `<section class="day ${n===activeDay?"active":""}" id="day-${n}" data-day="${n}">
     <div class="day-h" data-dayh="${n}">
       <div class="day-eyebrow"><span class="dbadge" style="background:${dayColor(n)}">Day ${n}</span></div>
       <div class="day-title"><div class="dt-col"><h2>${esc(longDate(d.date))}</h2><input class="day-name" data-dname="${n}" value="${esc(d.title||"")}" placeholder="Name this day (Downtown + theatre)" aria-label="Name for day ${n}"></div>${rows.length?`<span class="day-tot">${icon(LEGICON[t.mode||"drive"],16)} ${dur(s.travel)} · ${mi(s.km)}</span>`:""}</div>
@@ -2321,7 +2327,7 @@ function renderBeen(el){
   if(states.size&&!countries.has(US)) countries.add(US);
   const W=beenScope==="world";
   const pc=Math.round(countries.size/195*100), ps=Math.round(states.size/50*100);
-  const chip=(k,auto,kind)=>`<span class="bchip"${auto?` title="From ${esc(auto)}"`:""}>${esc(k===US?"United States":k)}${auto?"":`<button data-rm${kind}="${esc(k)}" aria-label="Remove ${esc(k)}">×</button>`}</span>`;
+  const chip=(k,auto,kind)=>`<span class="bchip${auto?" auto":""}"${auto?` title="From your ${esc(auto)} trip"`:` title="Added by hand"`}>${auto?`<i aria-hidden="true">✈</i>`:""}${esc(k===US?"United States":k)}${auto?"":`<button data-rm${kind}="${esc(k)}" aria-label="Remove ${esc(k)}">×</button>`}</span>`;
   const keys=W?[...countries].sort():[...states].sort();
   const chips=ks=>ks.map(k=>chip(k,W?ac.get(k):as.get(k),W?"c":"s")).join("");
   const grouped=()=>{ const g={}; keys.forEach(k=>{ const c=k===US?"North America":(contOfName(k)||"Other"); (g[c]=g[c]||[]).push(k); });
@@ -2336,15 +2342,15 @@ function renderBeen(el){
     <section class="been-card">
       <div class="bm-h">
         <div class="seg" role="tablist" aria-label="Map"><button role="tab" data-bscope="us" class="${W?"":"on"}" aria-selected="${!W}">United States</button><button role="tab" data-bscope="world" class="${W?"on":""}" aria-selected="${W}">World</button></div>
-        <form class="been-add" id="beenAdd"><input id="bn" list="beenList" placeholder="${W?"Add a country (Mexico, Italy…)":"Add a state (Texas, Ohio…)"}" aria-label="Add a place"><datalist id="beenList"></datalist><button class="btn primary">Add</button></form>
       </div>
       <div class="bm-body">
         <div class="bmap" id="bMap"><p class="hint" style="padding:16px">Loading map…</p></div>
         <aside class="bm-list"><div class="bm-lh"><h3>${W?"Countries":"States"}</h3><span class="count">${list.length}</span></div>
-          <div id="bList">${keys.length?(W?grouped():`<div class="chips-b">${chips(keys)}</div>`):`<span class="hint">None yet. Tap the map to add one.</span>`}</div>
-          <p class="hint">Places come from your trips. Ones you added by hand have an ×.</p></aside>
+          <form class="been-add" id="beenAdd"><input id="bn" list="beenList" placeholder="${W?"Add a country":"Add a state"}" aria-label="Add a place"><datalist id="beenList"></datalist><button class="btn primary">Add</button></form>
+          <div id="bList">${keys.length?(W?grouped():`<div class="chips-b">${chips(keys)}</div>`):`<span class="hint">None yet. Add one above.</span>`}</div>
+          </aside>
       </div>
-      <div class="bm-legend"><span><i class="sw on"></i>Been there</span><span><i class="sw"></i>Not yet</span><span class="hint">${W?"Add countries with the box above; tap × to remove one. Zoom in to see country codes.":"Tap a state to add or remove it."}</span></div>
+      <div class="bm-legend"><span><i class="sw on"></i>Been there</span><span><i class="sw"></i>Not yet</span><span class="hint">${W?"Zoom in for country codes":"Tap a state to add or remove it"}</span></div>
     </section></div>`;
   el.querySelectorAll("[data-bscope]").forEach(b=>b.onclick=()=>{ beenScope=b.dataset.bscope; try{localStorage.setItem("triphub.beenScope2",beenScope);}catch(e){} render(); });
   el.querySelectorAll("[data-rmc]").forEach(b=>b.onclick=()=>{ BEEN.countries=BEEN.countries.filter(x=>x!==b.dataset.rmc); saveBeen(); render(); });
@@ -2359,7 +2365,7 @@ function renderBeen(el){
     if(W) draw("#bMap",g.world.filter(f=>f.properties.name!=="Antarctica"),d3.geoNaturalEarth1(),f=>countries.has(f.properties.name),null,960,480,(svg,proj,path)=>{
       const per={}; g.world.forEach(f=>{ if(countries.has(f.properties.name)){ const c=continentOf(f); per[c]=(per[c]||0)+1; } });
       const gl=svg.append("g").attr("class","blbl cont");
-      CONT_LBL.forEach(([n,lon,lat])=>{ const [x,y]=proj([lon,lat]); const t=gl.append("text").attr("x",x).attr("y",y).attr("text-anchor","middle").attr("class",per[n]?"on":""); t.append("tspan").text(n); if(per[n]) t.append("tspan").attr("x",x).attr("dy","1.15em").attr("class","n").text(per[n]+" visited"); });
+      CONT_LBL.forEach(([n,lon,lat])=>{ const [x,y]=proj([lon,lat]); const t=gl.append("text").attr("x",x).attr("y",y).attr("text-anchor","middle").attr("class",per[n]?"on":""); t.append("tspan").text(n); });
       const cl=svg.append("g").attr("class","blbl ctry");
       const items=g.world.filter(f=>CC[f.properties.name]&&f.properties.name!=="Antarctica").map(f=>{ const c=path.centroid(f); const a=path.area(f); return {f,c,a,on:countries.has(f.properties.name)}; }).filter(o=>o.c&&!isNaN(o.c[0]));
       const tx=cl.selectAll("text").data(items).join("text").attr("x",o=>o.c[0]+(CC_NUDGE[CC[o.f.properties.name]]||[0,0])[0]).attr("y",o=>o.c[1]+(CC_NUDGE[CC[o.f.properties.name]]||[0,0])[1]).attr("text-anchor","middle").attr("dy",".35em").attr("class",o=>o.on?"on":"").text(o=>CC[o.f.properties.name]);
