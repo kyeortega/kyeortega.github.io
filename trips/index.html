@@ -1079,6 +1079,13 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .card.ktint,#view.cozy .card.ktint{background:color-mix(in srgb,#e2b33a 13%,var(--panel))!important;border-color:color-mix(in srgb,#e2b33a 45%,var(--line))!important;box-shadow:inset 5px 0 0 #dca52a}
 .card.ktint.sel{box-shadow:inset 5px 0 0 #dca52a,0 0 0 2px var(--accent)}
 #view.cozy .card.ktint{box-shadow:inset 6px 0 0 #dca52a,0 3px 0 var(--shadow)}
+
+.map-pop{position:absolute;top:10px;right:56px;z-index:1001;width:min(270px,calc(100% - 70px));background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px;display:flex;flex-direction:column;gap:10px;font-size:14px}
+.mp-row{display:flex;flex-direction:column;gap:5px;font-weight:700}.mp-row select{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:7px 8px;font:inherit;font-weight:600;color:var(--ink)}
+.mp-chk{flex-direction:row;align-items:flex-start;gap:8px;cursor:pointer}.mp-chk input{margin-top:3px;width:17px;height:17px;accent-color:var(--accent)}.mp-chk small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.mp-row .modes{display:flex;gap:4px}.mp-row .modes button{flex:1;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 4px;font-weight:700;font-size:13px;color:var(--muted)}.mp-row .modes button.on{background:var(--brown);border-color:var(--brown);color:#fff}
+.mp-note{margin:0;font-size:12px;color:var(--muted);line-height:1.4}
+.mc.on{background:var(--brown);color:#fff}
 </style>
 
 <div class="wrap">
@@ -1483,18 +1490,21 @@ function renderPlan(el){
 
    <aside class="plan-map o6 ${mapMini()?"mini":""}">
      <div class="day-tabs" role="tablist" aria-label="Map days"><button data-mscope="all" class="${mapScope==="all"?"on":""}">All days</button>${days.map((d,i)=>`<button class="${mapScope==="day"&&i+1===activeDay?"on":""}" data-md="${i+1}"><span class="dot" style="background:${dayColor(i+1)}"></span>Day ${i+1}</button>`).join("")}</div>
-     <div class="map-sub"><span class="mono" id="mapTot" hidden>${mapTotText(t,scheds)}</span>
-       <div class="modes" role="group" aria-label="How you get around">${Object.entries(MODES).map(([k,l])=>`<button class="${(t.mode||"drive")===k?"on":""}" data-mode="${k}" aria-pressed="${(t.mode||"drive")===k}">${l}</button>`).join("")}</div></div>
+<span class="mono" id="mapTot" hidden>${mapTotText(t,scheds)}</span>
      <div class="map-wrap"><div id="map" role="region" aria-label="Route map"></div>
        <div class="map-ctl">
-         <label class="mc" title="Map style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".5"/></svg><span class="sr">Map style</span><select id="mapStyle"><option value="streets">Streets</option><option value="osm">OpenStreetMap</option><option value="light">Light</option><option value="satellite">Satellite</option><option value="terrain">Terrain</option></select></label>
+         <button class="mc" id="mapLayers" title="Map options" aria-label="Map options" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".5"/></svg></button>
          <button class="mc" id="fitBtn" title="Fit to stops" aria-label="Fit to stops"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button>
-         <button class="mc" id="lodgeBtn" title="Go to lodging" aria-label="Go to lodging"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></button>
          <button class="mc" id="expandMap" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ex" d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/><path class="cl" d="M6 6l12 12M18 6 6 18"/></svg></button>
-         <button class="mc" id="mapInfo" title="About travel times" aria-label="About travel times" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
-       </div><div class="map-tip" id="mapTip" hidden><b>About travel times</b>Drive and walk times come from OpenStreetMap road routing (no live traffic), plus a few minutes to park. Transit times are estimates; use the Directions links for real schedules.</div></div>
+       </div>
+       <div class="map-pop" id="mapPop" hidden>
+         <label class="mp-row"><span>Map style</span><select id="mapStyle"><option value="light">Light</option><option value="streets">Streets</option><option value="osm">OpenStreetMap</option><option value="satellite">Satellite</option><option value="terrain">Terrain</option></select></label>
+         <label class="mp-row mp-chk"><input type="checkbox" id="mapIdeas" ${mapIdeas?"checked":""}><span>Show other places<small>Ideas and other days' stops</small></span></label>
+         <div class="mp-row"><span>Getting around</span><div class="modes" role="group" aria-label="How you get around">${Object.entries(MODES).map(([k,l])=>`<button class="${(t.mode||"drive")===k?"on":""}" data-mode="${k}" aria-pressed="${(t.mode||"drive")===k}">${l}</button>`).join("")}</div></div>
+         <p class="mp-note">Drive and walk times come from OpenStreetMap routing (no live traffic) plus a few minutes to park. Transit times are estimates; use Directions for real schedules.</p>
+       </div></div>
      <div class="map-foot"><a class="btn small" id="gmap" target="_blank" rel="noopener" href="#">Open live map</a><button type="button" class="btn small ghost" id="mapMini">${mapMini()?"Show map":"Hide map"}</button>
-       <div class="legend"><span><span class="dot" style="border:2px solid var(--muted)"></span>Not planned</span><span><span class="dot" style="background:var(--line)"></span>Other days</span><span><span class="dot" style="background:var(--brown);border-radius:2px"></span>Lodging</span></div></div>
+</div>
    </aside>
   </div>`;
 
@@ -1794,12 +1804,12 @@ const houseIcon=()=>L.divIcon({className:"",html:`<span class="lhouse"></span>`,
 function drawMap(t){
   const el=$("#map"); if(!el||!window.L) return;
   if(!LM||LM.getContainer()!==el){ if(LM) LM.remove();
-    LM=L.map(el,{zoomControl:false,attributionControl:true}); L.control.zoom({position:"bottomright"}).addTo(LM); L.control.scale({position:"bottomleft",maxWidth:110}).addTo(LM); TL=null; setTiles(); LL=L.layerGroup().addTo(LM); CLL=L.layerGroup().addTo(LM); LM.on("zoomend",recluster); }
+    LM=L.map(el,{zoomControl:false,attributionControl:true}); L.control.zoom({position:"bottomright"}).addTo(LM); TL=null; setTiles(); LL=L.layerGroup().addTo(LM); CLL=L.layerGroup().addTo(LM); LM.on("zoomend",recluster); }
   LL.clearLayers(); if(CLL) CLL.clearLayers(); MK={}; CLM=[];
   TMODE=t.mode||"drive";
   const days=t.days||[]; const showDays=mapScope==="all"?days.map((_,i)=>i+1):[activeDay];
   const fitPts=[];
-  (t.places||[]).filter(p=>p.lat!=null&&!showDays.includes(p.day)).forEach(p=>{
+  (mapIdeas?(t.places||[]):[]).filter(p=>p.lat!=null&&!showDays.includes(p.day)).forEach(p=>{
     L.circleMarker([p.lat,p.lng],{radius:5,weight:p.day?0:2,color:css("--muted"),fillColor:p.day?css("--faint"):css("--panel"),fillOpacity:p.day?.45:1}).bindTooltip(p.name+(p.day?" (Day "+p.day+")":" (not planned)")).on("click",()=>openPlace(t,p)).addTo(LL); });
   showDays.forEach(d=>{ const day=days[d-1]; const list=dayPlaces(t,d).filter(p=>p.lat!=null); const col=dayColor(d); const dim=mapScope==="all"&&d!==activeDay;
     const seq=day?[day.start,...list,day.end||day.start].filter(p=>p&&p.lat!=null):list;
@@ -1807,7 +1817,7 @@ function drawMap(t){
       const line=c&&c.geo?c.geo:[[a.lat,a.lng],[b.lat,b.lng]];
       if(!dim) L.polyline(line,{color:"#ffffff",weight:9,opacity:.9,lineCap:"round",interactive:false}).addTo(LL);
       L.polyline(line,{color:col,weight:dim?3:5,opacity:dim?.55:.9,dashArray:(c&&c.geo)?(m==="walk"?"2 8":null):"8 8",lineCap:"round"}).bindTooltip(`${MODES[m]} ${dur(drive(a,b,m))} · ${mi(roadKm(a,b,m))}`,{sticky:true}).addTo(LL);
-      if(!dim&&drive(a,b,m)>0){ const mid=line[Math.floor(line.length/2)]||[(a.lat+b.lat)/2,(a.lng+b.lng)/2]; L.marker(mid,{icon:L.divIcon({className:"leg-ic",html:`<span style="--c:${col}">${icon(LEGICON[m]||LEGICON.drive,13)}</span>`,iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:300,keyboard:false}).bindTooltip(`${MODES[m]} ${dur(drive(a,b,m))} · ${mi(roadKm(a,b,m))}`).addTo(LL); }
+      if(!dim&&m!=="drive"&&drive(a,b,m)>0){ const mid=line[Math.floor(line.length/2)]||[(a.lat+b.lat)/2,(a.lng+b.lng)/2]; L.marker(mid,{icon:L.divIcon({className:"leg-ic",html:`<span style="--c:${col}">${icon(LEGICON[m]||LEGICON.drive,13)}</span>`,iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:300,keyboard:false}).bindTooltip(`${MODES[m]} ${dur(drive(a,b,m))} · ${mi(roadKm(a,b,m))}`).addTo(LL); }
       if(!c&&m!=="transit") queueLeg(a,b,m); }
     if(day) [day.start,day.end].filter((p,i,arr)=>p&&p.lat!=null&&(i===0||!arr[0]||p.name!==arr[0].name)).forEach(p=>L.marker([p.lat,p.lng],{icon:houseIcon(),zIndexOffset:500}).bindTooltip(p.name).addTo(LL));
     list.forEach((p,i)=>MK[p.id]=L.marker([p.lat,p.lng],{icon:dropIcon(i+1,col,selPlace===p.id,dim),zIndexOffset:selPlace===p.id?2000:dim?800:1000}).bindTooltip((mapScope==="all"?"Day "+d+" · ":"")+p.name,{permanent:mapScope==="day"&&list.length<=8&&(($("#map")||{}).clientWidth||0)>=480,direction:"right",offset:[12,-18],className:"lbl"}).on("click",()=>focusStop(t,p)).addTo(LL));
@@ -1832,7 +1842,7 @@ function recluster0(){ if(!LM||!CLL||!LL) return; CLL.clearLayers(); const z=LM.
     L.marker(c,{icon:L.divIcon({className:"",html:`<span class="clus${a.e.dim?" dim":""}" style="--pc:${a.e.col}">${lbl}</span>`,iconSize:[44,30],iconAnchor:[22,15]}),zIndexOffset:a.e.dim?850:1500})
       .bindTooltip(`Stops ${ns.join(", ")} · tap to zoom in`,{direction:"top",offset:[0,-14]})
       .on("click",()=>LM.fitBounds(L.latLngBounds(ll),{padding:[60,60],maxZoom:18})).addTo(CLL); }); }
-let mapScope="day", lastFit=[], TL=null, mapStyle="streets"; try{ mapStyle=localStorage.getItem("triphub.mapstyle2")||"streets"; mapScope=localStorage.getItem("triphub.mapscope")||"day"; }catch(e){}
+let mapIdeas=false; let mapScope="day", lastFit=[], TL=null, mapStyle="streets"; try{ mapStyle=localStorage.getItem("triphub.mapstyle3")||"light"; mapIdeas=localStorage.getItem("triphub.mapIdeas")==="1"; mapScope=localStorage.getItem("triphub.mapscope")||"day"; }catch(e){}
 const DAYCOL=["#e6197e","#1a73e8","#0f9d58","#8e24aa","#f57c00","#00acc1","#d93025","#5d4037"];
 const dayColor=d=>DAYCOL[(d-1)%DAYCOL.length];
 const TILES={streets:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors",19],
@@ -1840,13 +1850,16 @@ const TILES={streets:["https://server.arcgisonline.com/ArcGIS/rest/services/Worl
   light:["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors",16],
   satellite:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, Maxar, Earthstar Geographics",19],
   terrain:["https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",'&copy; OpenStreetMap contributors, SRTM | &copy; <a href="https://opentopomap.org">OpenTopoMap</a>',17]};
-function setTiles(){ if(!LM) return; if(TL) LM.removeLayer(TL); const [u,a,z]=TILES[mapStyle]||TILES.streets; TL=L.tileLayer(u,{maxZoom:z,attribution:a,subdomains:"abc"}).addTo(LM); }
+function setTiles(){ if(!LM) return; if(TL) LM.removeLayer(TL); const [u,a,z]=TILES[mapStyle]||TILES.streets; TL=L.tileLayer(u,{maxZoom:19,maxNativeZoom:z,attribution:a,subdomains:"abc"}).addTo(LM); }
 function fitMap(which){ if(!LM) return; const pts=which==="lodging"?lodgingPts():lastFit;
   if(pts.length>1) LM.fitBounds(pts,{padding:[40,40],maxZoom:16}); else if(pts.length) LM.setView(pts[0],15); else LM.setView([33.75,-84.39],4); }
 function lodgingPts(){ const t=trips[curId]; const d=(t&&t.days||[])[activeDay-1]; return d&&d.end&&d.end.lat!=null?[[d.end.lat,d.end.lng]]:lastFit; }
 const dropIcon=(n,col,sel,dim)=>L.divIcon({className:"",html:`<span class="drop${sel?" sel":""}${dim?" dim":""}" style="--pc:${col}"><b>${n}</b></span>`,iconSize:[30,38],iconAnchor:[15,36]});
 function wireMapControls(t){
-  const ms=$("#mapStyle"); if(ms){ ms.value=mapStyle; ms.onchange=()=>{ mapStyle=ms.value; try{localStorage.setItem("triphub.mapstyle2",mapStyle);}catch(e){} setTiles(); }; }
+  const ms=$("#mapStyle"); if(ms){ ms.value=mapStyle; ms.onchange=()=>{ mapStyle=ms.value; try{localStorage.setItem("triphub.mapstyle3",mapStyle);}catch(e){} setTiles(); }; }
+  { const lb=$("#mapLayers"), pop=$("#mapPop"); if(lb&&pop){ lb.onclick=e=>{ e.stopPropagation(); pop.hidden=!pop.hidden; lb.classList.toggle("on",!pop.hidden); lb.setAttribute("aria-expanded",String(!pop.hidden)); };
+      pop.addEventListener("click",e=>e.stopPropagation()); document.addEventListener("click",()=>{ if(!pop.hidden){ pop.hidden=true; lb.classList.remove("on"); lb.setAttribute("aria-expanded","false"); } }); }
+    const mi=$("#mapIdeas"); if(mi) mi.onchange=()=>{ mapIdeas=mi.checked; try{localStorage.setItem("triphub.mapIdeas",mapIdeas?"1":"0");}catch(e){} drawMap(t); }; }
   document.querySelectorAll("[data-mscope]").forEach(b=>b.onclick=()=>{ setScope("all"); markMapTabs(); drawMap(t); });
   const fb=$("#fitBtn"); if(fb) fb.onclick=()=>fitMap();
   const lb=$("#lodgeBtn"); if(lb) lb.onclick=()=>fitMap("lodging");
