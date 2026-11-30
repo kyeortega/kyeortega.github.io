@@ -704,6 +704,8 @@ body.bfull-on{overflow:hidden}
 .wxm{display:inline-flex;align-items:center;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;color:var(--muted);font-weight:600;text-decoration:none}
 .wxm b{color:var(--brown);font-weight:800}
 .wxm.rainy,.wx.rainy{background:#e4f0fb!important;border-color:#a9cbea!important}
+.ploc .lbl{display:flex;align-items:center;gap:6px;font-weight:700}.ploc-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}.ploc-row a.btn{text-decoration:none}.ploc-find{display:flex;gap:8px;margin-top:8px}.ploc-find input{flex:1;min-width:0}
+.pnote{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:var(--ink);opacity:.8;margin:2px 0 4px;white-space:pre-line}
 .wxm-hr{display:block;font-size:10.5px;font-weight:700;color:#2f6fae;line-height:1.2;margin-top:2px}.wx-when{font-size:12px;font-weight:700;color:#2f6fae;margin-left:8px}.leg a.traffic{position:relative;background:#fff3e6;color:#b4530f;border:1px solid #f2c79b;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;text-decoration:none}.wx-foot .info-i{margin-left:-4px}
 .wx-hi{color:#c2412a;font-weight:800}.wx-lo{color:#2f6fae;font-weight:800}
 .wx-rain{display:inline-flex;align-items:center;gap:3px;color:var(--muted)}.wx-rain svg{width:15px;height:15px}
@@ -1616,7 +1618,7 @@ function cardHTML(p,r,dim,nDays,pin){
   return `<div class="card ktint ${selPlace===p.id?"sel":""} notime" data-pid="${esc(p.id)}" style="--kc:var(${k.c});${dim?"opacity:.4":""}">
     <div class="card-b">
       <span class="nm-row">${pin?`<span class="pin-n" style="--pc:${pin.col}" aria-label="Stop ${pin.n}"><b>${pin.n}</b></span>`:""}<span class="nm">${esc(p.name)}</span><span class="ktag"><span class="dot" style="background:var(${k.c})"></span>${esc(k.l)}</span></span>
-      ${tix}${hours&&fx==null?`<span class="meta">Open ${esc(hours)}</span>`:""}
+      ${p.note?`<span class="pnote">${esc(p.note)}</span>`:""}${tix}${hours&&fx==null?`<span class="meta">Open ${esc(hours)}</span>`:""}
       ${tags.length?`<div class="tags">${tags.map(f=>`<span class="flag ${f[0]}">${esc(f[1])}</span>`).join("")}</div>`:""}
       ${flags.length?`<div class="flags">${flags.map(f=>`<span class="flag ${f[0]}">${esc(f[1])}</span>`).join("")}</div>`:""}
       ${nDays&&nDays.length?`<label class="quick"><span class="qa-pill" aria-hidden="true">+ Add to day<svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><select data-qa aria-label="Add ${esc(p.name)} to a day"><option value="" selected>+ Add to day</option>${nDays.map((d,i)=>`<option value="${i+1}">Day ${i+1}${d.date?" · "+esc(niceDate(d.date)):""}${d.title?" · "+esc(d.title):""}</option>`).join("")}</select></label>`:""}
@@ -1770,8 +1772,10 @@ function openPlace(t,p,day){
     <label class="full">Name<input id="f-name" required value="${esc(p.name||"")}"></label>
     <label>Type<select id="f-kind">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}" ${p.kind===k?"selected":""}>${v.l}</option>`).join("")}</select></label>
     <label>Day<select id="f-day">${dayOpts}</select></label>
-    <label>Latitude<input id="f-lat" inputmode="decimal" value="${p.lat??""}" placeholder="33.7541"></label>
-    <label>Longitude<input id="f-lng" inputmode="decimal" value="${p.lng??""}" placeholder="-84.3685"></label>
+    <div class="full ploc"><span class="lbl">Location<button type="button" class="info-i" data-tip="loc" aria-label="What's this?" aria-expanded="false">i</button></span><span class="tip" id="tip-loc" hidden>Google Maps opens this place's listing (hours, reviews, photos). If the pin on PlanPort's map is in the wrong spot, tap "Fix location" and type the address or place name; PlanPort finds it for you.</span>
+      <input type="hidden" id="f-lat" value="${p.lat??""}"><input type="hidden" id="f-lng" value="${p.lng??""}">
+      <div class="ploc-row"><a class="btn small" id="f-gmap" target="_blank" rel="noopener" href="${gUrl(t,p)}"${p.name?"":" hidden"}>📍 Open in Google Maps ↗</a><span class="hint" id="f-locst">${p.lat!=null?"On the map ✓":"Not on the map yet"}</span><button type="button" class="btn small ghost" id="f-locbtn"${p.lat==null?" hidden":""}>Fix location</button></div>
+      <div class="ploc-find" id="f-locfind"${p.lat!=null?" hidden":""}><input id="f-locq" placeholder="Address or place name" value="${p.lat==null?esc(p.name||""):""}"><button type="button" class="btn small" id="f-locgo">Find</button></div></div>
     <label>Opens<input id="f-open" type="time" value="${esc(p.open||"")}"></label>
     <label>Closes<input id="f-close" type="time" value="${esc(p.close||"")}"></label>
     <label>Booked time (ticket)<input id="f-fixed" type="time" value="${esc(p.fixed||"")}"></label>
@@ -1784,10 +1788,17 @@ function openPlace(t,p,day){
     <label class="full">What locals say<textarea id="f-rnote">${esc(p.redditNote||"")}</textarea></label>
     <label class="full">My notes<textarea id="f-note">${esc(p.note||"")}</textarea></label>
   </form>
-  ${p.lat!=null?`<a class="hint" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.lat+","+p.lng)}" target="_blank" rel="noopener">Open in Google Maps</a>`:`<p class="hint">No coordinates? Leave them blank and ask Claude to fill them in, or copy them from Google Maps (right-click the pin).</p>`}
   <div class="dlg-f">${isNew?"<span></span>":`<button class="btn" id="del" style="color:var(--bad)">Remove place</button>`}<div style="display:flex;gap:8px"><button class="btn" id="cx">Cancel</button><button class="btn primary" id="ok">${isNew?"Add":"Save"}</button></div></div>`,
   (s,close)=>{
     s.querySelector("#cx").onclick=()=>{selPlace=null;close();render();};
+    s.querySelectorAll(".info-i").forEach(b=>b.onclick=e=>{ e.preventDefault(); const tp=s.querySelector("#tip-"+b.dataset.tip); tp.hidden=!tp.hidden; b.classList.toggle("on",!tp.hidden); b.setAttribute("aria-expanded",String(!tp.hidden)); });
+    const nm=s.querySelector("#f-name"), gl=s.querySelector("#f-gmap"); nm.addEventListener("input",()=>{ gl.hidden=!nm.value.trim(); gl.href=gUrl(t,{name:nm.value.trim()}); });
+    s.querySelector("#f-locbtn").onclick=()=>{ const f=s.querySelector("#f-locfind"); f.hidden=!f.hidden; if(!f.hidden) s.querySelector("#f-locq").focus(); };
+    const findLoc=async()=>{ const q=s.querySelector("#f-locq").value.trim()||nm.value.trim(); if(!q) return; const st=s.querySelector("#f-locst"); st.textContent="Looking it up…";
+      const hit=await geoFind(t,q,p.lat!=null?p:null); if(!document.body.contains(st)) return;
+      if(hit){ s.querySelector("#f-lat").value=hit.lat; s.querySelector("#f-lng").value=hit.lng; st.textContent="Found: "+hit.label+" ✓"; s.querySelector("#f-locfind").hidden=true; s.querySelector("#f-locbtn").hidden=false; }
+      else st.textContent="Couldn't find that. Try the street address."; };
+    s.querySelector("#f-locgo").onclick=findLoc; s.querySelector("#f-locq").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); findLoc(); } });
     if(s.querySelector("#del")) s.querySelector("#del").onclick=()=>{ snap(t); t.places=t.places.filter(x=>x.id!==p.id); save(t.id); close(); render(); toast("Removed "+p.name,true); };
     s.querySelector("#ok").onclick=()=>{
       const v=id=>s.querySelector(id).value.trim(); if(!v("#f-name")){s.querySelector("#f-name").focus();return;}
@@ -1797,6 +1808,7 @@ function openPlace(t,p,day){
       if(p.day!==oldDay) p.order=dayPlaces(t,p.day).length+1;
       if(isNew){ t.places=t.places||[]; t.places.push(p); }
       save(t.id); close(); render();
+      if(p.lat==null) geoFind(t,p.name).then(h=>{ if(h&&p.lat==null){ p.lat=h.lat; p.lng=h.lng; save(t.id); render(); toast("Put "+p.name+" on the map"); } });
     };
   });
 }
@@ -1809,6 +1821,14 @@ function tripAutoName(picks,mode,start,cities){ if(!picks.length) return ""; let
   if(mode==="intl"&&picks.length>=3){ const cs=picks.map(contOfName); if(cs[0]&&cs.every(c=>c===cs[0])) main=cs[0]; }
   return autoName({state:main,start,region:mode==="intl"?"international":main==="Florida"?"florida":"states",cities}); }
 const tipBtn=(id,txt)=>`<button type="button" class="info-i" data-tip="${id}" aria-label="What's this?" aria-expanded="false">i</button></span><span class="tip" id="tip-${id}" hidden>${txt}</span>`;
+const gUrl=(t,p)=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([p.name,(t.cities||[])[0]||mainPlace(t)].filter(Boolean).join(", "));
+async function geoFind(t,q,near){ const ctx=[(t.cities||[]).join(" "),t.state==="District of Columbia"?"Washington DC":t.state].filter(Boolean);
+  const ref=near||(t.places||[]).find(x=>x.lat!=null)||null; const bias=ref?`&lat=${ref.lat}&lon=${ref.lng}`:"";
+  const get=async u=>{ try{ const r=await fetch(u,{headers:{"Accept":"application/json"}}); return r.ok?await r.json():null; }catch(e){ return null; } };
+  const lab=pr=>[pr.name,pr.street&&(pr.housenumber?pr.housenumber+" ":"")+pr.street,pr.city||pr.town||pr.village].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(", ");
+  for(const qq of [q,[q,ctx[ctx.length-1]].filter(Boolean).join(", ")]){ const j=await get("https://photon.komoot.io/api/?limit=1&q="+encodeURIComponent(qq)+bias); const f=j&&j.features&&j.features[0]; if(f) return {lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],label:lab(f.properties||{})||qq}; }
+  const j=await get("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent([q,ctx[ctx.length-1]].filter(Boolean).join(", "))); if(j&&j[0]) return {lat:+j[0].lat,lng:+j[0].lon,label:(j[0].display_name||q).split(",").slice(0,3).join(",")};
+  return null; }
 async function findLodging(trip){
   const q=[trip.lodging,(trip.cities||[])[0],trip.state==="District of Columbia"?"Washington DC":trip.state].filter(Boolean).join(", ");
   const tryUrl=async(u,pick)=>{ try{ const r=await fetch(u,{headers:{"Accept":"application/json"}}); if(!r.ok) return null; return pick(await r.json()); }catch(e){ return null; } };
