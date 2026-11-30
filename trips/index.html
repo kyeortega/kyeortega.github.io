@@ -2382,8 +2382,9 @@ function renderBeen(el){
           <div id="bList">${keys.length?(W?grouped():`<div class="chips-b">${chips(keys)}</div>`):`<span class="hint">None yet. Add one above.</span>`}</div>
           </aside>
       </div>
-      <div class="bm-legend"><span><i class="sw on"></i>Been there</span><span><i class="sw"></i>Not yet</span><span class="hint">${W?"Zoom in for country codes":"Tap a state to add or remove it"}</span></div>
+      <div class="bm-legend"><span><i class="sw on"></i>Stamped</span><span><i class="sw"></i>Still to explore</span><button type="button" class="info-i" id="bmInfo" aria-label="Map tips" aria-expanded="false">i</button><span class="tip" id="bmTip" hidden>${W?"Zoom in to see 3-letter country codes. Add countries with the box by the list.":"Tap a state to stamp it or take it off."}</span></div>
     </section></div>`;
+  { const bi=$("#bmInfo"); if(bi) bi.onclick=()=>{ const tp=$("#bmTip"); tp.hidden=!tp.hidden; bi.classList.toggle("on",!tp.hidden); bi.setAttribute("aria-expanded",String(!tp.hidden)); }; }
   el.querySelectorAll("[data-bscope]").forEach(b=>b.onclick=()=>{ beenScope=b.dataset.bscope; try{localStorage.setItem("triphub.beenScope2",beenScope);}catch(e){} render(); });
   el.querySelectorAll("[data-rmc]").forEach(b=>b.onclick=()=>{ BEEN.countries=BEEN.countries.filter(x=>x!==b.dataset.rmc); saveBeen(); render(); });
   el.querySelectorAll("[data-rms]").forEach(b=>b.onclick=()=>{ BEEN.states=BEEN.states.filter(x=>x!==b.dataset.rms); saveBeen(); render(); });
