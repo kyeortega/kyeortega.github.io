@@ -1070,6 +1070,11 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .bcont{display:flex;flex-wrap:wrap;gap:4px}.bcont span{font-size:11px;font-weight:900;padding:3px 6px;border-radius:8px;background:var(--paper);border:1.5px solid var(--line);color:var(--faint)}
 .bcont span.on{background:var(--rc);border-color:var(--rc);color:#fff}
 @media (max-width:760px){.been-top{grid-template-columns:1fr!important;gap:10px!important;padding:12px!important}.been-top .bstat{grid-template-columns:72px minmax(0,1fr)}.bring{width:72px;height:72px}.br-mid b{font-size:24px}}
+
+.bp.skip,#view.cozy .bp.skip,#view.cozy .bp.ro.skip:hover{fill:url(#skipHatch)}
+.sw.skip{background:repeating-linear-gradient(45deg,#e9e4da 0 3px,#b9b0a2 3px 5px)!important;border-color:#b9b0a2!important}
+.skip-tip{background:var(--panel);border-radius:20px;padding:16px 20px;margin:-4px 0 0;font-size:14px}.skip-tip p{margin:6px 0}.skip-tip ul{columns:2 240px;margin:8px 0;padding-left:18px}.skip-tip li{margin:2px 0;break-inside:avoid}
+.br-txt .label .info-i{margin-left:6px;vertical-align:middle;width:20px;height:20px}
 </style>
 
 <div class="wrap">
@@ -2348,17 +2353,21 @@ function autoBeen(){ const c=new Map(), s=new Map(); const td=today();
 function saveBeen(){ if(!db) return; db.doc("trips/__been").set({kind:"been",countries:BEEN.countries,states:BEEN.states}).catch(e=>toast("Couldn't save: "+(e.message||e))); }
 let beenScope="us"; try{ beenScope=localStorage.getItem("triphub.beenScope2")||"us"; }catch(e){}
 const RING_C=2*Math.PI*34;
+const SKIP_ASOF="Nov 29, 2026";
+const SKIP=[["Afghanistan","Afghanistan","armed conflict, terrorism, kidnapping"],["Belarus","Belarus","wrongful detention, unrest"],["Burkina Faso","Burkina Faso","terrorism, kidnapping"],["Myanmar","Burma (Myanmar)","civil unrest, armed conflict"],["Central African Rep.","Central African Republic","armed conflict, crime, kidnapping"],["Chad","Chad","terrorism, kidnapping, unrest"],["Dem. Rep. Congo","Democratic Republic of the Congo","armed conflict, kidnapping, terrorism"],["Haiti","Haiti","gang violence, kidnapping, unrest"],["Iran","Iran","wrongful detention, terrorism"],["Iraq","Iraq","terrorism, kidnapping, unrest"],["Lebanon","Lebanon","armed conflict, terrorism"],["Libya","Libya","armed conflict, terrorism, kidnapping"],["Mali","Mali","terrorism, kidnapping"],["Niger","Niger","terrorism, kidnapping"],["North Korea","North Korea","wrongful detention, repression"],["Russia","Russia","war in Ukraine, wrongful detention"],["Somalia","Somalia","terrorism, kidnapping, piracy"],["S. Sudan","South Sudan","armed conflict, crime"],["Sudan","Sudan","armed conflict, unrest"],["Syria","Syria","armed conflict, terrorism, kidnapping"],["Ukraine","Ukraine","war"],["Venezuela","Venezuela","crime, wrongful detention, unrest"],["Yemen","Yemen","armed conflict, terrorism, kidnapping"]];
+const SKIP_SET=new Set(SKIP.map(x=>x[0]));
 const CONT7=[["North America","NA"],["South America","SA"],["Europe","EU"],["Africa","AF"],["Asia","AS"],["Oceania","OC"],["Antarctica","AN"]];
-function bRing(label,n,of,sub,col,id){ const f=Math.min(1,n/of); return `<div class="bstat" style="--rc:${col}" ${id?`id="bRing${id}"`:""}>
+function bRing(label,n,of,sub,col,id,extra){ const f=Math.min(1,n/of); return `<div class="bstat" style="--rc:${col}" ${id?`id="bRing${id}"`:""}>
   <svg class="bring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" class="br-bg"/><circle cx="40" cy="40" r="34" class="br-arc" style="stroke-dasharray:${RING_C};stroke-dashoffset:${RING_C*(1-f)}"/></svg>
   <div class="br-mid"><b class="br-n">${n}</b><small>of ${of}</small></div>
-  <div class="br-txt"><span class="label">${label}</span>${id==="c"?`<span class="bcont" id="bContC">${CONT7.map(([,a])=>`<span>${a}</span>`).join("")}</span>`:`<span class="br-sub">${esc(sub)}</span>`}</div></div>`; }
+  <div class="br-txt"><span class="label">${label}${extra||""}</span>${id==="c"?`<span class="bcont" id="bContC">${CONT7.map(([,a])=>`<span>${a}</span>`).join("")}</span>`:`<span class="br-sub">${esc(sub)}</span>`}</div></div>`; }
 function renderBeen(el){
   const {c:ac,s:as}=autoBeen();
   const countries=new Set([...BEEN.countries,...ac.keys()]); const states=new Set([...BEEN.states,...as.keys()]);
   if(states.size&&!countries.has(US)) countries.add(US);
   const W=beenScope==="world";
-  const pc=Math.round(countries.size/195*100), ps=Math.round(states.size/50*100);
+  const skipN=SKIP.filter(x=>!countries.has(x[0])).length, reach=195-skipN;
+  const pc=Math.round(countries.size/reach*100), ps=Math.round(states.size/50*100);
   const chip=(k,auto,kind)=>`<span class="bchip${auto?" auto":""}"${auto?` title="From your ${esc(auto)} trip"`:` title="Added by hand"`}>${auto?`<i aria-hidden="true">✈</i>`:""}${esc(k===US?"United States":k)}${auto?"":`<button data-rm${kind}="${esc(k)}" aria-label="Remove ${esc(k)}">×</button>`}</span>`;
   const keys=W?[...countries].sort():[...states].sort();
   const chips=ks=>ks.map(k=>chip(k,W?ac.get(k):as.get(k),W?"c":"s")).join("");
@@ -2367,10 +2376,11 @@ function renderBeen(el){
   const list=keys;
   el.innerHTML=`<div class="been">
     <section class="been-top">
-      ${bRing("Countries",countries.size,195,pc+"% of the world","#3b82c4","")}
+      ${bRing("Countries",countries.size,reach,pc+"% of the world · "+skipN+" skipped","#3b82c4","",`<button type="button" class="info-i" id="skipInfo" aria-label="Which countries are skipped" aria-expanded="false">i</button>`)}
       ${bRing("U.S. states",states.size,50,ps+"% of the states","#3f9a5a","")}
       ${bRing("Continents",0,7,"","#d0703c","c")}
     </section>
+    <div class="skip-tip" id="skipTip" hidden><b>Skipped countries (${SKIP.length})</b><p>These are on the U.S. State Department's "Level 4: Do Not Travel" list, so they don't count toward your total and show striped gray on the map. List checked ${SKIP_ASOF}; it changes, so check <a href="https://travel.state.gov/en/international-travel/travel-advisories.html" target="_blank" rel="noopener">travel.state.gov</a> before planning.</p><ul>${SKIP.map(([,n,r])=>`<li><b>${esc(n)}</b> · ${esc(r)}</li>`).join("")}</ul><p class="hint">Also on the list: Gaza (a territory, not counted as a country).</p></div>
     <section class="been-card">
       <div class="bm-h">
         <div class="seg" role="tablist" aria-label="Map"><button role="tab" data-bscope="us" class="${W?"":"on"}" aria-selected="${!W}">United States</button><button role="tab" data-bscope="world" class="${W?"on":""}" aria-selected="${W}">World</button></div>
@@ -2382,8 +2392,9 @@ function renderBeen(el){
           <div id="bList">${keys.length?(W?grouped():`<div class="chips-b">${chips(keys)}</div>`):`<span class="hint">None yet. Add one above.</span>`}</div>
           </aside>
       </div>
-      <div class="bm-legend"><span><i class="sw on"></i>Stamped</span><span><i class="sw"></i>Still to explore</span><button type="button" class="info-i" id="bmInfo" aria-label="Map tips" aria-expanded="false">i</button><span class="tip" id="bmTip" hidden>${W?"Zoom in to see 3-letter country codes. Add countries with the box by the list.":"Tap a state to stamp it or take it off."}</span></div>
+      <div class="bm-legend"><span><i class="sw on"></i>Stamped</span><span><i class="sw"></i>Still to explore</span>${W?`<span><i class="sw skip"></i>Skipped (Do Not Travel)</span>`:""}<button type="button" class="info-i" id="bmInfo" aria-label="Map tips" aria-expanded="false">i</button><span class="tip" id="bmTip" hidden>${W?"Zoom in to see 3-letter country codes. Add countries with the box by the list.":"Tap a state to stamp it or take it off."}</span></div>
     </section></div>`;
+  { const si=$("#skipInfo"); if(si) si.onclick=()=>{ const tp=$("#skipTip"); tp.hidden=!tp.hidden; si.classList.toggle("on",!tp.hidden); si.setAttribute("aria-expanded",String(!tp.hidden)); if(!tp.hidden) tp.scrollIntoView({block:"nearest",behavior:"smooth"}); }; }
   { const bi=$("#bmInfo"); if(bi) bi.onclick=()=>{ const tp=$("#bmTip"); tp.hidden=!tp.hidden; bi.classList.toggle("on",!tp.hidden); bi.setAttribute("aria-expanded",String(!tp.hidden)); }; }
   el.querySelectorAll("[data-bscope]").forEach(b=>b.onclick=()=>{ beenScope=b.dataset.bscope; try{localStorage.setItem("triphub.beenScope2",beenScope);}catch(e){} render(); });
   el.querySelectorAll("[data-rmc]").forEach(b=>b.onclick=()=>{ BEEN.countries=BEEN.countries.filter(x=>x!==b.dataset.rmc); saveBeen(); render(); });
@@ -2438,8 +2449,9 @@ function draw(sel,features,proj,isOn,onClick,W,H,labels,zk){
   const box=$(sel); if(!box) return; box.innerHTML="";
   proj.fitSize([W,H],{type:"FeatureCollection",features}); const path=d3.geoPath(proj);
   const svg=d3.select(box).append("svg").attr("viewBox",`0 0 ${W} ${H}`).attr("role","img");
+  svg.append("defs").html(`<pattern id="skipHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#e9e4da"/><line x1="0" y1="0" x2="0" y2="6" stroke="#b9b0a2" stroke-width="2.2"/></pattern>`);
   const root=svg.append("g");
-  root.append("g").selectAll("path").data(features).join("path").attr("d",path).attr("class",f=>"bp"+(isOn(f)?" on":"")+(onClick?"":" ro")).attr("tabindex",onClick?0:null)
+  root.append("g").selectAll("path").data(features).join("path").attr("d",path).attr("class",f=>"bp"+(isOn(f)?" on":"")+(onClick?"":" ro")+(!onClick&&!isOn(f)&&SKIP_SET.has(f.properties.name)?" skip":"")).attr("tabindex",onClick?0:null)
     .on("click",(e,f)=>{ if(e.defaultPrevented||!onClick) return; onClick(f); }).on("keydown",(e,f)=>{ if(onClick&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); onClick(f);} })
     .append("title").text(f=>f.properties.name+(isOn(f)?" (been there)":""));
   const hooks=labels?labels(root,proj,path,features):null;
