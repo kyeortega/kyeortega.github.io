@@ -507,6 +507,7 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 .bmap svg{display:block;width:100%;height:auto}
 .bp{fill:var(--panel);stroke:var(--line);stroke-width:.6;cursor:pointer;transition:fill .2s}
 .bp:hover{fill:color-mix(in srgb,var(--accent) 35%,var(--panel))}
+.bp.ro{cursor:grab}.bp.ro:not(.on):hover{fill:var(--panel)}#view.cozy .bp.ro:not(.on):hover{fill:#fffbee}.bp.ro.on:hover,#view.cozy .bp.ro.on:hover{fill:var(--accent)}
 .bp.on{fill:var(--accent);stroke:var(--brown)}
 .bp:focus-visible{outline:none;stroke:var(--ink);stroke-width:2}
 .chips-b{display:flex;flex-wrap:wrap;gap:6px}
@@ -2260,7 +2261,7 @@ function renderBeen(el){
           <div id="bList">${keys.length?(W?grouped():`<div class="chips-b">${chips(keys)}</div>`):`<span class="hint">None yet. Tap the map to add one.</span>`}</div>
           <p class="hint">Places come from your trips. Ones you added by hand have an ×.</p></aside>
       </div>
-      <div class="bm-legend"><span><i class="sw on"></i>Been there</span><span><i class="sw"></i>Not yet</span><span class="hint">Tap a place to add or remove it.${W?" Zoom in to see country codes.":""}</span></div>
+      <div class="bm-legend"><span><i class="sw on"></i>Been there</span><span><i class="sw"></i>Not yet</span><span class="hint">${W?"Add countries with the box above; tap × to remove one. Zoom in to see country codes.":"Tap a state to add or remove it."}</span></div>
     </section></div>`;
   el.querySelectorAll("[data-bscope]").forEach(b=>b.onclick=()=>{ beenScope=b.dataset.bscope; try{localStorage.setItem("triphub.beenScope2",beenScope);}catch(e){} render(); });
   el.querySelectorAll("[data-rmc]").forEach(b=>b.onclick=()=>{ BEEN.countries=BEEN.countries.filter(x=>x!==b.dataset.rmc); saveBeen(); render(); });
@@ -2272,7 +2273,7 @@ function renderBeen(el){
       const arr=kind==="c"?BEEN.countries:BEEN.states; const i=arr.indexOf(name); if(i>=0) arr.splice(i,1); else { arr.push(name); if(kind==="s"&&!BEEN.countries.includes(US)&&!ac.has(US)) BEEN.countries.push(US); } saveBeen(); render(); };
     const cont=new Set(g.world.filter(f=>countries.has(f.properties.name)).map(continentOf));
     const bc=$("#bCont"); if(bc){ bc.innerHTML=`${cont.size}<small> of 7</small>`; $("#bContM").style.width=Math.max(Math.round(cont.size/7*100),2)+"%"; $("#bContL").textContent=cont.size?[...cont].sort().join(", "):"None yet"; }
-    if(W) draw("#bMap",g.world.filter(f=>f.properties.name!=="Antarctica"),d3.geoNaturalEarth1(),f=>countries.has(f.properties.name),f=>toggle("c",f.properties.name),960,480,(svg,proj,path)=>{
+    if(W) draw("#bMap",g.world.filter(f=>f.properties.name!=="Antarctica"),d3.geoNaturalEarth1(),f=>countries.has(f.properties.name),null,960,480,(svg,proj,path)=>{
       const per={}; g.world.forEach(f=>{ if(countries.has(f.properties.name)){ const c=continentOf(f); per[c]=(per[c]||0)+1; } });
       const gl=svg.append("g").attr("class","blbl cont");
       CONT_LBL.forEach(([n,lon,lat])=>{ const [x,y]=proj([lon,lat]); const t=gl.append("text").attr("x",x).attr("y",y).attr("text-anchor","middle").attr("class",per[n]?"on":""); t.append("tspan").text(n); if(per[n]) t.append("tspan").attr("x",x).attr("dy","1.15em").attr("class","n").text(per[n]+" visited"); });
@@ -2316,8 +2317,8 @@ function draw(sel,features,proj,isOn,onClick,W,H,labels,zk){
   proj.fitSize([W,H],{type:"FeatureCollection",features}); const path=d3.geoPath(proj);
   const svg=d3.select(box).append("svg").attr("viewBox",`0 0 ${W} ${H}`).attr("role","img");
   const root=svg.append("g");
-  root.append("g").selectAll("path").data(features).join("path").attr("d",path).attr("class",f=>"bp"+(isOn(f)?" on":"")).attr("tabindex",0)
-    .on("click",(e,f)=>{ if(e.defaultPrevented) return; onClick(f); }).on("keydown",(e,f)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); onClick(f);} })
+  root.append("g").selectAll("path").data(features).join("path").attr("d",path).attr("class",f=>"bp"+(isOn(f)?" on":"")+(onClick?"":" ro")).attr("tabindex",onClick?0:null)
+    .on("click",(e,f)=>{ if(e.defaultPrevented||!onClick) return; onClick(f); }).on("keydown",(e,f)=>{ if(onClick&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); onClick(f);} })
     .append("title").text(f=>f.properties.name+(isOn(f)?" (been there)":""));
   const hooks=labels?labels(root,proj,path,features):null;
   if(!zk) return;
