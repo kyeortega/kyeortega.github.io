@@ -757,6 +757,14 @@ details.fold > summary .fold-act{align-self:center}
 #view details.fold > summary h2{font-size:21px!important;line-height:1.15}
 details.fold > summary .hint{font-size:13px}
 .sec-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--brown)}
+.sectiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.stile{--sc:#c98a0c;display:flex;flex-direction:column;align-items:center;gap:2px;border:1.5px solid var(--line);background:var(--panel);border-radius:16px;padding:10px 4px 8px;cursor:pointer;color:var(--ink);font:inherit;min-width:0}
+.stile .stile-ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--sc) 16%,var(--panel));color:var(--sc);margin-bottom:2px}
+.stile b{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.stile small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stile.on{border-color:var(--sc);background:color-mix(in srgb,var(--sc) 8%,var(--panel))}.stile.on .stile-ic{background:var(--sc);color:#fff}
+.stile[data-k="pack"]{--sc:#2a8a7e}.stile[data-k="book"]{--sc:#3567b0}.stile[data-k="budget"]{--sc:#3a8a4c}.stile[data-k="places"]{--sc:#b8417a}
+.sectiles ~ details.fold[data-fold]:not([open]){display:none}.sectiles ~ .pack-done:not(.show){display:none}
+@media (max-width:420px){.sectiles{gap:5px}.stile{padding:8px 2px 6px;border-radius:14px}.stile .stile-ic{width:32px;height:32px}.stile b{font-size:11.5px}.stile small{font-size:11px}}
 details.fold[data-fold="notes"]{--sc:#c98a0c}details.fold[data-fold="pack"]{--sc:#2a8a7e}details.fold[data-fold="book"]{--sc:#3567b0}details.fold[data-fold="budget"]{--sc:#3a8a4c}details.fold[data-fold="places"]{--sc:#b8417a}
 details.fold[data-fold] > summary .sec-ic{background:color-mix(in srgb,var(--sc) 16%,var(--panel));color:var(--sc)}
 details.fold[data-fold][open] > summary .sec-ic{background:var(--sc);color:#fff}
@@ -1362,6 +1370,7 @@ function renderPlan(el){
         ${pastLessons.length?`<div class="flag info">You've been to ${esc(t.state)} before. <a href="#" id="seeL" data-trip="${esc(pastLessons[0].id)}" style="color:inherit">Read your notes from ${esc(pastLessons[0].name)}</a></div>`:""}
       </div>
     </section>
+    ${secTiles(t,pack,packDone,allPacked,res,pool)}
     <details class="sec o1 fold" id="s-tnotes" data-fold="notes" ${foldOpen("notes",false)?"open":""}>
       <summary class="sec-h fold-sum"><span class="sec-ic">${icon("M5 4h10l4 4v12H5zM15 4v4h4M8 12h8M8 16h6",20)}</span><span class="fold-l"><h2>Notes</h2><span class="hint">${(t.notes||[]).length?(t.notes.length+" note"+(t.notes.length===1?"":"s")):"No notes yet · shared with your travel buddies"}</span></span><span class="chev" aria-hidden="true">▾</span></summary>
       ${notesHTML(t)}
@@ -1437,6 +1446,13 @@ function renderPlan(el){
   el.querySelectorAll("[data-pk]").forEach(c=>c.onchange=()=>{ const P=myPack(t); P[+c.dataset.pk].done=c.checked; c.closest(".pk").classList.toggle("done",c.checked); save(t.id); const dn=P.filter(p=>p.done).length, tot=P.length; { const ph=document.getElementById("packHint"); if(ph&&/left to pack/.test(ph.textContent)) ph.textContent=(tot-dn)+" left to pack · updates with the forecast"; } if(dn===tot&&tot&&!PACK_SHOW[t.id]){ toast("All packed! Tucked the list away."); setTimeout(()=>{ const y=window.scrollY; render(); window.scrollTo(0,y); },600); } const gd=c.closest(".pack-g"); if(gd){ const bx=[...gd.querySelectorAll("[data-pk]")]; const gm=gd.querySelector(".pack-gh .mono"); if(gm) gm.textContent=bx.filter(x=>x.checked).length+"/"+bx.length; } const m=$("#packCount"); if(m) m.textContent=`${dn}/${tot} packed`; const mb=$("#packBar"); if(mb) mb.style.width=(tot?Math.round(dn/tot*100):0)+"%"; const mm=$("#packMini"); if(mm) mm.textContent=`${dn}/${tot}`;
     });
   el.querySelectorAll("details[data-fold]").forEach(d=>d.addEventListener("toggle",()=>setFold(d.dataset.fold,d.open)));
+  { const tiles=[...el.querySelectorAll("[data-stile]")]; const secs=tiles.map(b=>el.querySelector("#"+b.dataset.stile)).filter(Boolean);
+    const sync=()=>tiles.forEach(b=>{ const x=el.querySelector("#"+b.dataset.stile); const on=!!(x&&(x.open||x.classList.contains("show"))); b.classList.toggle("on",on); b.setAttribute("aria-expanded",String(on)); });
+    let first=true; secs.forEach(x=>{ if(x.tagName==="DETAILS"&&x.open){ if(first) first=false; else x.open=false; } x.addEventListener("toggle",()=>{ if(x.open) secs.forEach(o=>{ if(o!==x){ if(o.tagName==="DETAILS") o.open=false; else o.classList.remove("show"); } }); sync(); }); });
+    tiles.forEach(b=>b.onclick=()=>{ const x=el.querySelector("#"+b.dataset.stile); if(!x) return;
+      if(x.tagName==="DETAILS") x.open=!x.open; else { const on=!x.classList.contains("show"); secs.forEach(o=>{ if(o!==x&&o.tagName==="DETAILS") o.open=false; }); x.classList.toggle("show",on); sync(); }
+      if(x.open||x.classList.contains("show")) setTimeout(()=>scrollToEl(x,"start"),30); });
+    sync(); }
   el.querySelectorAll("details[data-resg]").forEach(d=>d.addEventListener("toggle",()=>{ if(!d.open) return; RES_OPEN[t.id]=d.dataset.resg; el.querySelectorAll("details[data-resg]").forEach(o=>{ if(o!==d&&o.open) o.open=false; }); }));
   el.querySelectorAll("details.fold > summary .fold-act").forEach(box=>box.addEventListener("click",e=>{ const a=e.target.closest("a[href]"); e.preventDefault(); if(a) window.open(a.href,"_blank","noopener"); }));
   el.querySelectorAll("[data-dfold]").forEach(b=>b.onclick=()=>{ const n=b.dataset.dfold, sec=b.closest(".day"); const open=sec.classList.toggle("folded")===false; setFold("day"+n,open); b.setAttribute("aria-expanded",open); });
@@ -1735,7 +1751,8 @@ function drawMap(t){
   setTimeout(()=>LM&&LM.invalidateSize(),60);
 }
 let CLL=null, CLM=[];
-function recluster(){ if(!LM||!CLL||!LL) return; CLL.clearLayers(); const z=LM.getZoom();
+function recluster(){ try{ recluster0(); }catch(e){} }
+function recluster0(){ if(!LM||!CLL||!LL) return; CLL.clearLayers(); const z=LM.getZoom();
   const items=CLM.filter(e=>e.m).map(e=>({e,pt:LM.latLngToLayerPoint(e.m.getLatLng())})); const used=new Set();
   items.forEach((a,i)=>{ if(used.has(i)) return; const grp=[a]; used.add(i);
     items.forEach((b,j)=>{ if(used.has(j)||b.e.d!==a.e.d||a.e.id===selPlace||b.e.id===selPlace) return; if(grp.some(g=>g.pt.distanceTo(b.pt)<30)){ grp.push(b); used.add(j); } });
@@ -2100,6 +2117,13 @@ function spendRows(t){
   return [...pre,...(t.expenses||[]).map((e,i)=>({...e,amount:+e.amount,ei:i}))];
 }
 function tripPeople(t){ const me=MYNAME||(ME===GRAB_EMAIL?"Kye":"Me"); const others=t._sharedBy?[t._sharedBy]:(SHARED_OUT[rid(t)]||[]).map(personName); return [me,...others.filter(n=>n&&n!==me)]; }
+function secTiles(t,pack,packDone,allPacked,res,pool){ const tot=spendRows(t).reduce((a,r)=>a+r.amount,0);
+  const T=[["notes","s-tnotes","Notes","M5 4h10l4 4v12H5zM15 4v4h4M8 12h8M8 16h6",String((t.notes||[]).length)],
+    ["pack","s-pack","Packing","M4 8h16v12H4zM9 8V5h6v3M4 13h16",allPacked?"✓ done":`${packDone}/${pack.length}`],
+    ["book","s-book","Bookings","M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4zM15 6v12",String(res.length)],
+    ["budget","s-budget","Budget","M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4zM4 7l11-3v3M16 13h2",tot?"$"+Math.round(tot).toLocaleString():"—"],
+    ["places","s-places","Places","M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",String(pool.length)]];
+  return `<nav class="sectiles o1" aria-label="Trip sections">${T.map(([k,id,l,d,c])=>`<button type="button" class="stile" data-stile="${id}" data-k="${k}" aria-controls="${id}" aria-expanded="false"><span class="stile-ic">${icon(d,20)}</span><b>${l}</b><small>${esc(c)}</small></button>`).join("")}</nav>`; }
 function budgetSum(t){ const tot=spendRows(t).reduce((a,r)=>a+r.amount,0), b=+t.budget||0; return b?`${money(tot)} of ${money(b)}${tot>b?" · over":""}`:tot?`${money(tot)} booked · no budget yet`:"No spending yet"; }
 const BUD_UI={};
 function budgetHTML(t){
