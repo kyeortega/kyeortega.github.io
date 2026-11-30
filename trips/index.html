@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#f0e2c4">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&family=Big+Shoulders+Display:wght@700;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&family=Big+Shoulders+Display:wght@700;900&family=Inter:wght@400;500;600&display=swap">
 </head><body>
 <style>
 /* Layout: vintage travel-poster hero (sand, terracotta, espresso, graticule lines, suitcase emblem), then the planner board beside a sticky chart-style route map. Days stack on phones. */
@@ -28,7 +28,7 @@
   --k-tourist:#2f5c78; --k-gem:#3d7448; --k-food:#c2522a; --k-coffee:#7a4626; --k-shop:#87457a; --k-event:#a8323f; --k-other:#5b6b7d;
   --f-display:"Big Shoulders Display","Oswald","Arial Narrow",system-ui,sans-serif;
   --f-body:"Inter",system-ui,-apple-system,sans-serif;
-  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --f-mono:"Inter",system-ui,-apple-system,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --sun:#c98a3a; --shadow:#3a281b; --coral:#e57a4c;
@@ -54,7 +54,7 @@ h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;line-height:1.1
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums;letter-spacing:0}
 .muted{color:var(--muted)}
 .label{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--faint);font-weight:700}
 .hint{font-size:13px;color:var(--muted);margin:0}
