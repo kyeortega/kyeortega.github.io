@@ -755,7 +755,10 @@ details.fold > summary .fold-act{align-self:center}
 #view details.fold > summary h2{font-size:21px!important;line-height:1.15}
 details.fold > summary .hint{font-size:13px}
 .sec-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--brown)}
-details.fold[open] > summary .sec-ic{background:var(--accent);color:var(--accent-ink)}
+details.fold[data-fold="notes"]{--sc:#c98a0c}details.fold[data-fold="pack"]{--sc:#2a8a7e}details.fold[data-fold="book"]{--sc:#3567b0}details.fold[data-fold="budget"]{--sc:#3a8a4c}details.fold[data-fold="places"]{--sc:#b8417a}
+details.fold[data-fold] > summary .sec-ic{background:color-mix(in srgb,var(--sc) 16%,var(--panel));color:var(--sc)}
+details.fold[data-fold][open] > summary .sec-ic{background:var(--sc);color:#fff}
+details.fold:not([data-fold])[open] > summary .sec-ic{background:var(--accent);color:var(--accent-ink)}
 details.fold.pack-sec > summary .pack-sum-l{flex:1 1 160px}
 @media (max-width:560px){#view details.fold > summary h2{font-size:19px!important}.sec-ic{width:34px;height:34px}}
 /* weather as even day tiles */
