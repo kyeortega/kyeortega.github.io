@@ -1498,7 +1498,7 @@ function renderPlan(el){
          <button class="mc" id="expandMap" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ex" d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/><path class="cl" d="M6 6l12 12M18 6 6 18"/></svg></button>
        </div>
        <div class="map-pop" id="mapPop" hidden>
-         <label class="mp-row"><span>Map style</span><select id="mapStyle"><option value="light">Light</option><option value="streets">Streets</option><option value="osm">OpenStreetMap</option><option value="satellite">Satellite</option><option value="terrain">Terrain</option></select></label>
+         <label class="mp-row"><span>Map style</span><select id="mapStyle"><option value="green">Green</option><option value="voyager">Soft color</option><option value="light">Light gray</option><option value="streets">Streets</option><option value="osm">OpenStreetMap</option><option value="satellite">Satellite</option><option value="terrain">Terrain</option></select></label>
          <label class="mp-row mp-chk"><input type="checkbox" id="mapIdeas" ${mapIdeas?"checked":""}><span>Show other places<small>Ideas and other days' stops</small></span></label>
          <div class="mp-row"><span>Getting around</span><div class="modes" role="group" aria-label="How you get around">${Object.entries(MODES).map(([k,l])=>`<button class="${(t.mode||"drive")===k?"on":""}" data-mode="${k}" aria-pressed="${(t.mode||"drive")===k}">${l}</button>`).join("")}</div></div>
          <p class="mp-note">Drive and walk times come from OpenStreetMap routing (no live traffic) plus a few minutes to park. Transit times are estimates; use Directions for real schedules.</p>
@@ -1842,21 +1842,23 @@ function recluster0(){ if(!LM||!CLL||!LL) return; CLL.clearLayers(); const z=LM.
     L.marker(c,{icon:L.divIcon({className:"",html:`<span class="clus${a.e.dim?" dim":""}" style="--pc:${a.e.col}">${lbl}</span>`,iconSize:[44,30],iconAnchor:[22,15]}),zIndexOffset:a.e.dim?850:1500})
       .bindTooltip(`Stops ${ns.join(", ")} · tap to zoom in`,{direction:"top",offset:[0,-14]})
       .on("click",()=>LM.fitBounds(L.latLngBounds(ll),{padding:[60,60],maxZoom:18})).addTo(CLL); }); }
-let mapIdeas=false; let mapScope="day", lastFit=[], TL=null, mapStyle="streets"; try{ mapStyle=localStorage.getItem("triphub.mapstyle3")||"light"; mapIdeas=localStorage.getItem("triphub.mapIdeas")==="1"; mapScope=localStorage.getItem("triphub.mapscope")||"day"; }catch(e){}
+let mapIdeas=false; let mapScope="day", lastFit=[], TL=null, mapStyle="streets"; try{ mapStyle=localStorage.getItem("triphub.mapstyle4")||"green"; mapIdeas=localStorage.getItem("triphub.mapIdeas")==="1"; mapScope=localStorage.getItem("triphub.mapscope")||"day"; }catch(e){}
 const DAYCOL=["#e6197e","#1a73e8","#0f9d58","#8e24aa","#f57c00","#00acc1","#d93025","#5d4037"];
 const dayColor=d=>DAYCOL[(d-1)%DAYCOL.length];
-const TILES={streets:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors",19],
+const TILES={green:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, HERE, Garmin, FAO, NOAA, USGS, &copy; OpenStreetMap contributors",19],
+  voyager:["https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png","&copy; OpenStreetMap contributors &copy; CARTO",20],
+  streets:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors",19],
   osm:["https://tile.openstreetmap.org/{z}/{x}/{y}.png",'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',19],
   light:["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors",16],
   satellite:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}","Tiles &copy; Esri, Maxar, Earthstar Geographics",19],
   terrain:["https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",'&copy; OpenStreetMap contributors, SRTM | &copy; <a href="https://opentopomap.org">OpenTopoMap</a>',17]};
-function setTiles(){ if(!LM) return; if(TL) LM.removeLayer(TL); const [u,a,z]=TILES[mapStyle]||TILES.streets; TL=L.tileLayer(u,{maxZoom:19,maxNativeZoom:z,attribution:a,subdomains:"abc"}).addTo(LM); }
+function setTiles(){ if(!LM) return; if(TL) LM.removeLayer(TL); const [u,a,z]=TILES[mapStyle]||TILES.streets; TL=L.tileLayer(u,{maxZoom:19,maxNativeZoom:z,attribution:a,subdomains:"abcd",r:""}).addTo(LM); }
 function fitMap(which){ if(!LM) return; const pts=which==="lodging"?lodgingPts():lastFit;
   if(pts.length>1) LM.fitBounds(pts,{padding:[40,40],maxZoom:16}); else if(pts.length) LM.setView(pts[0],15); else LM.setView([33.75,-84.39],4); }
 function lodgingPts(){ const t=trips[curId]; const d=(t&&t.days||[])[activeDay-1]; return d&&d.end&&d.end.lat!=null?[[d.end.lat,d.end.lng]]:lastFit; }
 const dropIcon=(n,col,sel,dim)=>L.divIcon({className:"",html:`<span class="drop${sel?" sel":""}${dim?" dim":""}" style="--pc:${col}"><b>${n}</b></span>`,iconSize:[30,38],iconAnchor:[15,36]});
 function wireMapControls(t){
-  const ms=$("#mapStyle"); if(ms){ ms.value=mapStyle; ms.onchange=()=>{ mapStyle=ms.value; try{localStorage.setItem("triphub.mapstyle3",mapStyle);}catch(e){} setTiles(); }; }
+  const ms=$("#mapStyle"); if(ms){ ms.value=mapStyle; ms.onchange=()=>{ mapStyle=ms.value; try{localStorage.setItem("triphub.mapstyle4",mapStyle);}catch(e){} setTiles(); }; }
   { const lb=$("#mapLayers"), pop=$("#mapPop"); if(lb&&pop){ lb.onclick=e=>{ e.stopPropagation(); pop.hidden=!pop.hidden; lb.classList.toggle("on",!pop.hidden); lb.setAttribute("aria-expanded",String(!pop.hidden)); };
       pop.addEventListener("click",e=>e.stopPropagation()); document.addEventListener("click",()=>{ if(!pop.hidden){ pop.hidden=true; lb.classList.remove("on"); lb.setAttribute("aria-expanded","false"); } }); }
     const mi=$("#mapIdeas"); if(mi) mi.onchange=()=>{ mapIdeas=mi.checked; try{localStorage.setItem("triphub.mapIdeas",mapIdeas?"1":"0");}catch(e){} drawMap(t); }; }
