@@ -1057,6 +1057,19 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .plan .jump a.today:not(.on) small{color:var(--accent)}
 .plan .jump a.jall{--dc:var(--brown)}.plan .jump a.jall small{text-transform:none;letter-spacing:0}
 @media (max-width:420px){.plan .jump a b{font-size:13.5px}.plan .jump a small{font-size:10.5px}}
+
+.been-top{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important;padding:18px!important}
+.been-top .bstat,#view.cozy .been-top .bstat{position:relative;display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:color-mix(in srgb,var(--rc) 7%,var(--paper));border:2px solid color-mix(in srgb,var(--rc) 30%,var(--line))}
+.bring{width:88px;height:88px;transform:rotate(-90deg);grid-row:1;grid-column:1}
+.br-bg{fill:none;stroke:color-mix(in srgb,var(--rc) 15%,var(--paper));stroke-width:9}
+.br-arc{fill:none;stroke:var(--rc);stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .8s ease}
+.br-mid{grid-row:1;grid-column:1;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.br-mid b{font-family:var(--f-display);font-size:30px;color:var(--rc)}.br-mid small{font-size:11.5px;font-weight:800;color:var(--muted);margin-top:2px}
+.br-txt{display:flex;flex-direction:column;gap:6px;min-width:0}.br-txt .label{font-size:15px;font-weight:900;color:var(--ink);letter-spacing:.02em}
+.br-sub{font-size:13px;font-weight:700;color:var(--muted)}
+.bcont{display:flex;flex-wrap:wrap;gap:4px}.bcont span{font-size:11px;font-weight:900;padding:3px 6px;border-radius:8px;background:var(--paper);border:1.5px solid var(--line);color:var(--faint)}
+.bcont span.on{background:var(--rc);border-color:var(--rc);color:#fff}
+@media (max-width:760px){.been-top{grid-template-columns:1fr!important;gap:10px!important;padding:12px!important}.been-top .bstat{grid-template-columns:72px minmax(0,1fr)}.bring{width:72px;height:72px}.br-mid b{font-size:24px}}
 </style>
 
 <div class="wrap">
@@ -2334,6 +2347,12 @@ function autoBeen(){ const c=new Map(), s=new Map(); const td=today();
   return {c,s}; }
 function saveBeen(){ if(!db) return; db.doc("trips/__been").set({kind:"been",countries:BEEN.countries,states:BEEN.states}).catch(e=>toast("Couldn't save: "+(e.message||e))); }
 let beenScope="us"; try{ beenScope=localStorage.getItem("triphub.beenScope2")||"us"; }catch(e){}
+const RING_C=2*Math.PI*34;
+const CONT7=[["North America","NA"],["South America","SA"],["Europe","EU"],["Africa","AF"],["Asia","AS"],["Oceania","OC"],["Antarctica","AN"]];
+function bRing(label,n,of,sub,col,id){ const f=Math.min(1,n/of); return `<div class="bstat" style="--rc:${col}" ${id?`id="bRing${id}"`:""}>
+  <svg class="bring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" class="br-bg"/><circle cx="40" cy="40" r="34" class="br-arc" style="stroke-dasharray:${RING_C};stroke-dashoffset:${RING_C*(1-f)}"/></svg>
+  <div class="br-mid"><b class="br-n">${n}</b><small>of ${of}</small></div>
+  <div class="br-txt"><span class="label">${label}</span>${id==="c"?`<span class="bcont" id="bContC">${CONT7.map(([,a])=>`<span>${a}</span>`).join("")}</span>`:`<span class="br-sub">${esc(sub)}</span>`}</div></div>`; }
 function renderBeen(el){
   const {c:ac,s:as}=autoBeen();
   const countries=new Set([...BEEN.countries,...ac.keys()]); const states=new Set([...BEEN.states,...as.keys()]);
@@ -2348,9 +2367,9 @@ function renderBeen(el){
   const list=keys;
   el.innerHTML=`<div class="been">
     <section class="been-top">
-      <div class="bstat"><span class="label">Countries</span><b>${countries.size}<small> of 195</small></b><div class="bmeter"><span style="width:${Math.max(pc,2)}%"></span></div><small>${pc}% of the world</small></div>
-      <div class="bstat"><span class="label">U.S. states</span><b>${states.size}<small> of 50</small></b><div class="bmeter"><span style="width:${Math.max(ps,2)}%"></span></div><small>${ps}% of the states</small></div>
-      <div class="bstat"><span class="label">Continents</span><b id="bCont">–<small> of 7</small></b><div class="bmeter"><span id="bContM" style="width:2%"></span></div><small id="bContL">&nbsp;</small></div>
+      ${bRing("Countries",countries.size,195,pc+"% of the world","#3b82c4","")}
+      ${bRing("U.S. states",states.size,50,ps+"% of the states","#3f9a5a","")}
+      ${bRing("Continents",0,7,"","#d0703c","c")}
     </section>
     <section class="been-card">
       <div class="bm-h">
@@ -2374,7 +2393,7 @@ function renderBeen(el){
     const toggle=(kind,name)=>{ const auto=kind==="c"?ac.has(name):as.has(name); if(auto){ toast(name+" comes from your "+(kind==="c"?ac.get(name):as.get(name))+" trip"); return; }
       const arr=kind==="c"?BEEN.countries:BEEN.states; const i=arr.indexOf(name); if(i>=0) arr.splice(i,1); else { arr.push(name); if(kind==="s"&&!BEEN.countries.includes(US)&&!ac.has(US)) BEEN.countries.push(US); } saveBeen(); render(); };
     const cont=new Set(g.world.filter(f=>countries.has(f.properties.name)).map(continentOf));
-    const bc=$("#bCont"); if(bc){ bc.innerHTML=`${cont.size}<small> of 7</small>`; $("#bContM").style.width=Math.max(Math.round(cont.size/7*100),2)+"%"; $("#bContL").textContent=cont.size?[...cont].sort().join(", "):"None yet"; }
+    const bc=$("#bRingc"); if(bc){ bc.querySelector(".br-n").textContent=cont.size; bc.querySelector(".br-arc").style.strokeDashoffset=String(RING_C*(1-cont.size/7)); const cl=$("#bContC"); if(cl) cl.innerHTML=CONT7.map(([n,a])=>`<span class="${cont.has(n)?"on":""}" title="${esc(n)}">${a}</span>`).join(""); }
     if(W) draw("#bMap",g.world.filter(f=>f.properties.name!=="Antarctica"),d3.geoNaturalEarth1(),f=>countries.has(f.properties.name),null,960,480,(svg,proj,path)=>{
       const per={}; g.world.forEach(f=>{ if(countries.has(f.properties.name)){ const c=continentOf(f); per[c]=(per[c]||0)+1; } });
       const gl=svg.append("g").attr("class","blbl cont");
