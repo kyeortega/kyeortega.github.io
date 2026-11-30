@@ -757,6 +757,14 @@ details.fold > summary .fold-act{align-self:center}
 #view details.fold > summary h2{font-size:21px!important;line-height:1.15}
 details.fold > summary .hint{font-size:13px}
 .sec-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--brown)}
+.today{background:var(--panel);border:2px solid var(--accent);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.td-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.td-h b{font:900 22px/1.1 var(--f-display);text-transform:uppercase}.td-badge{background:var(--accent);color:var(--accent-ink,#fff);border-radius:999px;padding:3px 10px;font-weight:800;font-size:13px}
+.td-wx{display:inline-flex;align-items:center;gap:6px;margin-left:auto}.td-wx small{font-weight:700;color:#2f6fae;font-size:12px}
+.td-next{display:flex;flex-direction:column;gap:5px;background:color-mix(in srgb,var(--kc,var(--accent)) 8%,var(--paper));border:1px solid var(--line);border-left:5px solid var(--kc,var(--accent));border-radius:0 14px 14px 0;padding:12px 14px}
+.td-name{font-size:20px;font-weight:800}.td-tix{font-size:14px}.td-note{font-size:13.5px;opacity:.85}.td-then{margin-top:2px}
+.td-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.td-acts .btn{text-decoration:none}
+.td-list{display:flex;flex-direction:column;gap:4px;font-size:14px}.td-list p{margin:0}.td-foot{display:flex;justify-content:space-between;align-items:center}.td-foot a{text-decoration:none}
+.side-nav{display:none!important}.plan.has-side,.plan.has-side.side-off{grid-template-columns:minmax(0,1fr) minmax(340px,44%)!important}.plan.has-side .jump{display:flex!important}.plan-map .day-tabs{display:none!important}
 .sectiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 14px}
 .stile{--sc:#c98a0c;display:flex;flex-direction:column;align-items:center;gap:2px;border:1.5px solid var(--line);background:var(--panel);border-radius:16px;padding:10px 4px 8px;cursor:pointer;color:var(--ink);font:inherit;min-width:0}
 .stile .stile-ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--sc) 16%,var(--panel));color:var(--sc);margin-bottom:2px}
@@ -1132,7 +1140,8 @@ function schedule(t,d,order){
 }
 const TIX_BUF=30;
 const isAirport=p=>!!(p&&/airport|\b[A-Z]{3} (intl|international)\b|\bATL\b|\bDJT\b|\bPBI\b/i.test(p.name||""));
-const localISO=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const TODAY_OVR=(new URLSearchParams(location.search).get("today")||"").match(/^\d{4}-\d{2}-\d{2}$/)?new URLSearchParams(location.search).get("today"):"";
+const localISO=(d)=>!d&&TODAY_OVR?TODAY_OVR:(d=d||new Date(),d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"));
 const DOWS=["sun","mon","tue","wed","thu","fri","sat"];
 function tParse(str){ const m=String(str||"").match(/(\d{1,2})(?::(\d{2}))?\s*([AP])\.?M/i); if(!m) return null; let h=+m[1]%12; if(/p/i.test(m[3])) h+=12; return h*60+(+m[2]||0); }
 function dowIdx(t,str){ const m=String(str||"").toLowerCase().match(/\b(sun|mon|tue|wed|thu|fri|sat)/); if(!m) return null; const i=(t.days||[]).findIndex(d=>DOWS[new Date(d.date+"T12:00").getDay()]===m[1]); return i<0?null:i; }
@@ -1154,8 +1163,24 @@ function keyTimes(t){
 }
 function todayTickets(t){ const td=localISO(); const di=(t.days||[]).findIndex(d=>d.date===td); if(di<0) return [];
   return dayPlaces(t,di+1).filter(p=>p.ticket||toMin(p.fixed)!=null).map(p=>({name:p.name,min:toMin(p.fixed)})); }
+function todayHTML(t,scheds){ const days=t.days||[]; const ti=days.findIndex(d=>d.date===localISO()); if(ti<0) return ""; const n=ti+1, d=days[ti], s=scheds[ti], w=wxFor(t,d.date);
+  const list=dayPlaces(t,n); const done=t.done||{}; const left=list.filter(p=>!done[p.id]); const nx=left[0]; const row=nx&&s?(s.rows||[]).find(r=>r.p.id===nx.id):null;
+  const fx=nx?toMin(nx.fixed):null; const by=fx!=null&&row?fx-(row.leg||0)-TIX_BUF:null; const lm=(row&&row.legMode)||t.mode||"drive";
+  const gdir=pt=>`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(pt.lat!=null?pt.lat+","+pt.lng:pt.name)}&travelmode=${({drive:"driving",walk:"walking",transit:"transit"})[lm]||"driving"}`;
+  const tix=todayTickets(t); const notes=(t.notes||[]).filter(x=>(x.day||0)===n); const k=nx?(KINDS[nx.kind]||KINDS.other):null; const endP=d.end||d.start;
+  return `<section class="today o1" id="s-today"><div class="td-h"><span class="td-badge">Today</span><b>${esc(new Date(d.date+"T12:00").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"}))}</b><span class="hint">${esc(d.title||"Day "+n)}</span>${w?`<span class="td-wx">${wxChip(w)}${w.rainHrs?`<small>Rain ${esc(w.rainHrs.split(" · ")[0])}</small>`:""}</span>`:""}</div>
+    ${nx?`<div class="td-next" style="--kc:var(${k.c})"><span class="label">Next stop · ${list.length-left.length+1} of ${list.length}</span><b class="td-name">${esc(nx.name)}</b>${nx.addr?`<span class="hint">📍 ${esc(nx.addr)}</span>`:""}
+      ${fx!=null?`<span class="td-tix">🎟️ Ticket ${fmt(fx)} · be there by ${fmt(fx-TIX_BUF)}${by!=null?` · <b>head out by ${fmt(by)}</b>`:""}</span>`:nx.close?`<span class="hint">Open until ${esc(fmt(toMin(nx.close)))}</span>`:""}
+      ${nx.note?`<span class="td-note">${esc(nx.note)}</span>`:""}
+      <div class="td-acts"><a class="btn primary" href="${gdir(nx)}" target="_blank" rel="noopener">Directions ↗</a><button type="button" class="btn" data-tdone="${esc(nx.id)}">✓ Done, next</button></div>
+      ${left.length>1?`<span class="hint td-then">Then: ${left.slice(1,4).map(p=>esc(p.name)).join(" · ")}${left.length>4?" …":""}</span>`:""}</div>`
+    :`<div class="td-next"><b class="td-name">${list.length?"All done for today 🎉":"Nothing planned today"}</b>${endP&&endP.lat!=null?`<div class="td-acts"><a class="btn primary" href="${gdir(endP)}" target="_blank" rel="noopener">Directions to ${esc(endP.name||"lodging")} ↗</a></div>`:""}</div>`}
+    ${flightBox(t,d,s)}
+    ${tix.length?`<div class="td-list"><span class="label">Tickets today</span>${tix.map(x=>`<span>🎟️ <b>${esc(x.name)}</b>${x.min!=null?` · ${fmt(x.min)} (be there ${fmt(x.min-TIX_BUF)})`:""}</span>`).join("")}</div>`:""}
+    ${notes.length?`<div class="td-list"><span class="label">Today's notes</span>${notes.map(x=>noteBody(x.text)).join("")}</div>`:""}
+    <div class="td-foot">${Object.keys(done).some(id=>list.some(p=>p.id===id))?`<button type="button" class="btn small ghost" id="tdUndo">Undo last done</button>`:"<span></span>"}<a href="#day-${n}" class="btn small ghost" data-sj data-sd="${n}">See the full day ↓</a></div></section>`; }
 function keyTimesHTML(t){
-  const k=keyTimes(t), tt=todayTickets(t); if(!k.length&&!tt.length) return "";
+  const k=keyTimes(t), tt=[]; if(!k.length) return "";
   const IC={flight:RES.flight.d,home:"M3 11 12 4l9 7M5 10v10h14V10M10 20v-5h4v5",lodging:RES.lodging.d,car:RES.car.d};
   return `<div class="keyt">${tt.length?`<div class="keyt-today"><span class="label">Today</span>${tt.map(x=>`<span class="kt-tix">${icon(RES.ticket.d,15)}<b>${esc(x.name)}</b>${x.min!=null?` · ${fmt(x.min)} <small>(be there ${fmt(x.min-TIX_BUF)})</small>`:""}</span>`).join("")}</div>`:""}
     ${k.length?`<div class="keyt-list">${k.map(x=>`<span class="kt">${icon(IC[x.ic],15)}<span>${esc(x.label)}</span><b>${esc(shortDay(t,x.di))} ${fmt(x.min).replace(":00 "," ")}</b></span>`).join("")}</div>`:""}</div>`;
@@ -1360,6 +1385,7 @@ function renderPlan(el){
      </div>
    </nav>
    <div class="plan-main">
+    ${todayHTML(t,scheds)}
     <section class="pass o1">
       <div class="pass-main">
         <div class="trip-pick"><h2 class="trip-name">${esc(t.name)}</h2><div class="pass-actions"><button class="btn small" id="et">Edit trip</button><button class="btn small" id="nt">+ New trip</button></div></div>
@@ -1415,7 +1441,7 @@ function renderPlan(el){
 
    <aside class="plan-map o6 ${mapMini()?"mini":""}">
      <div class="day-tabs" role="tablist" aria-label="Map days"><button data-mscope="all" class="${mapScope==="all"?"on":""}">All days</button>${days.map((d,i)=>`<button class="${mapScope==="day"&&i+1===activeDay?"on":""}" data-md="${i+1}"><span class="dot" style="background:${dayColor(i+1)}"></span>Day ${i+1}</button>`).join("")}</div>
-     <div class="map-sub"><span class="mono" id="mapTot">${mapTotText(t,scheds)}</span>
+     <div class="map-sub"><span class="mono" id="mapTot" hidden>${mapTotText(t,scheds)}</span>
        <div class="modes" role="group" aria-label="How you get around">${Object.entries(MODES).map(([k,l])=>`<button class="${(t.mode||"drive")===k?"on":""}" data-mode="${k}" aria-pressed="${(t.mode||"drive")===k}">${l}</button>`).join("")}</div></div>
      <div class="map-wrap"><div id="map" role="region" aria-label="Route map"></div>
        <div class="map-ctl">
@@ -1496,6 +1522,8 @@ function renderPlan(el){
   wireBudget(t,el);
   wireMapControls(t);
   const stg=$("#sideT"); if(stg) stg.onclick=()=>{ sideOff=!sideOff; try{localStorage.setItem("triphub.side",sideOff?"off":"on");}catch(e){} render(); setTimeout(()=>LM&&LM.invalidateSize(),80); };
+  el.querySelectorAll("[data-tdone]").forEach(b=>b.onclick=()=>{ t.done=t.done||{}; t.done[b.dataset.tdone]=Date.now(); save(t.id); render(); const x=$("#s-today"); if(x) scrollToEl(x,"start"); });
+  { const u=$("#tdUndo"); if(u) u.onclick=()=>{ const ent=Object.entries(t.done||{}).sort((a,b)=>b[1]-a[1])[0]; if(ent){ delete t.done[ent[0]]; save(t.id); render(); } }; }
   el.querySelectorAll("[data-sj]").forEach(a=>a.onclick=e=>{ e.preventDefault(); if(a.dataset.sd) unfoldDay(+a.dataset.sd); const x=document.querySelector(a.getAttribute("href")); if(x&&x.tagName==="DETAILS") x.open=true; if(x) scrollToEl(x); if(a.dataset.sd) setDay(t,+a.dataset.sd); });
   el.querySelectorAll("[data-sv]").forEach(a=>a.onclick=e=>{ e.preventDefault(); setView(a.dataset.sv); window.scrollTo(0,0); });
   el.querySelectorAll("[data-dname]").forEach(inp=>inp.onchange=()=>{ const d=t.days[+inp.dataset.dname-1]; d.title=inp.value.trim(); save(t.id); const sm=document.querySelector(`.side-day[data-sd="${inp.dataset.dname}"] small`); if(sm) sm.textContent=d.title||"Unnamed day"; });
@@ -1556,7 +1584,7 @@ function daySection(t,d,n,s,fpass){
   return `<section class="day ${n===activeDay?"active":""} ${foldOpen("day"+n,true)?"":"folded"}" id="day-${n}" data-day="${n}">
     <button type="button" class="day-fold" data-dfold="${n}" aria-label="Show or hide Day ${n}" aria-expanded="${foldOpen("day"+n,true)}"><span class="chev" aria-hidden="true">▾</span></button>
     <div class="day-h" data-dayh="${n}">
-      <div class="day-eyebrow"><span class="dbadge" style="background:${dayColor(n)}">Day ${n}</span>${wxChip(w)}${w&&w.rainHrs?`<span class="wx-when">Rain most likely ${esc(w.rainHrs.replace("🌙","overnight"))}</span>`:""}</div>
+      <div class="day-eyebrow"><span class="dbadge" style="background:${dayColor(n)}">Day ${n}</span></div>
       <div class="day-title"><div class="dt-col"><h2>${esc(longDate(d.date))}</h2><input class="day-name" data-dname="${n}" value="${esc(d.title||"")}" placeholder="Name this day (Downtown + theatre)" aria-label="Name for day ${n}"></div>${rows.length?`<span class="day-tot">${icon(LEGICON[t.mode||"drive"],16)} ${dur(s.travel)} · ${mi(s.km)}</span>`:""}</div>
       <div class="day-sub"><span class="endpoint"><span class="sq"></span>Start from ${esc(d.start?.name||"lodging")}</span>
       ${rows.length?`<span class="sum"><span class="flag info">${rows.length} stop${rows.length>1?"s":""}${delta?` · ${delta<0?"−":"+"}${dur(Math.abs(delta))} after your change`:""}</span>${b?`<span class="flag bad">${b} conflict${b>1?"s":""}</span>`:""}${wn?`<span class="flag warn">${wn} heads-up</span>`:""}${!b&&!wn?`<span class="flag good">Timing works</span>`:""}</span>`:""}</div>
