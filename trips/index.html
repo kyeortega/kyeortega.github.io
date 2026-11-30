@@ -25,7 +25,7 @@
   --bg:#f3e3c7; --paper:#fbf3e3; --panel:#fffaf0; --ink:#36210f; --muted:#6b4f3a; --faint:#8b6f58; --line:#e2cba6; --soft:#f0dcbb; --grid:#e6d0ab;
   --accent:#c2522a; --accent-ink:#fffaf0; --brown:#5b3420; --sea:#2f5c78;
   --warn:#9a4d07; --warn-bg:#fbe5c3; --bad:#a0261b; --bad-bg:#f8d9d1; --good:#2f6b36; --good-bg:#e0ecd0; --info-bg:#efe2c9;
-  --k-tourist:#2f5c78; --k-gem:#3d7448; --k-food:#c2522a; --k-coffee:#7a4626; --k-shop:#87457a; --k-event:#a8323f; --k-other:#6b4f3a;
+  --k-tourist:#2f5c78; --k-gem:#3d7448; --k-food:#c2522a; --k-coffee:#7a4626; --k-shop:#87457a; --k-event:#a8323f; --k-other:#5b6b7d;
   --f-display:"Big Shoulders Display","Oswald","Arial Narrow",system-ui,sans-serif;
   --f-body:"Inter",system-ui,-apple-system,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
@@ -35,14 +35,14 @@
   --bg:#1c120b; --paper:#24180f; --panel:#2c1e13; --ink:#f4e4c8; --muted:#d4b993; --faint:#b0957a; --line:#4a3423; --soft:#36251a; --grid:#3a281b;
   --accent:#e57a4c; --accent-ink:#1c120b; --brown:#f0c79a; --sea:#86b6d3;
   --warn:#ffbf6e; --warn-bg:#3d2710; --bad:#ff9a8a; --bad-bg:#401a14; --good:#a5d79a; --good-bg:#203319; --info-bg:#382717;
-  --k-tourist:#86b6d3; --k-gem:#8fcf96; --k-food:#f08a5d; --k-coffee:#d6a27a; --k-shop:#dc9ad0; --k-event:#f2848f; --k-other:#c9ad8e;
+  --k-tourist:#86b6d3; --k-gem:#8fcf96; --k-food:#f08a5d; --k-coffee:#d6a27a; --k-shop:#dc9ad0; --k-event:#f2848f; --k-other:#a9b8c9;
   color-scheme:dark}}
 :root[data-theme="dark"]{
   --sun:#c98a3a; --shadow:#3a281b; --coral:#e57a4c;
   --bg:#1c120b; --paper:#24180f; --panel:#2c1e13; --ink:#f4e4c8; --muted:#d4b993; --faint:#b0957a; --line:#4a3423; --soft:#36251a; --grid:#3a281b;
   --accent:#e57a4c; --accent-ink:#1c120b; --brown:#f0c79a; --sea:#86b6d3;
   --warn:#ffbf6e; --warn-bg:#3d2710; --bad:#ff9a8a; --bad-bg:#401a14; --good:#a5d79a; --good-bg:#203319; --info-bg:#382717;
-  --k-tourist:#86b6d3; --k-gem:#8fcf96; --k-food:#f08a5d; --k-coffee:#d6a27a; --k-shop:#dc9ad0; --k-event:#f2848f; --k-other:#c9ad8e;
+  --k-tourist:#86b6d3; --k-gem:#8fcf96; --k-food:#f08a5d; --k-coffee:#d6a27a; --k-shop:#dc9ad0; --k-event:#f2848f; --k-other:#a9b8c9;
   color-scheme:dark}
 *{box-sizing:border-box}
 html,body{overflow-x:clip}
@@ -352,6 +352,7 @@ details.pack-g > summary .chev{margin-left:auto}details.pack-g[open] > summary .
 .pool-g[open] > summary{border-bottom:1px solid var(--line)}
 .pool-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 18px;padding:2px 14px}
 .card.ktint{background:color-mix(in srgb,var(--kc) 9%,var(--panel))!important;border-color:color-mix(in srgb,var(--kc) 30%,var(--line))!important;box-shadow:inset 5px 0 0 var(--kc)}
+.card.ktint[style*="--k-other"]{background:color-mix(in srgb,var(--kc) 7%,var(--panel))!important}
 .card.ktint.sel{box-shadow:inset 5px 0 0 var(--kc),0 0 0 2px var(--accent)}
 .card.ktint .kind{color:color-mix(in srgb,var(--kc) 70%,var(--ink));font-weight:700}
 .card.prow{display:grid!important;grid-template-columns:minmax(0,1fr) auto 26px;gap:10px;align-items:center;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:10px 0!important;position:relative}
@@ -704,6 +705,14 @@ body.bfull-on{overflow:hidden}
 .wxm{display:inline-flex;align-items:center;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;color:var(--muted);font-weight:600;text-decoration:none}
 .wxm b{color:var(--brown);font-weight:800}
 .wxm.rainy,.wx.rainy{background:#e4f0fb!important;border-color:#a9cbea!important}
+.pd-head{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}.pd-head h2{margin:0}.pd-head .ktag{flex:0 0 auto;margin-top:6px}
+.pd-acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pd-acts a.btn{text-decoration:none}
+.pd-facts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
+.pd-facts li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px}.pd-facts b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.pd-ic{font-size:17px;line-height:1.3}
+.pd-tiles,.pd-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pd-tile,.pd-chip{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:7px 12px;font:600 14px/1.2 inherit;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center}.pd-tile small{font-weight:500;font-size:11.5px;color:var(--muted)}
+.pd-tile.on,.pd-chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}.pd-tile.on small{color:inherit;opacity:.85}
+.pd-more{border-top:1px solid var(--line);padding-top:10px}.pd-more>summary{cursor:pointer;font-weight:700;color:var(--muted)}.pd-more .form{margin-top:10px}
 .ploc .lbl{display:flex;align-items:center;gap:6px;font-weight:700}.ploc-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}.ploc-row a.btn{text-decoration:none}.ploc-find{display:flex;gap:8px;margin-top:8px}.ploc-find input{flex:1;min-width:0}
 .pnote{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:var(--ink);opacity:.8;margin:2px 0 4px;white-space:pre-line}
 .wxm-hr{display:block;font-size:10.5px;font-weight:700;color:#2f6fae;line-height:1.2;margin-top:2px}.wx-when{font-size:12px;font-weight:700;color:#2f6fae;margin-left:8px}.leg a.traffic{position:relative;background:#fff3e6;color:#b4530f;border:1px solid #f2c79b;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;text-decoration:none}.wx-foot .info-i{margin-left:-4px}
@@ -758,6 +767,10 @@ details.fold > summary > .chev{align-self:flex-start;margin-top:8px}
 @media (max-width:560px){#view details.fold > summary h2{font-size:19px!important;line-height:1.15}details.fold > summary .fold-act .btn{padding:5px 10px!important;font-size:12px!important}.grab-long{display:none}}
 .tnotes{display:flex;flex-direction:column;gap:10px}
 .nchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.nchips::-webkit-scrollbar{display:none}
+.nchip-t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}.nchip-t small{font-size:11px;font-weight:500;opacity:.8}.nck{font-size:12px;font-weight:800}
+.ntag.today{background:var(--accent);color:var(--accent-ink,#fff)}.nshow{margin:0 0 8px}
+#tn-day{flex:0 0 auto;max-width:42%;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:10px 8px;font:inherit;color:var(--ink)}
+.tnote-add{flex-wrap:nowrap}
 .nchip{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 13px/1.2 inherit;cursor:pointer}
 .nchip.empty{color:var(--faint)}.nchip.on{background:var(--brown,#5a3a22);border-color:var(--brown,#5a3a22);color:#fff}
 .nct{background:var(--accent);color:var(--accent-ink,#fff);border-radius:999px;font-size:11px;padding:1px 6px;font-weight:800}.nchip.on .nct{background:#fff;color:var(--brown,#5a3a22)}
@@ -804,7 +817,7 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
   --bg:#f6f0dc; --paper:#fffbee; --panel:#fffdf6; --ink:#4a3b2a; --muted:#7c6a55; --faint:#a3917a; --line:#e8dcbc; --soft:#f1e8cd; --grid:#eadfc0;
   --accent:#4fae6b; --accent-ink:#ffffff; --brown:#6b4f33; --sea:#3e9ccf; --sun:#f5c84b; --coral:#ef8a6b; --shadow:#d9c9a0; --ocean:#5a3a24; --ocean-dot:#68452c; --ocean-edge:#43291a;
   --warn:#a8650a; --warn-bg:#fff0c9; --bad:#c2483a; --bad-bg:#fde1da; --good:#2f8a4e; --good-bg:#e0f3e2; --info-bg:#e6f3f8;
-  --k-tourist:#3e9ccf; --k-gem:#4fae6b; --k-food:#ef8a6b; --k-coffee:#a06a3e; --k-shop:#b07cd0; --k-event:#e8679a; --k-other:#8f8270;
+  --k-tourist:#3e9ccf; --k-gem:#4fae6b; --k-food:#ef8a6b; --k-coffee:#a06a3e; --k-shop:#b07cd0; --k-event:#e8679a; --k-other:#6f7f92;
   --f-display:"Baloo 2","Nunito","Arial Rounded MT Bold",system-ui,sans-serif;
   --f-body:"Nunito","Varela Round",system-ui,-apple-system,sans-serif;
   --f-mono:"Nunito",system-ui,sans-serif;
@@ -814,13 +827,13 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
   --bg:#1d2740; --paper:#243152; --panel:#2a385c; --ink:#fbf3dc; --muted:#cfc3a6; --faint:#a99f86; --line:#3b4b74; --soft:#304068; --grid:#26335a;
   --accent:#6cc985; --accent-ink:#12301b; --brown:#f8dca2; --sea:#7cc4ea; --sun:#f5d26b; --coral:#f4a189; --shadow:#141c30; --ocean:#2a1a10; --ocean-dot:#352217; --ocean-edge:#1c110a;
   --warn:#ffcd73; --warn-bg:#4a3a17; --bad:#ff9c8f; --bad-bg:#4a2320; --good:#8ee0a4; --good-bg:#1d3a2a; --info-bg:#2b4568;
-  --k-tourist:#7cc4ea; --k-gem:#6cc985; --k-food:#f4a189; --k-coffee:#d6a479; --k-shop:#cfa3ea; --k-event:#f28fb8; --k-other:#c9bda3;
+  --k-tourist:#7cc4ea; --k-gem:#6cc985; --k-food:#f4a189; --k-coffee:#d6a479; --k-shop:#cfa3ea; --k-event:#f28fb8; --k-other:#a9b8c9;
   color-scheme:dark}}
 :root[data-theme="dark"] #view.cozy{
   --bg:#1d2740; --paper:#243152; --panel:#2a385c; --ink:#fbf3dc; --muted:#cfc3a6; --faint:#a99f86; --line:#3b4b74; --soft:#304068; --grid:#26335a;
   --accent:#6cc985; --accent-ink:#12301b; --brown:#f8dca2; --sea:#7cc4ea; --sun:#f5d26b; --coral:#f4a189; --shadow:#141c30; --ocean:#2a1a10; --ocean-dot:#352217; --ocean-edge:#1c110a;
   --warn:#ffcd73; --warn-bg:#4a3a17; --bad:#ff9c8f; --bad-bg:#4a2320; --good:#8ee0a4; --good-bg:#1d3a2a; --info-bg:#2b4568;
-  --k-tourist:#7cc4ea; --k-gem:#6cc985; --k-food:#f4a189; --k-coffee:#d6a479; --k-shop:#cfa3ea; --k-event:#f28fb8; --k-other:#c9bda3;
+  --k-tourist:#7cc4ea; --k-gem:#6cc985; --k-food:#f4a189; --k-coffee:#d6a479; --k-shop:#cfa3ea; --k-event:#f28fb8; --k-other:#a9b8c9;
   color-scheme:dark}
 #view.cozy{font-family:var(--f-body);font-weight:600;color:var(--ink);border-radius:32px;padding:20px;border:3px solid var(--line);box-shadow:0 5px 0 var(--shadow);background-color:var(--ocean);
   background-image:radial-gradient(circle at 12px 12px,var(--ocean-dot) 3.2px,transparent 3.6px),radial-gradient(circle at 44px 44px,var(--ocean-dot) 3.2px,transparent 3.6px);background-size:64px 64px;border-color:var(--ocean-edge)}
@@ -1291,7 +1304,7 @@ function renderPlan(el){
   const t=trips[curId];
   if(!t){ el.innerHTML=`<div class="empty"><p>No trip picked yet.</p><button class="btn primary" id="nt">New trip</button></div>`; $("#nt").onclick=openNewTrip; return; }
   const days=t.days||[]; if(activeDay>days.length) activeDay=1;
-  if(loaded){ refreshWx(t); refreshFlights(t); }
+  if(loaded){ refreshWx(t); refreshFlights(t); if(!isPast(t)) setTimeout(()=>ohQueue(t),2500); }
   const scheds=days.map((_,i)=>schedule(t,i+1)); const solo=daySolo(t)&&days.length>1; if(activeDay>days.length||activeDay<1) activeDay=1;
   const totalTravel=scheds.reduce((a,s)=>a+(s?s.travel:0),0);
   const pool=(t.places||[]).filter(p=>!p.day);
@@ -1407,8 +1420,10 @@ function renderPlan(el){
   el.querySelectorAll("details.fold > summary .fold-act").forEach(box=>box.addEventListener("click",e=>{ const a=e.target.closest("a[href]"); e.preventDefault(); if(a) window.open(a.href,"_blank","noopener"); }));
   el.querySelectorAll("[data-dfold]").forEach(b=>b.onclick=()=>{ const n=b.dataset.dfold, sec=b.closest(".day"); const open=sec.classList.toggle("folded")===false; setFold("day"+n,open); b.setAttribute("aria-expanded",open); });
   const tta=$("#tn-text"); if(tta) tta.oninput=()=>{ tta.style.height="auto"; tta.style.height=tta.scrollHeight+"px"; };
-  const tn=$("#tnAdd"); if(tn) tn.onsubmit=e=>{ e.preventDefault(); const v=$("#tn-text").value.trim(); if(!v) return; t.notes=t.notes||[]; const sl=noteSel(t); NOTE_SEL[t.id]=sl; t.notes.push({id:"n-"+Date.now().toString(36),day:sl==="all"?0:sl,text:v,by:MYNAME||(ME===GRAB_EMAIL?"Kye":ME.split("@")[0]),byEmail:ME,at:new Date().toISOString()}); save(t.id); render(); };
-  el.querySelectorAll("[data-nsel]").forEach(b=>b.onclick=()=>{ const v=b.dataset.nsel; NOTE_SEL[t.id]=v==="all"?"all":+v; const y=window.scrollY; render(); window.scrollTo(0,y); });
+  const tn=$("#tnAdd"); if(tn) tn.onsubmit=e=>{ e.preventDefault(); const v=$("#tn-text").value.trim(); if(!v) return; t.notes=t.notes||[]; const sd=$("#tn-day"); const dsel=sd?+sd.value:0; noteOff(t).delete(dsel); t.notes.push({id:"n-"+Date.now().toString(36),day:dsel,text:v,by:MYNAME||(ME===GRAB_EMAIL?"Kye":ME.split("@")[0]),byEmail:ME,at:new Date().toISOString()}); save(t.id); render(); };
+  const rr=()=>{ const y=window.scrollY; render(); window.scrollTo(0,y); };
+  el.querySelectorAll("[data-ntog]").forEach(b=>b.onclick=()=>{ const d=+b.dataset.ntog, off=noteOff(t); off.has(d)?off.delete(d):off.add(d); rr(); });
+  const nsa=$("#nShowAll"); if(nsa) nsa.onclick=e=>{ e.preventDefault(); noteOff(t).clear(); rr(); };
   el.querySelectorAll("[data-tndel]").forEach(b=>b.onclick=()=>{ t.notes.splice(+b.dataset.tndel,1); save(t.id); render(); toast("Note removed"); });
   el.querySelectorAll("[data-openpack]").forEach(a=>a.addEventListener("click",e=>{ e.preventDefault(); const x=$("#s-pack"); if(x){ x.open=true; x.scrollIntoView({behavior:"smooth",block:"start"}); } }));
   el.querySelectorAll("[data-pkdel]").forEach(b=>b.onclick=e=>{ e.preventDefault(); myPack(t).splice(+b.dataset.pkdel,1); save(t.id); render(); });
@@ -1614,17 +1629,22 @@ function poolHTML(t,pool,days){
   return `${days.length?`<p class="pool-help"><span class="hint">Grouped by the day each place fits best</span><button type="button" class="info-i" data-ptip aria-label="How is this picked?">i</button></p><p class="tip" id="poolTip" hidden>Each place sits under the day where it adds the least travel without making a ticket late, arriving after closing or ending after 10 PM. "+X min" is the extra travel it adds, and places are sorted from least to most. If a place still clashes with something that day (like a show time or a late finish), it shows a warning so you can decide. Tap + Add to put it on that day. During the trip, today's day opens first.</p>`:""}
   <div class="list pool-list" data-list="0">${groups.map(g=>`<details class="pool-g" name="placeacc" data-poolg="${g.k}" ${g.k===pref?"open":""}><summary>${g.label}<b>${g.items.length}</b><span class="chev" aria-hidden="true">▾</span></summary><div class="pool-rows">${g.items.map(p=>row(p,!byDay)).join("")}</div></details>`).join("")}</div>`;
 }
-const NOTE_SEL={};
-function noteDayLbl(t,d){ if(!d) return "Whole trip"; const dd=(t.days||[])[d-1]; return "Day "+d+(dd&&dd.date?" · "+new Date(dd.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"}):""); }
-function noteSel(t){ if(NOTE_SEL[t.id]!=null) return NOTE_SEL[t.id]; const days=t.days||[], ns=t.notes||[]; const ti=days.findIndex(d=>d.date===localISO()); if(ti>=0) return ti+1;
-  const firstD=days.findIndex((d,i)=>ns.some(n=>(n.day||0)===i+1)); if(firstD>=0) return firstD+1; return ns.length?0:(days.length?1:0); }
-function notesHTML(t){ const ns=(t.notes||[]).map((n,i)=>({n,i})), days=t.days||[], sel=noteSel(t), cnt=d=>ns.filter(x=>(x.n.day||0)===d).length;
-  const chips=[0,...days.map((d,i)=>i+1)].map(d=>`<button type="button" class="nchip ${sel===d?"on":""} ${cnt(d)?"":"empty"}" data-nsel="${d}" aria-pressed="${sel===d}">${esc(d?"Day "+d:"Whole trip")}${cnt(d)?`<span class="nct">${cnt(d)}</span>`:""}</button>`).join("")+(ns.length>1?`<button type="button" class="nchip ${sel==="all"?"on":""}" data-nsel="all" aria-pressed="${sel==="all"}">All<span class="nct">${ns.length}</span></button>`:"");
-  const shown=sel==="all"?[...ns].sort((a,b)=>(a.n.day||0)-(b.n.day||0)):ns.filter(x=>(x.n.day||0)===sel);
-  const addDay=sel==="all"?0:sel;
-  return `${days.length?`<div class="nchips" role="group" aria-label="Notes for">${chips}</div>`:""}
-  ${shown.length?`<div class="tnotes">${shown.map(({n,i})=>`<div class="tnote"><div class="tnote-m"><b>${esc(n.by||"Someone")}</b><span class="hint">${esc(n.at?new Date(n.at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"")}</span>${sel==="all"&&days.length?`<span class="ntag">${esc(noteDayLbl(t,n.day||0))}</span>`:""}<button class="x" data-tndel="${i}" aria-label="Remove note">×</button></div><p>${linkify(n.text)}</p></div>`).join("")}</div>`:`<p class="hint nempty">No notes for ${esc(addDay?noteDayLbl(t,addDay):"the whole trip")} yet.</p>`}
-  <form class="tnote-add" id="tnAdd"><textarea id="tn-text" rows="1" placeholder="${esc(days.length?"Add a note for "+(addDay?noteDayLbl(t,addDay):"the whole trip"):"Put any reminders here")}" aria-label="New note"></textarea><button class="btn small primary">Add note</button></form>`; }
+const NOTE_OFF={};
+const dShort=dt=>new Date(dt+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
+const dWk=dt=>new Date(dt+"T12:00").toLocaleDateString("en-US",{weekday:"short"});
+function noteDayLbl(t,d){ if(!d) return "Whole trip"; const dd=(t.days||[])[d-1]; return dd&&dd.date?dWk(dd.date)+", "+dShort(dd.date):"Day "+d; }
+function noteOff(t){ return NOTE_OFF[t.id]||(NOTE_OFF[t.id]=new Set()); }
+function noteAddDay(t){ const days=t.days||[], off=noteOff(t); const on=[0,...days.map((d,i)=>i+1)].filter(d=>!off.has(d));
+  if(on.length===1) return on[0]; const ti=days.findIndex(d=>d.date===localISO()); return ti>=0?ti+1:0; }
+function notesHTML(t){ const ns=(t.notes||[]).map((n,i)=>({n,i})), days=t.days||[], off=noteOff(t), cnt=d=>ns.filter(x=>(x.n.day||0)===d).length, ti=days.findIndex(d=>d.date===localISO())+1;
+  const chips=[0,...days.map((d,i)=>i+1)].map(d=>{ const dd=days[d-1]; return `<button type="button" class="nchip ${off.has(d)?"":"on"} ${cnt(d)?"":"empty"}" data-ntog="${d}" aria-pressed="${!off.has(d)}">${off.has(d)?"":`<span class="nck" aria-hidden="true">✓</span>`}<span class="nchip-t">${d?esc(dShort(dd.date)):"Whole trip"}${d?`<small>${esc(ti===d?"Today":dWk(dd.date))}</small>`:""}</span>${cnt(d)?`<span class="nct">${cnt(d)}</span>`:""}</button>`; }).join("");
+  const shown=ns.filter(x=>!off.has(x.n.day||0)).sort((a,b)=>(a.n.day||0)-(b.n.day||0)||a.i-b.i);
+  const addDay=noteAddDay(t), hidden=ns.length-shown.length;
+  const dayOpts=[0,...days.map((d,i)=>i+1)].map(d=>`<option value="${d}" ${d===addDay?"selected":""}>${esc(noteDayLbl(t,d))}</option>`).join("");
+  return `${days.length?`<div class="nchips" role="group" aria-label="Show notes for">${chips}</div>`:""}
+  ${off.size?`<p class="hint nshow">${hidden?hidden+" note"+(hidden===1?"":"s")+" hidden · ":""}<a href="#" id="nShowAll">Show all dates</a></p>`:""}
+  ${shown.length?`<div class="tnotes">${shown.map(({n,i})=>`<div class="tnote"><div class="tnote-m">${days.length?`<span class="ntag ${(n.day||0)===ti&&ti?"today":""}">${esc((n.day||0)===ti&&ti?"Today":noteDayLbl(t,n.day||0))}</span>`:""}<b>${esc(n.by||"Someone")}</b><button class="x" data-tndel="${i}" aria-label="Remove note">×</button></div><p>${linkify(n.text)}</p></div>`).join("")}</div>`:`<p class="hint nempty">${ns.length?"No notes for the dates you picked.":"No notes yet."}</p>`}
+  <form class="tnote-add" id="tnAdd">${days.length?`<select id="tn-day" aria-label="Note is for">${dayOpts}</select>`:""}<textarea id="tn-text" rows="1" placeholder="Add a note" aria-label="New note"></textarea><button class="btn small primary">Add</button></form>`; }
 function cardHTML(p,r,dim,nDays,pin){
   const k=KINDS[p.kind]||KINDS.other; const flags=(r?r.flags:[]).filter(f=>f[0]!=="info"&&f[0]!=="free");
   const tags=[]; if(p.fixed){} else if(p.ticket) tags.push(["info","Book ahead"]); if(p.reddit) tags.push(["good","Reddit #"+p.reddit]);
@@ -1780,35 +1800,73 @@ function drop(t,pid,toDay,listEl,y){
 function dialog(html,onMount){ const s=document.createElement("div"); s.className="scrim"; s.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${html}</div>`; s.addEventListener("click",e=>{if(e.target===s) s.remove();}); document.body.appendChild(s); onMount(s,()=>s.remove()); const f=s.querySelector("input,select,textarea"); if(f) f.focus(); }
 const slug=s=>(s||"trip").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)+"-"+Math.random().toString(36).slice(2,6);
 
+const fmtS=m=>fmt(m).replace(":00","");
+const OH_D=["Su","Mo","Tu","We","Th","Fr","Sa"];
+function ohFor(str,dow){ if(!str) return null; let res=null;
+  for(let r of str.split(";")){ r=r.trim(); if(!r) continue; if(/^24\/7/.test(r)){ res={open:"00:00",close:"23:59"}; continue; }
+    if(/\b(PH|SH|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/.test(r)) continue;
+    const m=/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?,?\s*)+)?(.*)$/.exec(r); if(!m) continue;
+    let hit=!m[1]; if(m[1]) m[1].split(",").map(x=>x.trim()).filter(Boolean).forEach(x=>{ const [s1,e1]=x.split("-").map(y=>OH_D.indexOf(y)); if(e1==null||e1<0){ if(s1===dow) hit=true; } else if(s1<=e1? dow>=s1&&dow<=e1 : dow>=s1||dow<=e1) hit=true; });
+    if(!hit) continue; const tp=m[2].trim(); if(/^(off|closed)/i.test(tp)){ res={closed:true}; continue; }
+    const ts=[...tp.matchAll(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/g)]; if(ts.length) res={open:ts[0][1].padStart(5,"0"),close:ts[ts.length-1][2]==="24:00"?"23:59":ts[ts.length-1][2].padStart(5,"0")}; }
+  return res; }
+const ohPretty=s=>(s||"").replace(/\bMo\b/g,"Mon").replace(/\bTu\b/g,"Tue").replace(/\bWe\b/g,"Wed").replace(/\bTh\b/g,"Thu").replace(/\bFr\b/g,"Fri").replace(/\bSa\b/g,"Sat").replace(/\bSu\b/g,"Sun").replace(/,(?=[A-Z])/g,", ").replace(/(\d{1,2}):(\d{2})/g,(x,h,mi)=>{ h=+h; const ap=h>=12&&h<24?"PM":"AM"; return (h%12||12)+(mi==="00"?"":":"+mi)+" "+ap; }).replace(/\s*;\s*/g," · ").replace(/-/g,"–").replace(/\boff\b/g,"closed");
+const OH_BUSY={};
+async function ohLookup(t,p){ if(!p||p.lat==null||p.oh||p.hoursTxt||(p.ohTried&&Date.now()-p.ohTried<7*864e5)||OH_BUSY[p.id]) return false; OH_BUSY[p.id]=1;
+  try{ const nm=(p.name||"").split(/[(–-]/)[0].trim().replace(/["\\]/g,""); if(nm.length<3) return false;
+    const q=`[out:json][timeout:10];nwr(around:150,${p.lat},${p.lng})["opening_hours"]["name"~"${nm.replace(/[.*+?^${}()|[\]]/g,"\\$&")}",i];out tags 1;`;
+    const r=await fetch("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(q)); p.ohTried=Date.now(); if(!r.ok) return false;
+    const j=await r.json(); const el=j.elements&&j.elements[0]; if(!el) { save(t.id); return false; }
+    p.oh=el.tags.opening_hours; const dd=(t.days||[])[(p.day||1)-1]||(t.days||[])[0]; const o=dd?ohFor(p.oh,new Date(dd.date+"T12:00").getDay()):null;
+    if(o&&!o.closed&&!p.open&&!p.close){ p.open=o.open; p.close=o.close; } save(t.id); return true;
+  }catch(e){ return false; } finally{ delete OH_BUSY[p.id]; } }
+let OH_Q=null; function ohQueue(t){ if(OH_Q) return; const list=(t.places||[]).filter(p=>p.lat!=null&&!p.open&&!p.close&&!p.oh&&!p.hoursTxt&&!p.ohTried&&!["other"].includes(p.kind)); if(!list.length) return;
+  OH_Q=(async()=>{ let any=false; for(const p of list.slice(0,12)){ if(await ohLookup(t,p)) any=true; await new Promise(r=>setTimeout(r,1200)); } OH_Q=null; if(any&&curId===t.id&&!document.querySelector(".scrim")){ const y=window.scrollY; render(); window.scrollTo(0,y); } })(); }
+function hoursLine(t,p){ if(p.hoursTxt) return esc(p.hoursTxt); if(p.oh) return esc(ohPretty(p.oh)); if(p.open||p.close){ const dd=(t.days||[])[(p.day||0)-1]; return `${dd?esc(new Date(dd.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"}))+": ":""}${p.open?fmtS(toMin(p.open)):"?"} – ${p.close?fmtS(toMin(p.close)):"late"}`; } return ""; }
+const DUR_CH=[[15,"15 min"],[30,"30 min"],[45,"45 min"],[60,"1 h"],[90,"1½ h"],[120,"2 h"],[180,"3 h"]];
 function openPlace(t,p,day){
   const isNew=!p; p=p||{id:"p-"+Math.random().toString(36).slice(2,9),kind:"gem",day:day||0,duration:60,order:day?dayPlaces(t,day).length:0};
-  selPlace=p.id;
-  const dayOpts=`<option value="0">Not placed</option>`+(t.days||[]).map((d,i)=>`<option value="${i+1}" ${p.day===i+1?"selected":""}>Day ${i+1} · ${esc(niceDate(d.date))}</option>`).join("");
-  dialog(`<h2>${isNew?"Add a place":esc(p.name)}</h2>
-  <form class="form" id="pf">
-    <label class="full">Name<input id="f-name" required value="${esc(p.name||"")}"></label>
-    <label>Type<select id="f-kind">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}" ${p.kind===k?"selected":""}>${v.l}</option>`).join("")}</select></label>
-    <label>Day<select id="f-day">${dayOpts}</select></label>
-    <div class="full ploc"><span class="lbl">Location<button type="button" class="info-i" data-tip="loc" aria-label="What's this?" aria-expanded="false">i</button></span><span class="tip" id="tip-loc" hidden>Google Maps opens this place's listing (hours, reviews, photos). If the pin on PlanPort's map is in the wrong spot, tap "Fix location" and type the address or place name; PlanPort finds it for you.</span>
-      <input type="hidden" id="f-lat" value="${p.lat??""}"><input type="hidden" id="f-lng" value="${p.lng??""}">
-      <div class="ploc-row"><a class="btn small" id="f-gmap" target="_blank" rel="noopener" href="${gUrl(t,p)}"${p.name?"":" hidden"}>📍 Open in Google Maps ↗</a><span class="hint" id="f-locst">${p.lat!=null?"On the map ✓":"Not on the map yet"}</span><button type="button" class="btn small ghost" id="f-locbtn"${p.lat==null?" hidden":""}>Fix location</button></div>
-      <div class="ploc-find" id="f-locfind"${p.lat!=null?" hidden":""}><input id="f-locq" placeholder="Address or place name" value="${p.lat==null?esc(p.name||""):""}"><button type="button" class="btn small" id="f-locgo">Find</button></div></div>
-    <label>Opens<input id="f-open" type="time" value="${esc(p.open||"")}"></label>
-    <label>Closes<input id="f-close" type="time" value="${esc(p.close||"")}"></label>
-    <label>Booked time (ticket)<input id="f-fixed" type="time" value="${esc(p.fixed||"")}"></label>
-    <label>Time there (min)<input id="f-dur" type="number" min="5" step="5" value="${esc(p.duration||60)}"></label>
-    <label>Entry ($ per person)<input id="f-cost" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(p.cost??"")}" placeholder="0 if free"></label>
-    <label>Go no earlier than<input id="f-after" type="time" value="${esc(p.after||"")}"></label>
-    <label>Busy window<input id="f-peak" placeholder="11:30-13:00" value="${esc(p.peak||"")}"></label>
-    <label>Reddit rank<input id="f-reddit" type="number" min="1" value="${esc(p.reddit||"")}" placeholder="1 = top pick"></label>
-    <label class="full">Needs a ticket?<select id="f-ticket"><option value="">No</option><option value="1" ${p.ticket?"selected":""}>Yes, book ahead</option></select></label>
-    <label class="full">What locals say<textarea id="f-rnote">${esc(p.redditNote||"")}</textarea></label>
-    <label class="full">My notes<textarea id="f-note">${esc(p.note||"")}</textarea></label>
+  selPlace=p.id; const k=KINDS[p.kind]||KINDS.other;
+  const hrs=hoursLine(t,p), fx=toMin(p.fixed);
+  const cost=p.cost===0||p.cost==="0"?"Free":p.cost!=null&&p.cost!==""?`$${(+p.cost).toFixed(2).replace(/\.00$/,"")} per person`:"";
+  const dayTiles=[[0,"Not planned"],...(t.days||[]).map((d,i)=>[i+1,new Date(d.date+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}),new Date(d.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"})])].map(([v,l,sub])=>`<button type="button" class="pd-tile ${(p.day||0)===v?"on":""}" data-pday="${v}">${esc(l)}${sub?`<small>${esc(sub)}</small>`:""}</button>`).join("");
+  const durTiles=DUR_CH.map(([v,l])=>`<button type="button" class="pd-chip ${(+p.duration||60)===v?"on":""}" data-pdur="${v}">${l}</button>`).join("")+(DUR_CH.some(([v])=>v===(+p.duration||60))?"":`<button type="button" class="pd-chip on" data-pdur="${+p.duration}">${dur(+p.duration)}</button>`);
+  dialog(`${isNew?`<h2>Add a place</h2>`:`<div class="pd-head"><h2>${esc(p.name)}</h2><span class="ktag"><span class="dot" style="background:var(${k.c})"></span>${esc(k.l)}</span></div>`}
+  <form class="form pd" id="pf" onsubmit="return false">
+    ${isNew?`<label class="full">Name<input id="f-name" required value="" placeholder="e.g. Ponce City Market"></label>`:""}
+    <div class="full pd-acts"><a class="btn small" id="f-gmap" target="_blank" rel="noopener" href="${gUrl(t,p)}"${p.name?"":" hidden"}>📍 Google Maps ↗</a><span class="hint">Hours, reviews and photos</span></div>
+    ${isNew?"":`<ul class="full pd-facts">
+      <li><span class="pd-ic">🕘</span><span><b>Hours</b><span id="pd-hrs">${hrs||`<span class="muted">Looking them up…</span>`}</span></span></li>
+      ${cost?`<li><span class="pd-ic">💵</span><span><b>Entry</b>${esc(cost)}</span></li>`:""}
+      ${fx!=null?`<li><span class="pd-ic">🎟️</span><span><b>Ticket</b>${fmt(fx)} · be there by ${fmt(fx-TIX_BUF)}</span></li>`:p.ticket?`<li><span class="pd-ic">🎟️</span><span><b>Ticket</b>Book ahead</span></li>`:""}
+      ${p.redditNote?`<li><span class="pd-ic">💬</span><span><b>What locals say</b>${esc(p.redditNote)}</span></li>`:""}
+    </ul>`}
+    <div class="full"><span class="lbl">Day</span><div class="pd-tiles">${dayTiles}</div><input type="hidden" id="f-day" value="${p.day||0}"></div>
+    <div class="full"><span class="lbl">Time there</span><div class="pd-chips">${durTiles}</div><input type="hidden" id="f-dur" value="${+p.duration||60}"></div>
+    <label class="full">My notes<textarea id="f-note" rows="2" placeholder="Shows on the stop card, e.g. inside the Ritz-Carlton">${esc(p.note||"")}</textarea></label>
+    <details class="full pd-more"${isNew?"":""}><summary>Edit details</summary><div class="form">
+      ${isNew?"":`<label class="full">Name<input id="f-name" required value="${esc(p.name||"")}"></label>`}
+      <label class="full">Type<select id="f-kind">${Object.entries(KINDS).map(([kk,v])=>`<option value="${kk}" ${p.kind===kk?"selected":""}>${v.l}</option>`).join("")}</select></label>
+      <div class="full ploc"><span class="lbl">Location</span>
+        <input type="hidden" id="f-lat" value="${p.lat??""}"><input type="hidden" id="f-lng" value="${p.lng??""}">
+        <div class="ploc-row"><span class="hint" id="f-locst">${p.lat!=null?"On the map ✓":"Not on the map yet"}</span><button type="button" class="btn small ghost" id="f-locbtn"${p.lat==null?" hidden":""}>Fix location</button></div>
+        <div class="ploc-find" id="f-locfind"${p.lat!=null?" hidden":""}><input id="f-locq" placeholder="Address or place name" value=""><button type="button" class="btn small" id="f-locgo">Find</button></div></div>
+      <label>Opens<input id="f-open" type="time" value="${esc(p.open||"")}"></label>
+      <label>Closes<input id="f-close" type="time" value="${esc(p.close||"")}"></label>
+      <label>Booked time (ticket)<input id="f-fixed" type="time" value="${esc(p.fixed||"")}"></label>
+      <label>Entry ($ per person)<input id="f-cost" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(p.cost??"")}" placeholder="0 if free"></label>
+      <label>Go no earlier than<input id="f-after" type="time" value="${esc(p.after||"")}"></label>
+      <label>Busy window<input id="f-peak" placeholder="11:30-13:00" value="${esc(p.peak||"")}"></label>
+      <label>Reddit rank<input id="f-reddit" type="number" min="1" value="${esc(p.reddit||"")}" placeholder="1 = top pick"></label>
+      <label>Needs a ticket?<select id="f-ticket"><option value="">No</option><option value="1" ${p.ticket?"selected":""}>Yes, book ahead</option></select></label>
+      <label class="full">What locals say<textarea id="f-rnote">${esc(p.redditNote||"")}</textarea></label>
+    </div></details>
   </form>
   <div class="dlg-f">${isNew?"<span></span>":`<button class="btn" id="del" style="color:var(--bad)">Remove place</button>`}<div style="display:flex;gap:8px"><button class="btn" id="cx">Cancel</button><button class="btn primary" id="ok">${isNew?"Add":"Save"}</button></div></div>`,
   (s,close)=>{
     s.querySelector("#cx").onclick=()=>{selPlace=null;close();render();};
-    s.querySelectorAll(".info-i").forEach(b=>b.onclick=e=>{ e.preventDefault(); const tp=s.querySelector("#tip-"+b.dataset.tip); tp.hidden=!tp.hidden; b.classList.toggle("on",!tp.hidden); b.setAttribute("aria-expanded",String(!tp.hidden)); });
+    s.querySelectorAll("[data-pday]").forEach(b=>b.onclick=()=>{ s.querySelectorAll("[data-pday]").forEach(x=>x.classList.toggle("on",x===b)); s.querySelector("#f-day").value=b.dataset.pday; });
+    s.querySelectorAll("[data-pdur]").forEach(b=>b.onclick=()=>{ s.querySelectorAll("[data-pdur]").forEach(x=>x.classList.toggle("on",x===b)); s.querySelector("#f-dur").value=b.dataset.pdur; });
     const nm=s.querySelector("#f-name"), gl=s.querySelector("#f-gmap"); nm.addEventListener("input",()=>{ gl.hidden=!nm.value.trim(); gl.href=gUrl(t,{name:nm.value.trim()}); });
     s.querySelector("#f-locbtn").onclick=()=>{ const f=s.querySelector("#f-locfind"); f.hidden=!f.hidden; if(!f.hidden) s.querySelector("#f-locq").focus(); };
     const findLoc=async()=>{ const q=s.querySelector("#f-locq").value.trim()||nm.value.trim(); if(!q) return; const st=s.querySelector("#f-locst"); st.textContent="Looking it up…";
@@ -1816,16 +1874,18 @@ function openPlace(t,p,day){
       if(hit){ s.querySelector("#f-lat").value=hit.lat; s.querySelector("#f-lng").value=hit.lng; st.textContent="Found: "+hit.label+" ✓"; s.querySelector("#f-locfind").hidden=true; s.querySelector("#f-locbtn").hidden=false; }
       else st.textContent="Couldn't find that. Try the street address."; };
     s.querySelector("#f-locgo").onclick=findLoc; s.querySelector("#f-locq").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); findLoc(); } });
+    const hEl=s.querySelector("#pd-hrs"); if(hEl&&!hrs){ ohLookup(t,p).then(()=>{ if(!document.body.contains(hEl)) return; const h2=hoursLine(t,p); hEl.innerHTML=h2||`<span class="muted">Not listed · tap Google Maps</span>`; if(h2){ if(p.open) s.querySelector("#f-open").value=p.open; if(p.close) s.querySelector("#f-close").value=p.close; } }); }
     if(s.querySelector("#del")) s.querySelector("#del").onclick=()=>{ snap(t); t.places=t.places.filter(x=>x.id!==p.id); save(t.id); close(); render(); toast("Removed "+p.name,true); };
     s.querySelector("#ok").onclick=()=>{
-      const v=id=>s.querySelector(id).value.trim(); if(!v("#f-name")){s.querySelector("#f-name").focus();return;}
+      const v=id=>s.querySelector(id).value.trim(); if(!v("#f-name")){ const d=s.querySelector(".pd-more"); if(d) d.open=true; s.querySelector("#f-name").focus();return;}
       const num=x=>x===""?null:+x;
       const oldDay=p.day;
       Object.assign(p,{name:v("#f-name"),kind:v("#f-kind"),day:+v("#f-day"),lat:num(v("#f-lat")),lng:num(v("#f-lng")),open:v("#f-open"),close:v("#f-close"),fixed:v("#f-fixed"),duration:+v("#f-dur")||60,cost:v("#f-cost")===""?undefined:+v("#f-cost"),peak:v("#f-peak"),after:v("#f-after"),reddit:num(v("#f-reddit")),ticket:!!v("#f-ticket"),redditNote:v("#f-rnote"),note:v("#f-note")});
-      if(p.day!==oldDay) p.order=dayPlaces(t,p.day).length+1;
+      if(p.day!==oldDay){ p.order=dayPlaces(t,p.day).length+1; if(p.oh){ const dd=(t.days||[])[(p.day||1)-1]; const o=dd?ohFor(p.oh,new Date(dd.date+"T12:00").getDay()):null; if(o&&!o.closed){ p.open=o.open; p.close=o.close; } } }
       if(isNew){ t.places=t.places||[]; t.places.push(p); }
       save(t.id); close(); render();
-      if(p.lat==null) geoFind(t,p.name).then(h=>{ if(h&&p.lat==null){ p.lat=h.lat; p.lng=h.lng; save(t.id); render(); toast("Put "+p.name+" on the map"); } });
+      if(p.lat==null) geoFind(t,p.name).then(h=>{ if(h&&p.lat==null){ p.lat=h.lat; p.lng=h.lng; save(t.id); render(); toast("Put "+p.name+" on the map"); ohLookup(t,p).then(ok=>{ if(ok) render(); }); } });
+      else ohLookup(t,p).then(ok=>{ if(ok) render(); });
     };
   });
 }
