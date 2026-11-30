@@ -1035,8 +1035,17 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .hero .tswitch{grid-area:switch;justify-self:end}
 @media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"tabs" "brand" "switch"}.hero .tswitch{justify-self:start}}
 .tswitch{display:inline-flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 5px 4px 14px;font-weight:900;color:var(--muted);font-size:13px}
-.tswitch select{border:0;background:var(--brown);color:var(--paper);border-radius:999px;padding:8px 12px;font-weight:900;font-family:var(--f-display);font-size:16px;max-width:min(62vw,320px)}
-@media (max-width:560px){.hero .tswitch{justify-self:stretch}.tswitch{justify-content:space-between}.tswitch select{flex:1;max-width:none;min-width:0}}
+.tswitch{position:relative}
+#tripBtn{display:inline-flex;align-items:center;gap:8px;border:0;background:var(--brown);color:var(--paper);border-radius:999px;padding:8px 14px;cursor:pointer;max-width:min(62vw,340px);font:inherit}
+#tripBtn b{font-family:var(--f-display);font-weight:900;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tripBtn small{font-weight:700;opacity:.75;font-size:12.5px;white-space:nowrap}#tripBtn svg{width:11px;height:7px;flex:none;transition:transform .2s}
+.tswitch.open #tripBtn svg{transform:rotate(180deg)}
+.tmenu{position:absolute;top:calc(100% + 8px);right:0;z-index:3000;min-width:300px;max-width:min(92vw,380px);max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 34px rgba(60,35,15,.22);padding:6px;display:flex;flex-direction:column;gap:2px}
+.tmenu[hidden]{display:none}
+.tm-it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;border-radius:12px;padding:10px 10px;cursor:pointer;color:var(--ink);font:inherit}
+.tm-it:hover{background:var(--paper)}.tm-it.on{background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.tm-chk{width:16px;flex:none;font-weight:900;color:var(--accent)}.tm-tx{display:flex;flex-direction:column;min-width:0;flex:1}.tm-tx b{font-weight:800;font-size:15px}.tm-tx small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-when{flex:none;font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 9px;background:var(--paper);color:var(--muted);border:1px solid var(--line)}.tm-when.soon{background:var(--brown);color:#fff;border-color:var(--brown)}.tm-when.now{background:var(--accent);color:#fff;border-color:var(--accent)}.tm-when.past{opacity:.7}
+@media (max-width:560px){.hero .tswitch{justify-self:stretch}.tswitch{justify-content:space-between}#tripBtn{flex:1;max-width:none;min-width:0;justify-content:space-between}.tmenu{left:0;right:0;min-width:0;max-width:none}}
 @media (max-width:640px){.pass-stub{border-left:0;padding-left:0}}
 
 
@@ -1099,7 +1108,7 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
       <rect x="29" y="33" width="4" height="25" fill="var(--brown)"/><rect x="47" y="33" width="4" height="25" fill="var(--brown)"/>
       <path d="M22 37 v-0 a4 4 0 0 1 4-4 h3 v5 h-7z M58 37 a4 4 0 0 0-4-4 h-3 v5 h7z M22 54 a4 4 0 0 0 4 4 h3 v-5 h-7z M58 54 a4 4 0 0 1-4 4 h-3 v-5 h7z" fill="var(--brown)"/>
     </svg><div><h1>PlanPort</h1></div><button type="button" class="app-refresh" id="appRefresh" aria-label="Refresh" title="Refresh" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-    <div class="top-r"><label class="tswitch" id="tswitch" hidden><span>Planning</span><select id="tripSel" aria-label="Switch trip"></select></label>
+    <div class="top-r"><div class="tswitch" id="tswitch" hidden><span>Planning</span><button type="button" id="tripBtn" aria-haspopup="listbox" aria-expanded="false"></button><div class="tmenu" id="tripMenu" role="listbox" aria-label="Switch trip" hidden></div></div>
     <div class="tabs" role="tablist">
       <button role="tab" data-view="plan" aria-selected="true">Itinerary</button>
       <button role="tab" data-view="trips" aria-selected="false">Travel log</button>
@@ -1296,7 +1305,7 @@ document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setView(b.dat
   setView("plan"); window.scrollTo(0,0); };
   h.onclick=go; h.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } }; })();
 
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>localISO();
 const needsReflect=t=>t.status!=="done" && (t.status==="reflect" || (t.end && t.end<today()));
 const isPast=t=>t.status==="done"||t.status==="reflect"||(t.end&&t.end<today());
 function statusOf(t){ if(isPast(t)) return ["done","Past trip"]; return ["planned","Upcoming"]; }
@@ -1316,12 +1325,18 @@ function render(){
 }
 
 function renderSwitch(){
-  const w=$("#tswitch"), sel=$("#tripSel"); if(!w||!sel) return;
+  const w=$("#tswitch"), btn=$("#tripBtn"), menu=$("#tripMenu"); if(!w||!btn||!menu) return;
   const up=Object.values(trips).filter(t=>!isPast(t)).sort((a,b)=>(a.start||"9").localeCompare(b.start||"9"));
   const cur=trips[curId]; const list=cur&&isPast(cur)?[cur,...up]:up;
   w.hidden=!(loaded&&list.length&&view==="plan");
-  sel.innerHTML=list.map(t=>`<option value="${esc(t.id)}" ${t.id===curId?"selected":""}>${esc(t.name)}${isPast(t)?" (past trip)":t.start?" · "+esc(niceDate(t.start).replace(/^\w+, /,"")):""}</option>`).join("");
-  sel.onchange=()=>{ curId=sel.value; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} if(view!=="plan") setView("plan"); else render(); window.scrollTo(0,0); };
+  const rng=t=>t.start?niceDate(t.start).replace(/^\w+, /,"")+(t.end&&t.end!==t.start?" – "+niceDate(t.end).replace(/^\w+, /,""):""):"No dates yet";
+  const when=t=>{ if(isPast(t)) return ["Past trip","past"]; if(!t.start) return ["",""]; const n=Math.round((new Date(t.start+"T12:00")-new Date(localISO()+"T12:00"))/864e5); return n<=0?["Now","now"]:n===1?["Tomorrow","soon"]:n<=14?[`In ${n} days`,"soon"]:[`In ${n} days`,""]; };
+  btn.innerHTML=cur?`<b>${esc(cur.name)}</b><small>${esc(cur.start?niceDate(cur.start).replace(/^\w+, /,""):"")}</small><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`:"Choose a trip";
+  menu.innerHTML=list.map(t=>{ const [wl,wc]=when(t); return `<button type="button" role="option" class="tm-it ${t.id===curId?"on":""}" data-trip="${esc(t.id)}" aria-selected="${t.id===curId}"><span class="tm-chk" aria-hidden="true">${t.id===curId?"✓":""}</span><span class="tm-tx"><b>${esc(t.name)}</b><small>${esc(rng(t))}${(t.cities||[]).length?" · "+esc(t.cities.slice(0,3).join(", ")):""}</small></span>${wl?`<span class="tm-when ${wc}">${esc(wl)}</span>`:""}</button>`; }).join("");
+  const close=()=>{ menu.hidden=true; btn.setAttribute("aria-expanded","false"); w.classList.remove("open"); };
+  btn.onclick=e=>{ e.stopPropagation(); const o=menu.hidden; menu.hidden=!o; btn.setAttribute("aria-expanded",String(o)); w.classList.toggle("open",o); };
+  if(!w.__doc){ w.__doc=1; document.addEventListener("click",e=>{ if(!w.contains(e.target)){ const m=$("#tripMenu"); if(m&&!m.hidden){ m.hidden=true; const b2=$("#tripBtn"); if(b2) b2.setAttribute("aria-expanded","false"); w.classList.remove("open"); } } }); document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ const m=$("#tripMenu"); if(m) m.hidden=true; w.classList.remove("open"); } }); }
+  menu.querySelectorAll("[data-trip]").forEach(it=>it.onclick=()=>{ close(); if(it.dataset.trip===curId) return; curId=it.dataset.trip; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} if(view!=="plan") setView("plan"); else render(); window.scrollTo(0,0); });
 }
 
 const RES_OPEN={};
