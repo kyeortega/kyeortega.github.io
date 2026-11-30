@@ -2441,6 +2441,22 @@ async function setShared(t,em,on){ const tid=rid(t); const cur=SHARED_OUT[tid]||
             :await SB.from("trip_shares").delete().eq("owner",UID).eq("trip_id",tid).eq("member_email",em);
   if(r.error&&!/duplicate/i.test(r.error.message)){ toast("Couldn't update sharing: "+r.error.message); return false; }
   SHARED_OUT[tid]=on?[...cur,em]:cur.filter(x=>x!==em); return true; }
+let BASE={}, MERGED=false;
+const J=x=>JSON.stringify(x);
+function mergeList(b,l,r){ b=b||[]; l=l||[]; r=r||[]; const byId=a=>Object.fromEntries(a.filter(x=>x&&x.id!=null).map(x=>[x.id,x]));
+  if(![...b,...l,...r].every(x=>x&&typeof x==="object"&&x.id!=null)) return J(l)===J(b)?r:l;
+  const B=byId(b),L=byId(l),Rm=byId(r); const out=[];
+  l.forEach(x=>{ const bx=B[x.id], rx=Rm[x.id]; if(bx&&!rx&&J(x)===J(bx)) return; if(bx&&rx&&J(x)===J(bx)) out.push(rx); else out.push(x); });
+  r.forEach(x=>{ if(!L[x.id]&&!B[x.id]) out.push(x); });
+  return out; }
+function mergeTrip(b,l,r){ const out={}; const keys=new Set([...Object.keys(l),...Object.keys(r),...Object.keys(b)]);
+  keys.forEach(k=>{ const bv=b[k], lv=l[k], rv=r[k];
+    if(J(lv)===J(bv)){ if(rv!==undefined) out[k]=rv; return; }
+    if(J(rv)===J(bv)){ if(lv!==undefined) out[k]=lv; return; }
+    if(Array.isArray(lv)&&Array.isArray(rv)){ out[k]=mergeList(bv,lv,rv); return; }
+    if(lv&&rv&&typeof lv==="object"&&typeof rv==="object"&&!Array.isArray(lv)){ out[k]=mergeTrip(bv||{},lv,rv); return; }
+    if(lv!==undefined) out[k]=lv; });
+  return out; }
 async function loadTrips(){
   const inv=await SB.from("trip_shares").select("owner,trip_id,owner_name").eq("member_email",ME); SHARED_IN={}; (inv.data||[]).forEach(r=>{ if(r.owner!==UID) SHARED_IN[r.owner+"|"+r.trip_id]=r.owner_name||"someone"; });
   let {data,error}=await SB.from("trips").select("id,data,user_id");
@@ -2451,6 +2467,7 @@ async function loadTrips(){
   const out=await SB.from("trip_shares").select("trip_id,member_email,name").eq("owner",UID); SHARED_OUT={};
   (out.data||[]).forEach(r=>{ (SHARED_OUT[r.trip_id]=SHARED_OUT[r.trip_id]||[]).push(r.member_email); if(!PEOPLE.some(x=>x.email===r.member_email)) PEOPLE.push({name:r.name||r.member_email.split("@")[0],email:r.member_email}); });
   const fresh={}; data.forEach(r=>{ const k=tkey(r.id,r.user_id); const sb=SHARED_IN[r.user_id+"|"+r.id];
+    if(!saveT[k]||!BASE[k]) BASE[k]=JSON.parse(JSON.stringify(r.data));
     fresh[k]=saveT[k]&&trips[k]?trips[k]:{...r.data,id:k,_rid:r.id,_owner:r.user_id,...(r.user_id!==UID?{_sharedBy:sb||"someone"}:{})}; });
   Object.keys(trips).forEach(id=>{ if(saveT[id]&&!fresh[id]) fresh[id]=trips[id]; });
   trips=fresh;
@@ -2510,8 +2527,12 @@ window.wireHostedTools=()=>{ const f=$("#impF"); if(f) f.onchange=()=>f.files[0]
   if(!window.supabase||!CFG.url||!CFG.key){ $("#view").innerHTML=`<div class="empty">PlanPort isn't connected to its database yet.</div>`; return; }
   SB=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,detectSessionInUrl:true}});
   db={doc:(path)=>{ const id=path.split("/")[1]; return {
-      set:async d=>{ const clean={}; Object.keys(d).forEach(k=>{ if(k[0]!=="_") clean[k]=d[k]; }); const t=trips[id]; const sys=id.startsWith("__"); const owner=sys?UID:((t&&t._owner)||UID); const realId=sys?id:rid(t)||id; if(t&&!t._owner) t._owner=owner;
-        const {error}=await SB.from("trips").upsert({id:realId,user_id:owner,data:clean},{onConflict:"user_id,id"}); if(error) throw error; },
+      set:async d=>{ let clean={}; Object.keys(d).forEach(k=>{ if(k[0]!=="_") clean[k]=d[k]; }); const t=trips[id]; const sys=id.startsWith("__"); const owner=sys?UID:((t&&t._owner)||UID); const realId=sys?id:rid(t)||id; if(t&&!t._owner) t._owner=owner;
+        let cur=null; if(!sys&&BASE[id]){ try{ cur=await SB.from("trips").select("data").eq("id",realId).eq("user_id",owner).maybeSingle(); }catch(e){ cur=null; } }
+        if(cur){
+          if(!cur.error&&cur.data&&JSON.stringify(cur.data.data)!==JSON.stringify(BASE[id])){ clean=mergeTrip(BASE[id],clean,cur.data.data); if(t){ Object.keys(clean).forEach(k=>{ t[k]=clean[k]; }); Object.keys(t).forEach(k=>{ if(k[0]!=="_"&&k!=="id"&&!(k in clean)) delete t[k]; }); MERGED=true; } } }
+        const {error}=await SB.from("trips").upsert({id:realId,user_id:owner,data:clean},{onConflict:"user_id,id"}); if(error) throw error; if(!sys) BASE[id]=JSON.parse(JSON.stringify(clean));
+        if(MERGED){ MERGED=false; if(curId===id&&!document.querySelector(".scrim,.ghost-card")){ const y=window.scrollY; render(); window.scrollTo(0,y); } } },
       delete:async()=>{ const t=trips[id]; const owner=(t&&t._owner)||UID; if(owner!==UID) throw new Error("Only the trip's owner can delete it"); const {error}=await SB.from("trips").delete().eq("id",rid(t)||id).eq("user_id",owner); if(error) throw error; } }; } };
   const hp=new URLSearchParams((location.hash||"").slice(1)); const authErr=hp.get("error_description");
   if(authErr){ history.replaceState(null,"",location.pathname); }
@@ -2520,6 +2541,7 @@ window.wireHostedTools=()=>{ const f=$("#impF"); if(f) f.onchange=()=>f.files[0]
   const {data:{session}}=await SB.auth.getSession(); go(session);
   SB.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_IN"&&!UID) go(s); });
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&UID) loadTrips(); });
+  let hidAt=0; document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"){ hidAt=Date.now(); return; } if(UID&&hidAt&&Date.now()-hidAt>30000&&!Object.keys(saveT).length&&!document.querySelector(".scrim,.ghost-card")){ const y=window.scrollY; loadTrips().then(()=>window.scrollTo(0,y)); } });
   setInterval(()=>{ if(document.visibilityState!=="visible"||!UID) return; const t=trips[curId]; if(t&&t.reddit&&t.reddit.status==="pending"&&!Object.keys(saveT).length&&!document.querySelector(".dlg, dialog[open]")) loadTrips(); },120000);
 })();
 })();
