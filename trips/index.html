@@ -1095,6 +1095,29 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .mp-row .modes{display:flex;gap:4px}.mp-row .modes button{flex:1;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 4px;font-weight:700;font-size:13px;color:var(--muted)}.mp-row .modes button.on{background:var(--brown);border-color:var(--brown);color:#fff}
 .mp-note{margin:0;font-size:12px;color:var(--muted);line-height:1.4}
 .mc.on{background:var(--brown);color:#fff}
+.wstar path{fill:#f2b705;stroke:#7a5200;stroke-width:1.2px}
+.sw.wishsw{background:transparent!important;border:0!important;color:#e0a800;font-style:normal;font-size:16px;line-height:14px;width:auto!important}
+.wish{display:flex;flex-direction:column;gap:12px}
+.wish-h{display:flex;align-items:center;gap:12px}.wish-h h3{margin:0;font-size:20px}.wish-ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#fff3c4;color:#c48a00;font-size:22px;border:2px solid #f2d36b}
+.wish-add{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;align-items:start}.wish-in{position:relative}.wish-add input{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:10px 14px;font:inherit;color:var(--ink)}
+.wish-in .pd-sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;box-shadow:0 10px 24px rgba(0,0,0,.15)}
+@media (max-width:640px){.wish-add{grid-template-columns:1fr}}
+.wish-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.wish-it{display:flex;gap:10px;align-items:flex-start;background:#fffbea;border:2px solid #f2d36b;border-radius:16px;padding:12px}
+.wish-star{color:#e0a800;font-size:20px;line-height:1.2}.wish-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.wish-tx b{font-size:16px}.wish-tx small{color:var(--muted);font-weight:600}.wish-note{font-size:14px;margin-top:2px}
+.wish-acts{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.wish-acts .btn{white-space:nowrap;text-decoration:none}.wish-acts .x{border:0;background:transparent;color:var(--faint);font-size:18px;cursor:pointer;padding:0}
+.wish-empty{margin:0}
+
+.fsel-src{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;overflow:hidden}
+.fsel{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:40px;box-sizing:border-box;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:8px 12px;font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.fsel:hover,.fsel.open{border-color:var(--accent)}.fsel svg{width:11px;height:7px;flex:none;color:var(--muted);transition:transform .2s}.fsel.open svg{transform:rotate(180deg)}
+.fsel-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fsel-ov{position:absolute;inset:0;opacity:0;border:0;background:transparent;cursor:pointer;width:100%;height:100%}
+.fmenu{position:fixed;z-index:9000;max-width:min(92vw,360px);overflow:auto;background:var(--panel,#fffaf0);border:1px solid var(--line,#e6d3ae);border-radius:16px;box-shadow:0 14px 34px rgba(60,35,15,.24);padding:5px;display:flex;flex-direction:column;gap:2px;font-family:var(--f-body)}
+.fm-it{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:transparent;border-radius:10px;padding:9px 10px;cursor:pointer;color:var(--ink,#3b2618);font:inherit;font-size:14.5px;font-weight:600}
+.fm-it:hover,.fm-it:focus{background:var(--paper,#f8efdd);outline:none}.fm-it.on{background:color-mix(in srgb,var(--accent,#c2522a) 10%,transparent)}.fm-chk{width:14px;flex:none;color:var(--accent,#c2522a);font-weight:900}
+.tnote-add .fsel{width:auto;flex:0 0 auto;max-width:42%;border-radius:12px;min-height:44px}
+.ngroup .tnote{border-left:4px solid var(--dc)!important}.nhead{display:flex;align-items:center;gap:7px;color:var(--dc)!important}.ndot{width:9px;height:9px;border-radius:50%;background:var(--dc);flex:none}
 </style>
 
 <div class="wrap">
@@ -1777,7 +1800,7 @@ function notesHTML(t){ const ns=(t.notes||[]).map((n,i)=>({n,i})), days=t.days||
   const dayOpts=[0,...days.map((d,i)=>i+1)].map(d=>`<option value="${d}" ${d===addDay?"selected":""}>${esc(noteDayLbl(t,d))}</option>`).join("");
   return `${days.length?`<div class="nchips" role="group" aria-label="Show notes for">${chips}</div>`:""}
   ${off.size?`<p class="hint nshow">${hidden?hidden+" note"+(hidden===1?"":"s")+" hidden · ":""}<a href="#" id="nShowAll">Show all dates</a></p>`:""}
-  ${shown.length?`<div class="tnotes">${[...new Set(shown.map(x=>x.n.day||0))].map(d=>`<div class="ngroup"><h4 class="nhead ${d&&d===ti?"today":""}">${esc(d&&d===ti?"Today · "+noteDayLbl(t,d):d?noteDayLbl(t,d):"Whole trip")}</h4>${shown.filter(x=>(x.n.day||0)===d).map(({n,i})=>`<div class="tnote"><button class="x" data-tndel="${i}" aria-label="Remove note">×</button>${noteBody(n.text)}<div class="nby">${esc(n.by||"Someone")}</div></div>`).join("")}</div>`).join("")}</div>`:`<p class="hint nempty">${ns.length?"No notes for the dates you picked.":"No notes yet."}</p>`}
+  ${shown.length?`<div class="tnotes">${[...new Set(shown.map(x=>x.n.day||0))].map(d=>`<div class="ngroup" style="--dc:${d?dayColor(d):"#8a7a66"}"><h4 class="nhead ${d&&d===ti?"today":""}"><i class="ndot" aria-hidden="true"></i>${esc(d&&d===ti?"Today · "+noteDayLbl(t,d):d?noteDayLbl(t,d):"Whole trip")}</h4>${shown.filter(x=>(x.n.day||0)===d).map(({n,i})=>`<div class="tnote"><button class="x" data-tndel="${i}" aria-label="Remove note">×</button>${noteBody(n.text)}<div class="nby">${esc(n.by||"Someone")}</div></div>`).join("")}</div>`).join("")}</div>`:`<p class="hint nempty">${ns.length?"No notes for the dates you picked.":"No notes yet."}</p>`}
   <form class="tnote-add" id="tnAdd">${days.length?`<select id="tn-day" aria-label="Note is for">${dayOpts}</select>`:""}<textarea id="tn-text" rows="1" placeholder="Add a note" aria-label="New note"></textarea><button class="btn small primary">Add</button></form>`; }
 function cardHTML(p,r,dim,nDays,pin){
   const k=KINDS[p.kind]||KINDS.other; const flags=(r?r.flags:[]).filter(f=>f[0]!=="info"&&f[0]!=="free");
@@ -2112,10 +2135,10 @@ async function findLodging(trip){
   if(!hit&&(trip.cities||[])[0]) hit=await tryUrl("https://photon.komoot.io/api/?limit=1&q="+encodeURIComponent([(trip.cities||[])[0],trip.state].join(", ")),j=>j.features&&j.features[0]?{lat:j.features[0].geometry.coordinates[1],lng:j.features[0].geometry.coordinates[0],approx:true}:null);
   return hit;
 }
-function openNewTrip(edit){
+function openNewTrip(edit,pre){
   const t=edit&&edit.id?edit:null;
-  const mode0=t&&t.region==="international"?"intl":"us";
-  let picks=t?[t.state,...(t.also||[])].filter(Boolean).map(normDest):[]; let mode=mode0;
+  const mode0=t?(t.region==="international"?"intl":"us"):(pre&&pre.mode)||"us";
+  let picks=t?[t.state,...(t.also||[])].filter(Boolean).map(normDest):((pre&&pre.picks)||[]); let mode=mode0;
   const auto0=t?tripAutoName(picks,mode0,t.start,t.cities):""; const customName=t&&t.name&&t.name!==auto0&&t.name!==autoName(t);
   dialog(`<h2>${t?"Edit trip":"New trip"}</h2>
   <form class="form tform" id="tf" autocomplete="off">
@@ -2125,7 +2148,7 @@ function openNewTrip(edit){
     </div>
     <label><span class="lbl">First day</span><input id="t-start" type="date" value="${esc(t?.start||"")}"></label>
     <label><span class="lbl">Last day</span><input id="t-end" type="date" value="${esc(t?.end||"")}"></label>
-    <label class="full"><span class="lbl">Cities or towns <small>optional</small>${tipBtn("cities","The main places you'll be, separated by commas. They show on your trip card. For Florida trips the first city names the trip (Tampa '25).")}<input id="t-cities" value="${esc((t?.cities||[]).join(", "))}" placeholder="Nashville, Chattanooga"></label>
+    <label class="full"><span class="lbl">Cities or towns <small>optional</small>${tipBtn("cities","The main places you'll be, separated by commas. They show on your trip card. For Florida trips the first city names the trip (Tampa '25).")}<input id="t-cities" value="${esc((t?.cities||(pre&&pre.cities)||[]).join(", "))}" placeholder="Nashville, Chattanooga"></label>
     <label class="full"><span class="lbl">Where are you staying? <small>optional</small>${tipBtn("lodge","Hotel or Airbnb name, or its address. Each day's route starts and ends here. PlanPort finds it on the map for you, and you can add it later.")}<input id="t-lodge" value="${esc(t?.lodging||"")}" placeholder="Hotel name or address"></label>
     <div class="full tname" id="tnameBox">
       <div class="tname-show" ${customName?"hidden":""}><span class="lbl">Trip name</span><b id="tnamePrev">${esc(auto0||"Fills in once you pick a place")}</b><span class="hint" id="tregPrev"></span><button type="button" class="linkish" id="tnameEdit">Change</button></div>
@@ -2394,6 +2417,36 @@ function bRing(label,n,of,sub,col,id,extra){ const f=Math.min(1,n/of); return `<
   <svg class="bring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" class="br-bg"/><circle cx="40" cy="40" r="34" class="br-arc" style="stroke-dasharray:${RING_C};stroke-dashoffset:${RING_C*(1-f)}"/></svg>
   <div class="br-mid"><b class="br-n">${n}</b><small>of ${of}</small></div>
   <div class="br-txt"><span class="label">${label}${extra||""}</span>${id==="c"?`<span class="bcont" id="bContC">${CONT7.map(([,a])=>`<span>${a}</span>`).join("")}</span>`:`<span class="br-sub">${esc(sub)}</span>`}</div></div>`; }
+function wishStars(root,proj){ const g=root.append("g").attr("class","wstars");
+  (WISH.items||[]).filter(w=>w.lat!=null).forEach(w=>{ const xy=proj([w.lng,w.lat]); if(!xy) return; const k=(BZ["#bMap"]&&BZ["#bMap"].k)||1;
+    const s=g.append("g").attr("class","wstar").attr("data-x",xy[0]).attr("data-y",xy[1]).attr("transform",`translate(${xy[0]},${xy[1]}) scale(${1/k})`);
+    s.append("path").attr("d","M0,-11 L3.2,-3.5 L11,-3.4 L4.8,1.6 L7,9.5 L0,4.9 L-7,9.5 L-4.8,1.6 L-11,-3.4 L-3.2,-3.5Z");
+    s.append("title").text("Wish list: "+w.name); }); }
+async function wishSearch(q){ const get=async u=>{ try{ const r=await fetch(u); return r.ok?await r.json():null; }catch(e){ return null; } };
+  const j=await get("https://photon.komoot.io/api/?limit=8&lang=en&q="+encodeURIComponent(q)); const out=[], seen=new Set();
+  ((j&&j.features)||[]).forEach(f=>{ const p=f.properties||{}; if(!p.country&&p.osm_value!=="country") return;
+    const kind=p.osm_value==="country"?"country":(p.osm_value==="state"||(p.osm_key==="boundary"&&p.type==="state"))?"state":"place";
+    const country=p.osm_value==="country"?p.name:p.country; const sub=[kind==="country"?"":(p.state&&p.state!==p.name?p.state:""),kind==="country"?"Country":country].filter(Boolean).join(", ");
+    const k2=p.name+"|"+sub; if(seen.has(k2)) return; seen.add(k2); out.push({name:p.name,sub,kind,country,state:kind==="state"?p.name:(p.state||""),lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}); });
+  return out.slice(0,5); }
+function wishIdeasUrl(w){ return "https://claude.ai/new?q="+encodeURIComponent(`On our PlanPort wish list we have "${w.name}" (${w.sub||""})${w.note?`, note: ${w.note}`:""}. Suggest how to build a trip around it: the best time to go, how many days, 3–5 nearby places or cities worth combining (with drive or train times), and the top Reddit-recommended things to do. Keep it short.`); }
+function wishHTML(){ const it=WISH.items||[]; return `<section class="been-card wish" id="wishCard">
+  <div class="wish-h"><span class="wish-ic" aria-hidden="true">★</span><div><h3>Wish list</h3><span class="hint">${it.length?it.length+" place"+(it.length===1?"":"s")+" you want to go · shared with your travel buddies":"Places you and your travel buddies want to go"}</span></div></div>
+  <form class="wish-add" id="wishAdd" autocomplete="off"><div class="wish-in"><input id="wishQ" placeholder="Add a place: Kyoto, Grand Canyon, Iceland…" aria-label="Add a place to the wish list"><div class="pd-sugg" id="wishSug" hidden></div></div><input id="wishNote" placeholder="Why? (optional)" aria-label="Note"><button class="btn primary">Add</button></form>
+  ${it.length?`<div class="wish-list">${it.map(w=>`<div class="wish-it" data-wid="${esc(w.id)}"><span class="wish-star" aria-hidden="true">★</span><div class="wish-tx"><b>${esc(w.name)}</b><small>${esc(w.sub||"")}${w.by?" · added by "+esc(w.by):""}</small>${w.note?`<span class="wish-note">${esc(w.note)}</span>`:""}</div>
+    <div class="wish-acts"><button type="button" class="x" data-wdel="${esc(w.id)}" aria-label="Remove ${esc(w.name)}">×</button><button type="button" class="btn small" data-wplan="${esc(w.id)}">Plan this trip</button>${ME===GRAB_EMAIL?`<a class="btn small ghost" target="_blank" rel="noopener" href="${wishIdeasUrl(w)}">Ideas nearby ↗</a>`:""}</div></div>`).join("")}</div>`:`<p class="hint wish-empty">Nothing yet. Add the first place you're dreaming about.</p>`}
+  </section>`; }
+function wireWish(el){ const f=el.querySelector("#wishAdd"); if(!f) return; const q=f.querySelector("#wishQ"), sg=f.querySelector("#wishSug"); let tmr=null, seq=0, picked=null, res=[];
+  q.addEventListener("input",()=>{ picked=null; clearTimeout(tmr); const v=q.value.trim(); if(v.length<3){ sg.hidden=true; return; }
+    tmr=setTimeout(async()=>{ const my=++seq; res=await wishSearch(v); if(my!==seq) return; sg.innerHTML=res.length?res.map((r,i)=>`<button type="button" class="pd-sg" data-ws="${i}"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></button>`).join(""):`<p class="hint pd-sgh">No match yet. Try a city, state or country.</p>`; sg.hidden=false;
+      sg.querySelectorAll("[data-ws]").forEach(b=>b.onclick=()=>{ picked=res[+b.dataset.ws]; q.value=picked.name; sg.hidden=true; f.querySelector("#wishNote").focus(); }); },350); });
+  f.onsubmit=async e=>{ e.preventDefault(); const v=q.value.trim(); if(!v) return; let p=picked; if(!p){ const r=await wishSearch(v); p=r[0]||{name:v,sub:"",kind:"place"}; }
+    WISH.items=[...(WISH.items||[]),{id:"w-"+Date.now().toString(36),name:p.name,sub:p.sub,kind:p.kind,country:p.country||"",state:p.state||"",lat:p.lat??null,lng:p.lng??null,note:f.querySelector("#wishNote").value.trim(),by:MYNAME||(ME===GRAB_EMAIL?"Kye":(ME||"").split("@")[0]),byEmail:ME,at:new Date().toISOString()}];
+    await saveWish(); render(); toast("Added "+p.name+" to your wish list"); };
+  el.querySelectorAll("[data-wdel]").forEach(b=>b.onclick=async()=>{ const w=WISH.items.find(x=>x.id===b.dataset.wdel); WISH.items=WISH.items.filter(x=>x.id!==b.dataset.wdel); await saveWish(); render(); if(w) toast("Removed "+w.name); });
+  el.querySelectorAll("[data-wplan]").forEach(b=>b.onclick=()=>{ const w=WISH.items.find(x=>x.id===b.dataset.wplan); if(!w) return; const us=/^(United States|United States of America|USA)$/i.test(w.country||"");
+    const picks=us?(w.state?[normDest(w.state)]:[]):(w.country?[normDest(w.country)]:[]); const cities=w.kind==="place"?[w.name]:[];
+    openNewTrip(null,{mode:us?"us":"intl",picks,cities}); }); }
 function renderBeen(el){
   const {c:ac,s:as}=autoBeen();
   const countries=new Set([...BEEN.countries,...ac.keys()]); const states=new Set([...BEEN.states,...as.keys()]);
@@ -2425,8 +2478,9 @@ function renderBeen(el){
           <div id="bList">${keys.length?(W?grouped():`<div class="chips-b">${chips(keys)}</div>`):`<span class="hint">None yet. Add one above.</span>`}</div>
           </aside>
       </div>
-      <div class="bm-legend"><span><i class="sw on"></i>Stamped</span><span><i class="sw"></i>Still to explore</span>${W?`<span><i class="sw skip"></i>Skipped (Do Not Travel)</span>`:""}<button type="button" class="info-i" id="bmInfo" aria-label="Map tips" aria-expanded="false">i</button><span class="tip" id="bmTip" hidden>${W?"Zoom in to see 3-letter country codes. Add countries with the box by the list.":"Tap a state to stamp it or take it off."}</span></div>
-    </section></div>`;
+      <div class="bm-legend"><span><i class="sw on"></i>Stamped</span><span><i class="sw"></i>Still to explore</span>${(WISH.items||[]).some(w=>w.lat!=null)?`<span><i class="sw wishsw">★</i>Wish list</span>`:""}${W?`<span><i class="sw skip"></i>Skipped (Do Not Travel)</span>`:""}<button type="button" class="info-i" id="bmInfo" aria-label="Map tips" aria-expanded="false">i</button><span class="tip" id="bmTip" hidden>${W?"Zoom in to see 3-letter country codes. Add countries with the box by the list.":"Tap a state to stamp it or take it off."}</span></div>
+    </section>${wishHTML()}</div>`;
+  wireWish(el);
   { const si=$("#skipInfo"); if(si) si.onclick=()=>{ const tp=$("#skipTip"); tp.hidden=!tp.hidden; si.classList.toggle("on",!tp.hidden); si.setAttribute("aria-expanded",String(!tp.hidden)); if(!tp.hidden) tp.scrollIntoView({block:"nearest",behavior:"smooth"}); }; }
   { const bi=$("#bmInfo"); if(bi) bi.onclick=()=>{ const tp=$("#bmTip"); tp.hidden=!tp.hidden; bi.classList.toggle("on",!tp.hidden); bi.setAttribute("aria-expanded",String(!tp.hidden)); }; }
   el.querySelectorAll("[data-bscope]").forEach(b=>b.onclick=()=>{ beenScope=b.dataset.bscope; try{localStorage.setItem("triphub.beenScope2",beenScope);}catch(e){} render(); });
@@ -2488,11 +2542,12 @@ function draw(sel,features,proj,isOn,onClick,W,H,labels,zk){
     .on("click",(e,f)=>{ if(e.defaultPrevented||!onClick) return; onClick(f); }).on("keydown",(e,f)=>{ if(onClick&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); onClick(f);} })
     .append("title").text(f=>f.properties.name+(isOn(f)?" (been there)":""));
   const hooks=labels?labels(root,proj,path,features):null;
+  if(sel==="#bMap") wishStars(root,proj);
   if(!zk) return;
   box.classList.add("zoomable");
   const zoom=d3.zoom().scaleExtent([1,12]).translateExtent([[0,0],[W,H]])
     .filter(e=>e.type==="wheel"?e.ctrlKey:(e.type==="touchstart"||e.type==="touchmove")?(e.touches.length>1||d3.zoomTransform(svg.node()).k>1.01):!e.button)
-    .on("zoom",e=>{ const t=e.transform; root.attr("transform",t); root.selectAll("path").style("stroke-width",(.7/t.k)+"px"); BZ[zk]=t; box.classList.toggle("zoomed",t.k>1.01); if(hooks&&hooks.onZoom) hooks.onZoom(t.k); });
+    .on("zoom",e=>{ const t=e.transform; root.attr("transform",t); root.selectAll("path").style("stroke-width",(.7/t.k)+"px"); root.selectAll(".wstar").attr("transform",function(){ return `translate(${this.dataset.x},${this.dataset.y}) scale(${1/t.k})`; }); BZ[zk]=t; box.classList.toggle("zoomed",t.k>1.01); if(hooks&&hooks.onZoom) hooks.onZoom(t.k); });
   svg.call(zoom).on("dblclick.zoom",null);
   const ctl=document.createElement("div"); ctl.className="zctl";
   ctl.innerHTML=`<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="reset" aria-label="Show whole map" title="Whole map">⌂</button><button type="button" data-z="full" aria-label="Full screen" title="Full screen">⛶</button>`;
@@ -2512,6 +2567,7 @@ async function uploadPhotos(t,files,onStep){ const owner=t._owner||UID; const ou
   for(const f of files){ i++; onStep&&onStep(i,files.length); const blob=await shrink(f); const path=`${owner}/${rid(t)}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}.jpg`;
     const {error}=await SB.storage.from("trip-photos").upload(path,blob,{contentType:blob.type||"image/jpeg",upsert:false}); if(error){ toast("A photo didn't upload: "+error.message); continue; } out.push(path); }
   return out; }
+const PURL={};
 async function signPhotos(paths){ const need=paths.filter(p=>p&&!PURL[p]); if(!need.length) return;
   const {data}=await SB.storage.from("trip-photos").createSignedUrls(need,60*60*6); (data||[]).forEach(r=>{ if(r.signedUrl&&/^https:\/\//.test(r.signedUrl)) PURL[r.path]=r.signedUrl; }); }
 function fillPhotos(root){ root.querySelectorAll("img[data-path]").forEach(img=>{ const u=PURL[img.dataset.path]; if(u&&img.src!==u) img.src=u; }); }
@@ -2598,11 +2654,15 @@ function loginView(msg,sentTo){
   const app=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   $("#view").innerHTML=`<div class="login"><h2>Sign in</h2><p class="muted">Your trips are private. Enter your email and we'll send you a sign-in email. You stay signed in on this device.</p>
   ${sentTo?`<form id="cf"><p class="muted" style="margin:0">Sent to <b>${esc(sentTo)}</b>. ${app?"Type the 6-digit code from the email here (the link in it opens in Safari, not this app).":"Tap the link in the email, or type its 6-digit code here."}</p><input id="lcode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="8" placeholder="123456" aria-label="Sign-in code"><button class="btn primary">Sign in</button><button type="button" class="btn ghost" id="lback">Use a different email</button></form>`:
-  `<form id="lf"><input id="lemail" type="email" required placeholder="you@email.com" autocomplete="username email" aria-label="Email"><input id="lpw" type="password" placeholder="Password (if you set one)" autocomplete="current-password" aria-label="Password"><button class="btn primary" id="lgo">Email me a sign-in</button></form><p style="margin:0"><button type="button" class="info-i" id="pwInfo" aria-label="About passwords">i</button> <span class="hint">Password tips</span></p><p class="tip" id="pwTip" hidden>A password lets you sign in right away, with no email. To set one, sign in once with the email link (in Safari), then tap ⚙ → Set a password. After that, use your email and password here and in the phone app.</p>`}${msg?`<p class="hint" role="status">${esc(msg)}</p>`:""}</div>`;
+  (app?`<form id="lf"><input id="lemail" type="email" required placeholder="you@email.com" autocomplete="username email" aria-label="Email"><input id="lpw" type="password" required placeholder="Password" autocomplete="current-password" aria-label="Password"><button class="btn primary" id="lgo">Sign in</button></form><p style="margin:0"><button type="button" class="btn ghost small" id="lcodeBtn">No password? Email me a code</button></p><p class="hint">Email links open Safari, not this app, so use your password here.</p>`:
+  `<form id="lf"><input id="lemail" type="email" required placeholder="you@email.com" autocomplete="username email" aria-label="Email"><input id="lpw" type="password" placeholder="Password (if you set one)" autocomplete="current-password" aria-label="Password"><button class="btn primary" id="lgo">Email me a sign-in</button></form><p style="margin:0"><button type="button" class="info-i" id="pwInfo" aria-label="About passwords">i</button> <span class="hint">Password tips</span></p><p class="tip" id="pwTip" hidden>A password lets you sign in right away, with no email. To set one, sign in once with the email link, then tap ⚙ → Set a password. After that, use your email and password here and in the phone app.</p>`)}${msg?`<p class="hint" role="status">${esc(msg)}</p>`:""}</div>`;
   if($("#pwInfo")) $("#pwInfo").onclick=()=>{ const tp=$("#pwTip"); tp.hidden=!tp.hidden; $("#pwInfo").classList.toggle("on",!tp.hidden); };
-  if($("#lpw")) $("#lpw").oninput=()=>{ $("#lgo").textContent=$("#lpw").value?"Sign in":"Email me a sign-in"; };
+  if($("#lpw")&&!app) $("#lpw").oninput=()=>{ $("#lgo").textContent=$("#lpw").value?"Sign in":"Email me a sign-in"; };
+  try{ const le=localStorage.getItem("triphub.loginEmail"); if(le&&$("#lemail")&&!$("#lemail").value) $("#lemail").value=le; }catch(_){}
+  const sendEmail=async email=>{ const {error}=await SB.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}}); if(error) loginView(/rate limit/i.test(error.message)?"Too many sign-in emails in the last hour (the free email service allows only a few). Try again in about an hour, or sign in with your password.":"Couldn't send it: "+error.message); else { try{localStorage.setItem("triphub.loginEmail",email);}catch(_){} loginView("",email); } };
+  if($("#lcodeBtn")) $("#lcodeBtn").onclick=()=>{ const em=$("#lemail"); if(!em.value.trim()||!em.checkValidity()){ em.reportValidity(); return; } sendEmail(em.value.trim()); };
   if($("#lf")) $("#lf").onsubmit=async e=>{ e.preventDefault(); const email=$("#lemail").value.trim(); const pw=$("#lpw").value;
-    if(pw){ const {error}=await SB.auth.signInWithPassword({email,password:pw}); if(error) loginView(/invalid/i.test(error.message)?"That email and password don't match. Leave the password empty to get a sign-in email instead.":"Couldn't sign in: "+error.message); else location.reload(); return; } const {error}=await SB.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}}); if(error) loginView(/rate limit/i.test(error.message)?"Too many sign-in emails in the last hour (the free email service allows only a few). Try again in about an hour, or sign in with your password.":"Couldn't send it: "+error.message); else { try{localStorage.setItem("triphub.loginEmail",email);}catch(_){} loginView("",email); } };
+    if(pw){ $("#lgo").disabled=true; $("#lgo").textContent="Signing in…"; const {error}=await SB.auth.signInWithPassword({email,password:pw}); if(error){ loginView(/invalid/i.test(error.message)?(app?"That email and password don't match. Check for typos, or tap \"Email me a code\".":"That email and password don't match. Leave the password empty to get a sign-in email instead."):"Couldn't sign in: "+error.message); if($("#lemail")) $("#lemail").value=email; } else { try{localStorage.setItem("triphub.loginEmail",email);}catch(_){} location.reload(); } return; } sendEmail(email); };
   if($("#cf")){ $("#lback").onclick=()=>loginView(); $("#cf").onsubmit=async e=>{ e.preventDefault(); const token=$("#lcode").value.replace(/\D/g,""); if(token.length<6){ $("#lcode").focus(); return; } const {error}=await SB.auth.verifyOtp({email:sentTo,token,type:"email"}); if(error) loginView("That code didn't work. Check the newest email, or send a new one.",sentTo); else location.reload(); }; setTimeout(()=>{const c=$("#lcode"); if(c) c.focus();},50); }
 }
 function tkey(id,owner){ return !owner||owner===UID?id:id+"~"+owner.slice(0,8); }
@@ -2616,6 +2676,10 @@ async function setShared(t,em,on){ const tid=rid(t); const cur=SHARED_OUT[tid]||
   if(r.error&&!/duplicate/i.test(r.error.message)){ toast("Couldn't update sharing: "+r.error.message); return false; }
   SHARED_OUT[tid]=on?[...cur,em]:cur.filter(x=>x!==em); return true; }
 let BASE={}, MERGED=false;
+let WISH={owner:null,items:[]}, WISH_BASE="[]";
+async function saveWish(){ if(!SB||!UID) return; const owner=WISH.owner||UID; let items=WISH.items;
+  try{ const cur=await SB.from("trips").select("data").eq("id","__wish").eq("user_id",owner).maybeSingle(); if(cur&&cur.data&&cur.data.data){ const srv=cur.data.data.items||[]; if(JSON.stringify(srv)!==WISH_BASE) items=mergeList(JSON.parse(WISH_BASE),items,srv); } }catch(e){}
+  const {error}=await SB.from("trips").upsert({id:"__wish",user_id:owner,data:{items}},{onConflict:"user_id,id"}); if(error){ toast("Couldn't save the wish list: "+error.message); return; } WISH.items=items; WISH_BASE=JSON.stringify(items); }
 const J=x=>JSON.stringify(x);
 function mergeList(b,l,r){ b=b||[]; l=l||[]; r=r||[]; const byId=a=>Object.fromEntries(a.filter(x=>x&&x.id!=null).map(x=>[x.id,x]));
   if(![...b,...l,...r].every(x=>x&&typeof x==="object"&&x.id!=null)) return J(l)===J(b)?r:l;
@@ -2637,6 +2701,7 @@ async function loadTrips(){
   if(error){ $("#view").innerHTML=`<div class="empty">Couldn't load trips (${esc(error.message)}). Reload to try again.</div>`; return; }
   const bn=data.find(r=>r.id==="__been"&&r.user_id===UID); if(bn) BEEN={countries:bn.data.countries||[],states:bn.data.states||[]};
   const pp=data.find(r=>r.id==="__people"&&r.user_id===UID); PEOPLE=(pp&&pp.data.list)||[];
+  { const ws=data.filter(r=>r.id==="__wish"); const pick=ws.find(r=>r.user_id!==UID)||ws.find(r=>r.user_id===UID); WISH=pick?{owner:pick.user_id,items:(pick.data&&pick.data.items)||[]}:{owner:UID,items:[]}; WISH_BASE=JSON.stringify(WISH.items); }
   data=data.filter(r=>!r.id.startsWith("__"));
   const out=await SB.from("trip_shares").select("trip_id,member_email,name").eq("owner",UID); SHARED_OUT={};
   (out.data||[]).forEach(r=>{ (SHARED_OUT[r.trip_id]=SHARED_OUT[r.trip_id]||[]).push(r.member_email); if(!PEOPLE.some(x=>x.email===r.member_email)) PEOPLE.push({name:r.name||r.member_email.split("@")[0],email:r.member_email}); });
@@ -2697,6 +2762,33 @@ async function openShare(){
 window.hostedTools=()=>`<div class="host-tools"><button class="btn small gear" id="gearB" aria-label="Settings" aria-haspopup="menu" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button><input type="file" accept="application/json" id="impF" hidden></div>`;
 window.wireHostedTools=()=>{ const f=$("#impF"); if(f) f.onchange=()=>f.files[0]&&importFile(f.files[0]);
   const g=$("#gearB"); if(g) g.onclick=e=>{ e.stopPropagation(); popMenu(g,[["Travel buddies",openShare],["Back up my trips",exportAll],["Import a backup",()=>f&&f.click()],["Set a password",openSetPw],["Sign out",async()=>{ await SB.auth.signOut(); location.reload(); }]]); }; };
+/* ---------- styled dropdowns: every <select> gets a matching menu ---------- */
+let FSEL_OPEN=null;
+function fselClose(){ if(FSEL_OPEN){ FSEL_OPEN.menu.remove(); FSEL_OPEN.btn.setAttribute("aria-expanded","false"); FSEL_OPEN.btn.classList.remove("open"); FSEL_OPEN=null; } }
+function fselLabel(sel){ const o=sel.options[sel.selectedIndex]; return o?o.textContent:""; }
+function fselOpen(sel,btn){ fselClose(); const m=document.createElement("div"); m.className="fmenu"; m.setAttribute("role","listbox");
+  [...sel.options].forEach((o,i)=>{ if(o.hidden) return; if(o.value===""&&sel.dataset.qa!==undefined) return; const it=document.createElement("button"); it.type="button"; it.className="fm-it"+(i===sel.selectedIndex&&!(sel.dataset.qa!==undefined)?" on":""); it.setAttribute("role","option");
+    it.innerHTML=`<span class="fm-chk" aria-hidden="true">${i===sel.selectedIndex&&sel.dataset.qa===undefined?"✓":""}</span><span>${esc(o.textContent)}</span>`;
+    it.onclick=e=>{ e.stopPropagation(); fselClose(); if(sel.selectedIndex!==i||sel.dataset.qa!==undefined){ sel.selectedIndex=i; sel.dispatchEvent(new Event("input",{bubbles:true})); sel.dispatchEvent(new Event("change",{bubbles:true})); } if(btn.__lbl) btn.__lbl.textContent=fselLabel(sel); btn.focus(); };
+    m.appendChild(it); });
+  document.body.appendChild(m); const r=btn.getBoundingClientRect(); const w=Math.max(r.width,190); m.style.minWidth=w+"px";
+  const mh=m.offsetHeight, below=innerHeight-r.bottom-8; const up=below<Math.min(mh,260)&&r.top>below;
+  m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+"px"; m.style.top=(up?Math.max(8,r.top-Math.min(mh,innerHeight*.6)-6):r.bottom+6)+"px"; if(up) m.style.maxHeight=Math.min(innerHeight*.6,r.top-14)+"px"; else m.style.maxHeight=Math.max(160,below-6)+"px";
+  btn.setAttribute("aria-expanded","true"); btn.classList.add("open"); FSEL_OPEN={menu:m,btn,sel};
+  const on=m.querySelector(".fm-it.on"); if(on) on.scrollIntoView({block:"nearest"}); (on||m.querySelector(".fm-it")||btn).focus(); }
+function fselEnhance(sel){ if(sel.__f||sel.dataset.native!==undefined) return; sel.__f=1;
+  const qa=sel.dataset.qa!==undefined; const btn=document.createElement("button"); btn.type="button"; btn.className=qa?"fsel-ov":"fsel"; btn.setAttribute("aria-haspopup","listbox"); btn.setAttribute("aria-expanded","false");
+  if(sel.getAttribute("aria-label")) btn.setAttribute("aria-label",sel.getAttribute("aria-label"));
+  if(!qa){ btn.innerHTML=`<span class="fsel-l"></span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`; btn.__lbl=btn.querySelector(".fsel-l"); btn.__lbl.textContent=fselLabel(sel); }
+  sel.classList.add("fsel-src"); sel.after(btn);
+  btn.onclick=e=>{ e.preventDefault(); e.stopPropagation(); if(FSEL_OPEN&&FSEL_OPEN.btn===btn){ fselClose(); return; } if(btn.__lbl) btn.__lbl.textContent=fselLabel(sel); fselOpen(sel,btn); };
+  sel.addEventListener("change",()=>{ if(btn.__lbl) btn.__lbl.textContent=fselLabel(sel); });
+  if(sel.id){ const lab=document.querySelector(`label[for="${CSS.escape(sel.id)}"]`); if(lab) lab.addEventListener("click",e=>{ e.preventDefault(); btn.click(); }); } }
+document.addEventListener("click",e=>{ if(FSEL_OPEN&&!FSEL_OPEN.menu.contains(e.target)) fselClose(); });
+document.addEventListener("keydown",e=>{ if(!FSEL_OPEN) return; const its=[...FSEL_OPEN.menu.querySelectorAll(".fm-it")]; const i=its.indexOf(document.activeElement);
+  if(e.key==="Escape"){ const b=FSEL_OPEN.btn; fselClose(); b.focus(); e.preventDefault(); } else if(e.key==="ArrowDown"){ (its[i+1]||its[0]).focus(); e.preventDefault(); } else if(e.key==="ArrowUp"){ (its[i-1]||its[its.length-1]).focus(); e.preventDefault(); } });
+window.addEventListener("resize",fselClose); document.addEventListener("scroll",e=>{ if(FSEL_OPEN&&!FSEL_OPEN.menu.contains(e.target)) fselClose(); },true);
+new MutationObserver(()=>document.querySelectorAll("select:not(.fsel-src)").forEach(fselEnhance)).observe(document.body,{childList:true,subtree:true});
 (async()=>{
   if(!window.supabase||!CFG.url||!CFG.key){ $("#view").innerHTML=`<div class="empty">PlanPort isn't connected to its database yet.</div>`; return; }
   SB=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,detectSessionInUrl:true}});
