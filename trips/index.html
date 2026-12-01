@@ -1891,7 +1891,7 @@ function drawMap(t){
       if(!dim&&m!=="drive"&&drive(a,b,m)>0){ const mid=line[Math.floor(line.length/2)]||[(a.lat+b.lat)/2,(a.lng+b.lng)/2]; L.marker(mid,{icon:L.divIcon({className:"leg-ic",html:`<span style="--c:${col}">${icon(LEGICON[m]||LEGICON.drive,13)}</span>`,iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:300,keyboard:false}).bindTooltip(`${MODES[m]} ${dur(drive(a,b,m))} · ${mi(roadKm(a,b,m))}`).addTo(LL); }
       if(!c&&m!=="transit") queueLeg(a,b,m); }
     if(day) [day.start,day.end].filter((p,i,arr)=>p&&p.lat!=null&&(i===0||!arr[0]||p.name!==arr[0].name)).forEach(p=>L.marker([p.lat,p.lng],{icon:houseIcon(),zIndexOffset:500}).bindTooltip(p.name).addTo(LL));
-    list.forEach((p,i)=>MK[p.id]=L.marker([p.lat,p.lng],{icon:dropIcon(i+1,col,selPlace===p.id,dim),zIndexOffset:selPlace===p.id?2000:dim?800:1000}).bindTooltip((mapScope==="all"?"Day "+d+" · ":"")+p.name,{permanent:mapScope==="day"&&list.length<=8&&(($("#map")||{}).clientWidth||0)>=480,direction:"right",offset:[12,-18],className:"lbl"}).on("click",()=>focusStop(t,p)).addTo(LL));
+    list.forEach((p,i)=>MK[p.id]=L.marker([p.lat,p.lng],{icon:dropIcon(i+1,col,selPlace===p.id,dim),zIndexOffset:selPlace===p.id?2000:dim?800:1000}).bindTooltip((mapScope==="all"?"Day "+d+" · ":"")+p.name,{permanent:mapScope==="day",direction:"right",offset:[12,-18],className:"lbl"}).on("click",()=>focusStop(t,p)).addTo(LL));
     list.forEach((p,i)=>CLM.push({m:MK[p.id],n:i+1,col,d,dim,id:p.id}));
     if(mapScope==="day"&&list.length){ const cx=list.reduce((a,p)=>a+p.lat,0)/list.length, cy=list.reduce((a,p)=>a+p.lng,0)/list.length;
       const far=x=>kmBetween({lat:cx,lng:cy},x)>12&&list.every(p=>kmBetween(p,x)>6);
@@ -1901,7 +1901,10 @@ function drawMap(t){
   setTimeout(()=>LM&&LM.invalidateSize(),60);
 }
 let CLL=null, CLM=[];
-function recluster(){ try{ recluster0(); }catch(e){} }
+function recluster(){ try{ recluster0(); }catch(e){} try{ requestAnimationFrame(declutterLabels); }catch(e){} }
+function declutterLabels(){ const box=document.getElementById("map"); if(!box) return; const tips=[...box.querySelectorAll(".leaflet-tooltip.lbl")]; tips.forEach(t=>t.style.visibility="");
+  const mr=box.getBoundingClientRect(); const kept=[]; const hit=(a,b)=>!(a.right+2<b.left||b.right+2<a.left||a.bottom+1<b.top||b.bottom+1<a.top);
+  tips.forEach(t=>{ const r=t.getBoundingClientRect(); const out=r.right>mr.right-6||r.left<mr.left||r.top<mr.top||r.bottom>mr.bottom; if(out&&r.right>mr.right+r.width*0.6){ t.style.visibility="hidden"; return; } if(kept.some(k=>hit(k,r))){ t.style.visibility="hidden"; return; } kept.push(r); }); }
 function recluster0(){ if(!LM||!CLL||!LL) return; CLL.clearLayers(); const z=LM.getZoom();
   const items=CLM.filter(e=>e.m).map(e=>({e,pt:LM.latLngToLayerPoint(e.m.getLatLng())})); const used=new Set();
   items.forEach((a,i)=>{ if(used.has(i)) return; const grp=[a]; used.add(i);
