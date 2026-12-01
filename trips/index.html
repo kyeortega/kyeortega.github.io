@@ -1138,6 +1138,12 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
   .grid-trips > .filters::-webkit-scrollbar{display:none}
   .grid-trips > .filters .chip{flex:none;padding:6px 12px;font-size:14px}
 }
+
+.form{grid-template-columns:repeat(2,minmax(0,1fr))}.form > *{min-width:0}
+.form input,.form select,.form textarea{min-width:0;max-width:100%;box-sizing:border-box}
+.form input[type=date],.form input[type=time]{-webkit-appearance:none;appearance:none;width:100%;min-height:46px;display:block;text-align:left}
+.form input[type=date]::-webkit-date-and-time-value,.form input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
+@media (max-width:480px){.form:not(.tform){grid-template-columns:minmax(0,1fr)}}
 </style>
 
 <div class="wrap">
