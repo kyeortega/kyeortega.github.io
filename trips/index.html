@@ -1122,6 +1122,22 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 
 .stay-app{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:5px 11px;border-radius:999px;background:#ff385c;color:#fff!important;font-weight:700;font-size:12.5px;text-decoration:none;line-height:1.2}
 .stay-app:hover{filter:brightness(.95)}.stay-app.sm{margin:0 0 0 6px;padding:3px 9px;font-size:11.5px}.stay-app.res-stay{margin:-2px 0 8px 12px}
+
+.brand .host-tools{flex:none;margin-left:auto;align-self:center}.app-refresh:not([hidden]) + .host-tools{margin-left:8px}
+.brand .gear{width:44px!important;height:44px!important;background:var(--paper)!important;border:1px solid var(--line)!important;color:var(--brown)}
+.hero .brand{width:100%;box-sizing:border-box}.brand > div{min-width:0}
+@media (max-width:640px){.hero .brand{gap:10px}.hero .brand .emblem{width:50px;height:50px}.hero .brand h1,#view.cozy .hero .brand h1{font-size:clamp(28px,9vw,36px)!important;white-space:nowrap}.brand .app-refresh,.brand .gear{width:40px!important;height:40px!important}}
+.trips-n,.nt-short{display:none}
+.filters .chip .mono{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:color-mix(in srgb,var(--brown) 10%,transparent);font-size:12px;line-height:1}
+.filters .chip.on .mono{background:rgba(255,255,255,.22);color:#fff}
+@media (max-width:640px){
+  .trips-h{flex-wrap:nowrap;align-items:center;margin-bottom:2px}.trips-h .page-h{display:none}
+  .trips-n{display:block;font-size:15px;font-weight:800;color:var(--muted)}.nt-long{display:none}.nt-short{display:inline}
+  .trips-h #nt{padding:9px 16px;min-height:40px}
+  .grid-trips > .filters{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-right:-16px;padding:2px 16px 4px 0}
+  .grid-trips > .filters::-webkit-scrollbar{display:none}
+  .grid-trips > .filters .chip{flex:none;padding:6px 12px;font-size:14px}
+}
 </style>
 
 <div class="wrap">
@@ -1341,6 +1357,7 @@ const range=t=> t.start? (niceDate(t.start)+(t.end&&t.end!==t.start?" – "+nice
 
 function renderBanners(){}
 function render(){
+  if(typeof UID!=="undefined"&&UID&&window.hostedTools&&!document.getElementById("gearB")){ const ar=document.getElementById("appRefresh"); if(ar){ ar.insertAdjacentHTML("afterend",window.hostedTools()); if(window.wireHostedTools) window.wireHostedTools(); } }
   renderBanners(); renderSwitch();
   const el=$("#view"); el.classList.toggle("cozy",view==="been");
   if(!loaded){ el.innerHTML=`<div class="empty">Loading your trips…</div>`; return; }
@@ -2336,7 +2353,7 @@ function renderTrips(el){
         <span class="hint">${[(t.places||[]).length?(t.places.length+" places"):"",spent?money(spent)+" spent":"",nn?nn+" note"+(nn>1?"s":""):"",nj?nj+" memor"+(nj>1?"ies":"y"):""].filter(Boolean).join(" · ")||esc(t.state||"")}</span>
         <div class="tc-foot"><button class="tc-btn" data-jr="${esc(t.id)}">Journal</button><button class="tc-btn" data-plan="${esc(t.id)}">Itinerary</button></div></div></article>`; };
   el.innerHTML=`<div class="grid-trips">
-    <div class="trips-h"><h2 class="page-h">Travel log</h2><div class="host-row"><button class="btn primary" id="nt">+ Plan new trip</button>${window.hostedTools?window.hostedTools():""}</div></div>
+    <div class="trips-h"><h2 class="page-h">Travel log</h2><span class="trips-n">${all.length} trip${all.length===1?"":"s"}</span><div class="host-row"><button class="btn primary" id="nt"><span class="nt-long">+ Plan new trip</span><span class="nt-short">+ New trip</span></button></div></div>
     <div class="filters">${keys.map(([k,l])=>`<button class="chip ${rf===k?"on":""}" data-rf="${esc(k)}">${esc(l)} <span class="mono">${k==="all"?all.length:all.filter(t=>regionKey(t)===k).length}</span></button>`).join("")}</div>
     <section class="region"><div class="region-h"><h2>Upcoming</h2></div>${up.filter(pass).length?`<div class="tcards">${up.filter(pass).map(card).join("")}</div>`:`<div class="empty">Nothing upcoming here. Tap "Plan new trip" to start one.</div>`}</section>
     <section class="region"><div class="region-h"><h2>Past trips</h2></div>${past.filter(pass).length?`<div class="tcards">${past.filter(pass).map(card).join("")}</div>`:`<div class="empty">${rf==="florida"?"No Florida trips yet. Weekend drives count too.":"No past trips here yet."}</div>`}</section>
