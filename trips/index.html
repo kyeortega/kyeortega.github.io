@@ -772,7 +772,7 @@ details.fold > summary .hint{font-size:13px}
 .td-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.td-acts .btn{text-decoration:none}
 .td-list{display:flex;flex-direction:column;gap:4px;font-size:14px}.td-list p{margin:0}.td-foot{display:flex;justify-content:space-between;align-items:center}.td-foot a{text-decoration:none}
 .side-nav{display:none!important}.plan.has-side,.plan.has-side.side-off{grid-template-columns:minmax(0,1fr) minmax(340px,44%)!important}.plan.has-side .jump{display:grid!important}.plan-map .day-tabs{display:none!important}
-.sectiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.sectiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 14px;width:100%;align-self:stretch;box-sizing:border-box}
 .stile{--sc:#c98a0c;display:flex;flex-direction:column;align-items:center;gap:2px;border:1.5px solid var(--line);background:var(--panel);border-radius:16px;padding:10px 4px 8px;cursor:pointer;color:var(--ink);font:inherit;min-width:0}
 .stile .stile-ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--sc) 16%,var(--panel));color:var(--sc);margin-bottom:2px}
 .stile b{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.stile small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1118,6 +1118,9 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .fm-it:hover,.fm-it:focus{background:var(--paper,#f8efdd);outline:none}.fm-it.on{background:color-mix(in srgb,var(--accent,#c2522a) 10%,transparent)}.fm-chk{width:14px;flex:none;color:var(--accent,#c2522a);font-weight:900}
 .tnote-add .fsel{width:auto;flex:0 0 auto;max-width:42%;border-radius:12px;min-height:44px}
 .ngroup .tnote{border-left:4px solid var(--dc)!important}.nhead{display:flex;align-items:center;gap:7px;color:var(--dc)!important}.ndot{width:9px;height:9px;border-radius:50%;background:var(--dc);flex:none}
+
+.stay-app{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:5px 11px;border-radius:999px;background:#ff385c;color:#fff!important;font-weight:700;font-size:12.5px;text-decoration:none;line-height:1.2}
+.stay-app:hover{filter:brightness(.95)}.stay-app.sm{margin:0 0 0 6px;padding:3px 9px;font-size:11.5px}.stay-app.res-stay{margin:-2px 0 8px 12px}
 </style>
 
 <div class="wrap">
@@ -1501,7 +1504,7 @@ function renderPlan(el){
 
     <details class="sec o3 fold" id="s-book" data-fold="book" ${BOOK_OPEN[t.id]?"open":""}>
       <summary class="sec-h fold-sum"><span class="sec-ic">${icon("M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4zM15 6v12",20)}</span><span class="fold-l"><h2>Bookings</h2><span class="hint">${res.length} booking${res.length===1?"":"s"}</span></span><div class="fold-act"><button class="btn small" id="addRes">+ Add</button></div><span class="chev" aria-hidden="true">▾</span></summary>
-      ${res.length?`<div class="res-groups">${Object.keys(RES).filter(k=>res.some(r=>(RES[r.type]?r.type:"other")===k)).map((k,gi,keys)=>{ const v=RES[k]; const openK=keys.includes(RES_OPEN[t.id])?RES_OPEN[t.id]:keys[0]; const items=res.map((r,i)=>({r,i})).filter(x=>(RES[x.r.type]?x.r.type:"other")===k); return `<details class="res-g" name="resacc" data-resg="${k}" ${k===openK?"open":""}><summary class="res-gh">${icon(v.d,16)}<span>${esc(RES_PL[k]||v.l)}</span><b>${items.length}</b><span class="chev" aria-hidden="true">▾</span></summary><div class="res-list">${items.map(({r,i})=>`<button class="res-row" data-res="${i}"><span class="res-t"><b>${esc(r.title)}</b><span class="muted">${esc([r.when,r.conf?"Conf. "+r.conf:"",+r.cost>0?money(r.cost):""].filter(Boolean).join(" · "))}</span>${r.flight&&flightLine(r)?`<span class="hint">${esc(flightLine(r))}</span>`:""}${r.note?`<span class="hint">${esc(r.note)}</span>`:""}</span></button>`).join("")}</div></details>`; }).join("")}</div>`:`<p class="hint">Add your flight, lodging, rental car and tickets so everything's in one place.</p>`}
+      ${res.length?`<div class="res-groups">${Object.keys(RES).filter(k=>res.some(r=>(RES[r.type]?r.type:"other")===k)).map((k,gi,keys)=>{ const v=RES[k]; const openK=keys.includes(RES_OPEN[t.id])?RES_OPEN[t.id]:keys[0]; const items=res.map((r,i)=>({r,i})).filter(x=>(RES[x.r.type]?x.r.type:"other")===k); return `<details class="res-g" name="resacc" data-resg="${k}" ${k===openK?"open":""}><summary class="res-gh">${icon(v.d,16)}<span>${esc(RES_PL[k]||v.l)}</span><b>${items.length}</b><span class="chev" aria-hidden="true">▾</span></summary><div class="res-list">${items.map(({r,i})=>`<button class="res-row" data-res="${i}"><span class="res-t"><b>${esc(r.title)}</b><span class="muted">${esc([r.when,r.conf?"Conf. "+r.conf:"",+r.cost>0?money(r.cost):""].filter(Boolean).join(" · "))}</span>${r.flight&&flightLine(r)?`<span class="hint">${esc(flightLine(r))}</span>`:""}${r.note?`<span class="hint">${esc(r.note)}</span>`:""}</span></button>${r.type==="lodging"?stayLink(stayUrl({name:r.title},t),"res-stay"):""}`).join("")}</div></details>`; }).join("")}</div>`:`<p class="hint">Add your flight, lodging, rental car and tickets so everything's in one place.</p>`}
     </details>
 
 
@@ -1592,7 +1595,7 @@ function renderPlan(el){
   const fd=el.querySelector(".filt"); if(fd) fd.addEventListener("toggle",()=>{ try{localStorage.setItem("triphub.filtOpen",fd.open?"1":"0");}catch(e){} });
   el.querySelectorAll("[data-addday]").forEach(b=>b.onclick=()=>openPlace(t,null,+b.dataset.addday));
   el.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{ snap(t); const d=+b.dataset.opt, s0=schedule(t,d); optimize(t,d).forEach((p,k)=>p.order=k); const s=schedule(t,d); lastDelta[d]=s.travel-s0.travel; activeDay=d; save(t.id); render(); toast(s0.travel-s.travel>0?"Day "+d+": saved "+dur(s0.travel-s.travel):(s.issues<s0.issues?"Day "+d+": fixed a timing conflict":"Day "+d+" is already the fastest order"),true); });
-  el.querySelectorAll(".rank-i[data-pid], .card").forEach(c=>c.addEventListener("click",e=>{ if(c.dataset.dragged||e.target.closest("button,a,select,label")) return; const p=(t.places||[]).find(x=>x.id===c.dataset.pid); if(!p) return;
+  el.querySelectorAll(".rank-i[data-pid], .card").forEach(c=>c.addEventListener("click",e=>{ if(c.dataset.dragged||e.target.closest("button,a,select,label")) return; const p=(t.places||[]).find(x=>x.id===c.dataset.pid); if(!p) return; { const sa=c.querySelector(".stay-app"); if(sa){ sa.click(); return; } }
     if(NARROW.matches&&c.closest(".day")&&selPlace!==p.id&&typeof LM!=="undefined"&&LM&&p.lat!=null&&!(document.querySelector(".plan-map")||{classList:{contains:()=>true}}).classList.contains("mini")){ selPlace=p.id; document.querySelectorAll(".card.sel").forEach(x=>x.classList.remove("sel")); c.classList.add("sel"); const mk=MK[p.id]; if(mk&&!mk._map) LM.setView([p.lat,p.lng],Math.max(LM.getZoom()+2,16),{animate:true}); else LM.panTo([p.lat,p.lng],{animate:true}); Object.keys(MK).forEach(k=>hlMarker(k,k===p.id)); try{ if(!localStorage.getItem("triphub.tapTip")){ toast("Shown on the map. Tap again for details"); localStorage.setItem("triphub.tapTip","1"); } }catch(_){} return; }
     openPlace(t,p);}));
   accAnchor(el);
@@ -1675,7 +1678,7 @@ function daySection(t,d,n,s,fpass){
     <div class="day-h" data-dayh="${n}">
       <div class="day-eyebrow"><span class="dbadge" style="background:${dayColor(n)}">Day ${n}</span></div>
       <div class="day-title"><div class="dt-col"><h2>${esc(longDate(d.date))}</h2><input class="day-name" data-dname="${n}" value="${esc(d.title||"")}" placeholder="Name this day (Downtown + theatre)" aria-label="Name for day ${n}"></div>${rows.length?`<span class="day-tot">${icon(LEGICON[t.mode||"drive"],16)} ${dur(s.travel)} · ${mi(s.km)}</span>`:""}</div>
-      <div class="day-sub"><span class="endpoint"><span class="sq"></span>Start from ${esc(d.start?.name||"lodging")}</span>
+      <div class="day-sub"><span class="endpoint"><span class="sq"></span>Start from ${esc(d.start?.name||"lodging")}${stayLink(stayUrl(d.start||{},t),"sm")}</span>
       ${rows.length?`<span class="sum"><span class="flag info">${rows.length} stop${rows.length>1?"s":""}${delta?` · ${delta<0?"−":"+"}${dur(Math.abs(delta))} after your change`:""}</span>${b?`<span class="flag bad">${b} conflict${b>1?"s":""}</span>`:""}${wn?`<span class="flag warn">${wn} heads-up</span>`:""}${!b&&!wn?`<span class="flag good">Timing works</span>`:""}</span>`:""}</div>
     </div>
     <div class="list" data-list="${n}">
@@ -1802,6 +1805,12 @@ function notesHTML(t){ const ns=(t.notes||[]).map((n,i)=>({n,i})), days=t.days||
   ${off.size?`<p class="hint nshow">${hidden?hidden+" note"+(hidden===1?"":"s")+" hidden · ":""}<a href="#" id="nShowAll">Show all dates</a></p>`:""}
   ${shown.length?`<div class="tnotes">${[...new Set(shown.map(x=>x.n.day||0))].map(d=>`<div class="ngroup" style="--dc:${d?dayColor(d):"#8a7a66"}"><h4 class="nhead ${d&&d===ti?"today":""}"><i class="ndot" aria-hidden="true"></i>${esc(d&&d===ti?"Today · "+noteDayLbl(t,d):d?noteDayLbl(t,d):"Whole trip")}</h4>${shown.filter(x=>(x.n.day||0)===d).map(({n,i})=>`<div class="tnote"><button class="x" data-tndel="${i}" aria-label="Remove note">×</button>${noteBody(n.text)}<div class="nby">${esc(n.by||"Someone")}</div></div>`).join("")}</div>`).join("")}</div>`:`<p class="hint nempty">${ns.length?"No notes for the dates you picked.":"No notes yet."}</p>`}
   <form class="tnote-add" id="tnAdd">${days.length?`<select id="tn-day" aria-label="Note is for">${dayOpts}</select>`:""}<textarea id="tn-text" rows="1" placeholder="Add a note" aria-label="New note"></textarea><button class="btn small primary">Add</button></form>`; }
+function stayUrl(p,t){ t=t||(typeof trips!=="undefined"&&trips[curId]); const nm=String(p&&p.name||"").toLowerCase().trim(); if(nm.length<4) return null;
+  const L=String((t&&t.lodging)||"").toLowerCase(); const rt=((t&&t.reservations)||[]).filter(r=>r.type==="lodging").map(r=>String(r.title||"").toLowerCase());
+  const isStay=/\bairbnb\b|\bvrbo\b/.test(nm)||(L&&(nm.includes(L)||L.includes(nm)))||rt.some(x=>x&&(x.includes(nm)||nm.includes(x)));
+  if(!isStay) return null; const src=nm+" "+L+" "+rt.join(" ");
+  if(/\bvrbo\b/.test(src)) return {u:"https://www.vrbo.com/traveler/trips",l:"Vrbo"}; if(/\bairbnb\b/.test(src)) return {u:"https://www.airbnb.com/trips",l:"Airbnb"}; return null; }
+function stayLink(st,cls){ return st?`<a class="stay-app ${cls||""}" href="${st.u}" target="_blank" rel="noopener">🏠 Open in ${st.l} ↗</a>`:""; }
 function cardHTML(p,r,dim,nDays,pin){
   const k=KINDS[p.kind]||KINDS.other; const flags=(r?r.flags:[]).filter(f=>f[0]!=="info"&&f[0]!=="free");
   const tags=[]; if(p.fixed){} else if(p.ticket) tags.push(["info","Book ahead"]); if(p.reddit) tags.push(["good","Reddit #"+p.reddit]);
@@ -1812,7 +1821,7 @@ function cardHTML(p,r,dim,nDays,pin){
   return `<div class="card ktint ${selPlace===p.id?"sel":""} notime" data-pid="${esc(p.id)}" style="--kc:var(${k.c});${dim?"opacity:.4":""}">
     <div class="card-b">
       <span class="nm-row">${pin?`<span class="pin-n" style="--pc:${pin.col}" aria-label="Stop ${pin.n}"><b>${pin.n}</b></span>`:""}<span class="nm">${esc(p.name)}</span>${k===KINDS.other?"":`<span class="ktag"><span class="dot" style="background:var(${k.c})"></span>${esc(k.l)}</span>`}</span>
-      ${p.note?`<span class="pnote">${esc(p.note)}</span>`:""}${tix}${hours&&fx==null?`<span class="meta">Open ${esc(hours)}</span>`:""}
+      ${p.note?`<span class="pnote">${esc(p.note)}</span>`:""}${stayLink(stayUrl(p))}${tix}${hours&&fx==null?`<span class="meta">Open ${esc(hours)}</span>`:""}
       ${tags.length?`<div class="tags">${tags.map(f=>`<span class="flag ${f[0]}">${esc(f[1])}</span>`).join("")}</div>`:""}
       ${flags.length?`<div class="flags">${flags.map(f=>`<span class="flag ${f[0]}">${esc(f[1])}</span>`).join("")}</div>`:""}
       ${nDays&&nDays.length?`<label class="quick"><span class="qa-pill" aria-hidden="true">+ Add to day<svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><select data-qa aria-label="Add ${esc(p.name)} to a day"><option value="" selected>+ Add to day</option>${nDays.map((d,i)=>`<option value="${i+1}">Day ${i+1}${d.date?" · "+esc(niceDate(d.date)):""}${d.title?" · "+esc(d.title):""}</option>`).join("")}</select></label>`:""}
@@ -2012,7 +2021,7 @@ function openPlace(t,p,day){
   dialog(`${isNew?`<h2>Add a place</h2>`:`<div class="pd-head"><div><h2>${esc(p.name)}</h2><p class="pd-addr" id="pd-addr">${p.addr?`📍 ${esc(p.addr)}`:p.lat!=null?`<span class="muted">Finding the address…</span>`:""}</p></div>${k===KINDS.other?"":`<span class="ktag"><span class="dot" style="background:var(${k.c})"></span>${esc(k.l)}</span>`}</div>`}
   <form class="form pd" id="pf" onsubmit="return false">
     ${isNew?`<div class="full pd-name"><label>Name<input id="f-name" required value="" placeholder="Type a place name or address" autocomplete="off"></label><div class="pd-sugg" id="pd-sugg" hidden></div><p class="hint pd-picked" id="pd-picked" hidden></p></div>`:""}
-    <div class="full pd-acts"><a class="btn small" id="f-gmap" target="_blank" rel="noopener" href="${gUrl(t,p)}"${p.name?"":" hidden"}>📍 Google Maps ↗</a><span class="hint">Hours, reviews and photos</span></div>
+    <div class="full pd-acts"><a class="btn small" id="f-gmap" target="_blank" rel="noopener" href="${gUrl(t,p)}"${p.name?"":" hidden"}>📍 Google Maps ↗</a>${(()=>{ const st=p&&stayUrl(p,t); return st?`<a class="btn small" target="_blank" rel="noopener" href="${st.u}">🏠 ${st.l} ↗</a>`:""; })()}<span class="hint">Hours, reviews and photos</span></div>
     ${isNew?"":`<ul class="full pd-facts">
       <li><span class="pd-ic">🕘</span><span><b>Hours</b><span id="pd-hrs">${hrs||`<span class="muted">Looking them up…</span>`}</span></span></li>
       ${cost?`<li><span class="pd-ic">💵</span><span><b>Entry</b>${esc(cost)}</span></li>`:""}
