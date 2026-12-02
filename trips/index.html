@@ -1259,6 +1259,17 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
   .pp .been-top .info-i{width:16px!important;height:16px!important;font-size:10px!important;flex:none}
   .pp-lists .wish-acts{gap:8px!important}
 }
+
+/* Passport alignment (Dec 1) */
+.pp-title{grid-column:1/-1}
+.pp .been-top{align-items:stretch!important}
+.pp .been-top .bstat{justify-content:flex-start!important;align-self:stretch!important;height:auto!important;margin:0!important;box-sizing:border-box}
+.pp .been-top .bstat .br-txt{flex:1;justify-content:flex-start}
+@media (min-width:1001px){
+  .pp{row-gap:14px!important}
+  .pp-main{top:14px}
+  .pp .been-top{padding:14px!important}
+}
 </style>
 
 <div class="wrap">
@@ -2659,8 +2670,8 @@ function renderBeen(el){
   const list=keys;
   const wn=(WISH.items||[]).length;
   el.innerHTML=`<div class="been pp">
+    <h2 class="pp-title"><span class="pp-stamp" aria-hidden="true">✈</span>Passport</h2>
     <div class="pp-main">
-      <h2 class="pp-title"><span class="pp-stamp" aria-hidden="true">✈</span>Passport</h2>
       <section class="been-card pp-map">
         <div class="bm-h">
           <div class="seg" role="tablist" aria-label="Map"><button role="tab" data-bscope="us" class="${W?"":"on"}" aria-selected="${!W}">United States</button><button role="tab" data-bscope="world" class="${W?"on":""}" aria-selected="${W}">World</button></div>
