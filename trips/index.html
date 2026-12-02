@@ -2067,6 +2067,7 @@ function openPlace(t,p,day){
         <input type="hidden" id="f-lat" value="${p.lat??""}"><input type="hidden" id="f-lng" value="${p.lng??""}">
         <div class="ploc-row"><span class="hint" id="f-locst">${p.lat!=null?"On the map ✓":"Not on the map yet"}</span><button type="button" class="btn small ghost" id="f-locbtn"${p.lat==null?" hidden":""}>Fix location</button></div>
         <div class="ploc-find" id="f-locfind"${p.lat!=null?" hidden":""}><input id="f-locq" placeholder="Address or place name" value=""><button type="button" class="btn small" id="f-locgo">Find</button></div></div>
+      <div hidden data-native-wrap>
       <label>Opens<input id="f-open" type="time" value="${esc(p.open||"")}"></label>
       <label>Closes<input id="f-close" type="time" value="${esc(p.close||"")}"></label>
       <label>Booked time (ticket)<input id="f-fixed" type="time" value="${esc(p.fixed||"")}"></label>
@@ -2074,8 +2075,9 @@ function openPlace(t,p,day){
       <label>Go no earlier than<input id="f-after" type="time" value="${esc(p.after||"")}"></label>
       <label>Busy window<input id="f-peak" placeholder="11:30-13:00" value="${esc(p.peak||"")}"></label>
       <label>Reddit rank<input id="f-reddit" type="number" min="1" value="${esc(p.reddit||"")}" placeholder="1 = top pick"></label>
-      <label>Needs a ticket?<select id="f-ticket"><option value="">No</option><option value="1" ${p.ticket?"selected":""}>Yes, book ahead</option></select></label>
+      <label>Needs a ticket?<select id="f-ticket" data-native><option value="">No</option><option value="1" ${p.ticket?"selected":""}>Yes, book ahead</option></select></label>
       <label class="full">What locals say<textarea id="f-rnote">${esc(p.redditNote||"")}</textarea></label>
+      </div>
     </div></details>
   </form>
   <div class="dlg-f">${isNew?"<span></span>":`<button class="btn" id="del" style="color:var(--bad)">Remove place</button>`}<div style="display:flex;gap:8px"><button class="btn" id="cx">Cancel</button><button class="btn primary" id="ok">${isNew?"Add":"Save"}</button></div></div>`,
