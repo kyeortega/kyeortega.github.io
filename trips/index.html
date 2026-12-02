@@ -1067,6 +1067,13 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .plan .jump a.today:not(.on) small{color:var(--accent)}
 .plan .jump a.jall{--dc:var(--brown)}.plan .jump a.jall small{text-transform:none;letter-spacing:0}
 @media (max-width:420px){.plan .jump a b{font-size:13.5px}.plan .jump a small{font-size:10.5px}}
+/* Sea days: slim chips. Long trips: week tabs above the day row */
+.plan .jump a.jsea,#view.cozy .plan .jump a.jsea{min-width:36px!important;padding:7px 4px 8px!important;opacity:.85}
+.plan .jump a.jsea small{font-size:13px}.plan .jump a.jsea b{font-size:13px;color:var(--muted)}.plan .jump a.jsea.on b{color:#fff}
+.plan .jump .jweeks{display:flex;gap:4px;flex:0 0 100%;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-bottom:2px;border-bottom:1px solid var(--line)}
+.plan .jump .jweeks button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 12px;border:0;border-radius:11px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.plan .jump .jweeks button small{font-size:11px;color:var(--muted);font-weight:700}.plan .jump .jweeks button.on{background:var(--brown);color:#fff}.plan .jump .jweeks button.on small{color:rgba(255,255,255,.85)}
+.plan .jump.many:has(.jweeks){flex-wrap:wrap}.plan .jump.many:has(.jweeks) .jscroll{flex:1 1 0}
 /* Exchange-rate row */
 .fx-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px}
 .fx-row .fx-l{font-weight:700;color:var(--muted);font-size:13px}
@@ -1850,9 +1857,10 @@ function renderPlan(el){
 
 
     <nav class="jump o7${days.length>7?" many":""}" aria-label="Days">
-      ${days.length>7?`<div class="jscroll">`:""}${days.map((d,i)=>{ const w=wxFor(t,d.date), td=d.date===localISO(); const many=days.length>7; const em=dayEmoji(d); const prev=i&&days[i-1].date; const newMo=!prev||!d.date||prev.slice(0,7)!==d.date.slice(0,7);
+      ${weekTabs(t,days,solo)}${days.length>7?`<div class="jscroll">`:""}${days.map((d,i)=>{ const w=wxFor(t,d.date), td=d.date===localISO(); const many=days.length>7; const em=dayEmoji(d); const sea=isSeaDay(d); const hideW=days.length>14&&Math.floor(i/7)!==curWeek(t,days,solo); const prev=i&&days[i-1].date; const newMo=!prev||!d.date||prev.slice(0,7)!==d.date.slice(0,7);
         const lab=d.date?(many&&!newMo?String(+d.date.slice(8,10)):dShort(d.date)):"Day "+(i+1);
-        return `<a href="#day-${i+1}" data-jd="${i+1}" class="${solo&&i+1===activeDay?"on":""}${td?" today":""}${many&&newMo?" newmo":""}" style="--dc:${dayColor(i+1)}" aria-label="Day ${i+1}${d.date?", "+esc(niceDate(d.date)):""}${d.title?", "+esc(d.title):""}" title="${esc(d.title||"")}"><small>${em?`<span class="jem" aria-hidden="true">${em}</span>`:`<i class="jdot" aria-hidden="true"></i>`}${td?"Today":d.date?esc(dWk(d.date)):"Day "+(i+1)}${w&&(w.rain||0)>=40?`<span class="jrain" title="${w.rain}% chance of rain">${RAIN_SVG}</span>`:""}</small><b>${esc(lab)}</b></a>`; }).join("")}${days.length>7?`</div>`:""}${days.length>1?`<a href="#s-itin" id="allDays" class="jall ${solo?"":"on"}" aria-label="All days"><small>${days.length} days</small><b>All</b></a>`:""}
+        if(sea) return `<a href="#day-${i+1}" data-jd="${i+1}" class="jsea${solo&&i+1===activeDay?" on":""}${td?" today":""}"${hideW?" hidden":""} style="--dc:${dayColor(i+1)}" aria-label="Day ${i+1}${d.date?", "+esc(niceDate(d.date)):""}, at sea" title="${esc(d.title||"At sea")}"><small aria-hidden="true">${em||"🌊"}</small><b>${d.date?+d.date.slice(8,10):i+1}</b></a>`;
+        return `<a href="#day-${i+1}" data-jd="${i+1}" class="${solo&&i+1===activeDay?"on":""}${td?" today":""}${many&&newMo?" newmo":""}"${hideW?" hidden":""} style="--dc:${dayColor(i+1)}" aria-label="Day ${i+1}${d.date?", "+esc(niceDate(d.date)):""}${d.title?", "+esc(d.title):""}" title="${esc(d.title||"")}"><small>${em?`<span class="jem" aria-hidden="true">${em}</span>`:`<i class="jdot" aria-hidden="true"></i>`}${td?"Today":d.date?esc(dWk(d.date)):"Day "+(i+1)}${w&&(w.rain||0)>=40?`<span class="jrain" title="${w.rain}% chance of rain">${RAIN_SVG}</span>`:""}</small><b>${esc(lab)}</b></a>`; }).join("")}${days.length>7?`</div>`:""}${days.length>1?`<a href="#s-itin" id="allDays" class="jall ${solo?"":"on"}" aria-label="All days"><small>${days.length} days</small><b>All</b></a>`:""}
     </nav>
     <section class="itin o7 ${solo?"solo":""}" id="s-itin">
       ${days.map((d,i)=>daySection(t,d,i+1,scheds[i],fpass)).join("")||`<div class="empty">Add trip dates to get day-by-day planning.</div>`}
@@ -1893,6 +1901,10 @@ function renderPlan(el){
   el.querySelectorAll("[data-res]").forEach(b=>{ b.onclick=e=>{ if(e.target.closest("a")) return; e.stopPropagation(); openRes(t,+b.dataset.res); }; if(b.tagName!=="BUTTON") b.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openRes(t,+b.dataset.res); } }; });
   el.querySelectorAll("[data-alink]").forEach(b=>b.onclick=e=>{ if(e.target.closest("a,button")) return; const a=b.querySelector(".res-app"); if(a) a.click(); });
   el.querySelectorAll("[data-fxinfo]").forEach(b=>b.onclick=()=>{ const tp=b.parentElement.querySelector(".fx-tip"); if(!tp) return; tp.hidden=!tp.hidden; b.setAttribute("aria-expanded",String(!tp.hidden)); });
+  el.querySelectorAll(".jweeks [data-jw]").forEach(b=>b.onclick=e=>{ e.preventDefault(); const t=trips[curId]; if(!t) return; const w=+b.dataset.jw; JWEEK[t.id]=w;
+    el.querySelectorAll(".jweeks [data-jw]").forEach(x=>{ const on=x===b; x.classList.toggle("on",on); x.setAttribute("aria-selected",String(on)); });
+    el.querySelectorAll(".jump .jscroll a[data-jd]").forEach(x=>{ x.hidden=Math.floor((+x.dataset.jd-1)/7)!==w; });
+    const a=el.querySelector(`.jump a[data-jd="${w*7+1}"]`); if(a) a.click(); const js=el.querySelector(".jump .jscroll"); if(js) js.scrollLeft=0; });
   { const jn=el.querySelector(".plan .jump.many .jscroll"); if(jn){ const on=jn.querySelector("a.on")||jn.querySelector("a.today"); if(on) jn.scrollLeft=Math.max(0,on.offsetLeft-jn.offsetLeft-(jn.clientWidth-on.offsetWidth)/2); } }
   el.querySelectorAll(".jump a:not(#allTrips)").forEach(a=>a.onclick=e=>{ e.preventDefault(); const it=$("#s-itin"); const sm=matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
     if(a.id==="allDays"){ setSolo(t,false); if(it) it.scrollIntoView({behavior:sm,block:"start"}); return; }
@@ -2137,7 +2149,8 @@ function poolHTML(t,pool,days){
   if(days.length){
     groups=days.map((d,i)=>({k:"d"+(i+1),label:`<span class="dot" style="background:${dayColor(i+1)}"></span><span>${dayOpt(d,i)}</span>`,items:pool.filter(p=>{const f=fits.get(p.id); return f&&f.d===i+1;}).sort((a,b)=>fits.get(a.id).extra-fits.get(b.id).extra)}));
     const none=pool.filter(p=>!fits.get(p.id)); if(none.length) groups.push({k:"none",label:`<span class="dot" style="background:var(--faint)"></span><span>Not on the map yet</span>`,items:none});
-    groups.forEach(g=>{ if(!g.items.length&&g.k[0]==="d"){ g.full=true; g.why=isSeaDay(days[+g.k.slice(1)-1])?"On the ship":"No better fit"; } }); groups=groups.filter(g=>g.items.length||g.full);
+    groups=groups.filter(g=>!(g.k[0]==="d"&&!g.items.length&&isSeaDay(days[+g.k.slice(1)-1])));
+    groups.forEach(g=>{ if(!g.items.length&&g.k[0]==="d"){ g.full=true; g.why="No better fit"; } }); groups=groups.filter(g=>g.items.length||g.full);
   } else {
     groups=Object.keys(KINDS).map(k=>({k,label:`<span class="dot" style="background:var(${KINDS[k].c})"></span><span>${esc(KIND_PL[k]||KINDS[k].l)}</span>`,items:pool.filter(p=>(KINDS[p.kind]?p.kind:"other")===k)})).filter(g=>g.items.length);
   }
@@ -2205,6 +2218,11 @@ function fxHTML(t){ if(t.region!=="international") return "";
   const fmt=(c,v)=>{ try{ return new Intl.NumberFormat("en-US",{style:"currency",currency:c,currencyDisplay:"narrowSymbol",maximumFractionDigits:v>=100?0:2}).format(v); }catch(e){ return v.toFixed(2)+" "+c; } };
   const parts=codes.filter(c=>FX.rates[c]).map(c=>{ const v=fmt(c,FX.rates[c]); return `<span class="fx-c"><b>${esc(v)}</b>${v.includes(c)?"":`<small>${esc(c)}</small>`}</span>`; }); if(!parts.length) return "";
   return `<div class="fx-row"><span class="fx-l">$1 =</span>${parts.join("")}<button type="button" class="info-i" data-fxinfo aria-label="About these rates" aria-expanded="false">i</button><p class="tip fx-tip" hidden>Live mid-market rates, updated ${esc(new Date(FX.asOf).toLocaleDateString("en-US",{month:"short",day:"numeric"}))}. Your card's rate will be a little worse. When a card machine or ATM offers to charge you in dollars, pick the local currency instead: paying in dollars adds a hidden markup.</p></div>`; }
+const JWEEK={};
+function curWeek(t,days,solo){ const n=Math.ceil(days.length/7); let w=solo?Math.floor((activeDay-1)/7):(JWEEK[t.id]||0); return Math.max(0,Math.min(n-1,w)); }
+function weekTabs(t,days,solo){ if(days.length<=14) return ""; const n=Math.ceil(days.length/7), cw=curWeek(t,days,solo);
+  return `<div class="jweeks" role="tablist" aria-label="Weeks">${Array.from({length:n},(_,w)=>{ const a=days[w*7], b=days[Math.min(days.length,(w+1)*7)-1]; const rng=a&&a.date&&b&&b.date?`${dShort(a.date)}–${a.date.slice(0,7)===b.date.slice(0,7)?+b.date.slice(8,10):dShort(b.date)}`:`Days ${w*7+1}–${Math.min(days.length,(w+1)*7)}`;
+    return `<button type="button" role="tab" data-jw="${w}" class="${w===cw?"on":""}" aria-selected="${w===cw}"><b>Week ${w+1}</b><small>${esc(rng)}</small></button>`; }).join("")}</div>`; }
 function dayEmoji(d){ const m=String((d&&d.title)||"").match(/^\s*(\p{Regional_Indicator}{2}|\p{Extended_Pictographic}\uFE0F?)/u); return m?m[1]:""; }
 function redditAsk(t){
   const clean=x=>String(x||"").replace(/^\s*(\p{Regional_Indicator}{2}|\p{Extended_Pictographic}\uFE0F?)\s*/u,"").trim();

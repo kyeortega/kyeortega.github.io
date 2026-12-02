@@ -26,8 +26,10 @@ whole `data` blob, because the app and other people may have edited it since you
 ## Day titles: how PlanPort reads them
 
 - A leading flag or emoji (🇪🇸, 🇲🇦, 🌊) appears on that day's chip in the date row.
-- A title containing "At sea", 🌊 or 🚢 marks a **sea day**. PlanPort never suggests places for
-  sea days and shows "On the ship" for them in the Places pool.
+- A title containing "At sea", 🌊 or 🚢 marks a **sea day**. It shows as a slim 🌊 chip in the
+  date row (tap it for the ship notes), gets no place suggestions, and is left out of the Places
+  pool.
+- Trips longer than 14 days get Week 1, Week 2… tabs above the date row automatically.
 - Keep titles short: `🇪🇸 Cádiz (Seville) · 7am–7pm`, `🌊 At sea`, `🇵🇹 Lisbon · disembark 7am`.
 
 ## Setting up a trip by type
@@ -97,7 +99,19 @@ Use these when Kye's request comes from the PlanPort button ("find Redditors' fa
    two free picks are either/or on the same day (for example a long day trip versus staying
    near port), place the higher-ranked one, leave the other at `day: 0`, and say in its
    `redditNote` that it's the backup. Paid picks stay at `day: 0` so Kye can decide on cost.
-7. Set `reddit` to `{"status":"done","at":<now>,"count":N}`. If you can't finish, set
+7. **Beyond Reddit (do this every time, the way Georgia '26 was planned):** for each day or
+   port, also add local gems and highly rated places from `places_search` (Google data):
+   - Only places rated **4.6★ or higher** with a solid number of reviews (aim for 300+; say so
+     when it's fewer). A famous place below 4.6 can go in only as a labeled exception.
+   - Check the hours **for that weekday** and drop anything closed that day or opening after
+     you'd leave (on a cruise, after all-aboard). Say what you dropped and why.
+   - Favor Kye's tastes: regional food that's affordable and unique, local coffee roasters,
+     markets, small viewpoints, and places away from the tourist strip.
+   - Use `id` = `lg-<slug>`, the coordinates from `places_search`, `open`/`close` for that day,
+     and a `note` that starts with `Day N · Port/City. ★4.7 Google (1,200+).`, then one line on
+     why locals like it, the hours, and a practical tip. No `reddit` field on these.
+   - Free ones go on their best-fit day (step 6 rule); the rest stay at `day: 0`.
+8. Set `reddit` to `{"status":"done","at":<now>,"count":N}`. If you can't finish, set
    `{"status":"failed","note":"<short reason>"}` so the app stops waiting.
 
 ## Kye's PlanPort preferences
