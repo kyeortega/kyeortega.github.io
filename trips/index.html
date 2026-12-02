@@ -1387,6 +1387,8 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .wxc.wx-sun .wxc-r,.wxc.wx-cloud .wxc-r{background:rgba(255,255,255,.7)}
 .wxc.wx-storm .wxc-s{color:#3d4a66;font-weight:800}
 .wxc-s .sh{display:none}@media (max-width:560px){.wxc-s .lg{display:none}.wxc-s .sh{display:inline}}
+.wxc-h{min-height:15px;margin-top:3px;font-size:11.5px;font-weight:800;color:#2563b8;white-space:nowrap}
+@media (max-width:560px){.wxc-h{font-size:10.5px;letter-spacing:-.01em}}
 </style>
 
 <div class="wrap">
@@ -1784,7 +1786,7 @@ function renderPlan(el){
         <div class="wx-mini" aria-label="Forecast">${wxDays.map(({d,w},wi)=>{ const dt=new Date(d.date+"T12:00"); const r=w?(w.rain||0):0; const di=(t.days||[]).findIndex(x=>x.date===d.date);
   return `<div class="wxc ${w&&r>=40?"rainy":""} wx-${w?wxKind(w):"none"}" style="--dc:${dayColor(di>=0?di+1:wi+1)}" title="${esc((w&&w.summary||"")+(w&&w.rainHrs?" · rain most likely "+w.rainHrs:""))}">
     <div class="wxc-d"><b>${esc(dt.toLocaleDateString("en-US",{weekday:"short"}))}</b><small>${esc(dt.toLocaleDateString("en-US",{month:"short",day:"numeric"}))}</small></div>
-    ${w?`<span class="wxc-ic">${wxIcon(w)}</span><div class="wxc-t"><small>${Math.round(w.lo)}°</small><b>${Math.round(w.hi)}°</b></div><span class="wxc-s"><span class="lg">${esc(w.summary||"")}</span><span class="sh">${esc(String(w.summary||"").replace(/thunderstorms?/i,"Storms").replace(/partly cloudy/i,"Partly"))}</span></span><span class="wxc-r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" fill="currentColor"/></svg>${r}%</span>`:`<span class="wxc-none">No forecast yet</span>`}
+    ${w?`<span class="wxc-ic">${wxIcon(w)}</span><div class="wxc-t"><small>${Math.round(w.lo)}°</small><b>${Math.round(w.hi)}°</b></div><span class="wxc-s"><span class="lg">${esc(w.summary||"")}</span><span class="sh">${esc(String(w.summary||"").replace(/thunderstorms?/i,"Storms").replace(/partly cloudy/i,"Partly"))}</span></span><span class="wxc-r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" fill="currentColor"/></svg>${r}%</span><span class="wxc-h">${w.rainHrs&&r>=30?esc(w.rainHrs.split(" · ")[0]):""}</span>`:`<span class="wxc-none">No forecast yet</span>`}
   </div>`; }).join("")}</div>
         <div class="wx-foot"><span class="hint">${t.weatherAt?`Updated ${esc(new Date(t.weatherAt).toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"}))}`:t.weatherAsOf?`Forecast as of ${esc(niceDate(t.weatherAsOf))}`:"The forecast starts 16 days before the trip."}</span><button type="button" class="info-i" id="wxInfo" aria-label="About the rain chance" aria-expanded="false">i</button><button type="button" class="btn small ghost" id="wxRef" title="Get the latest forecast" aria-label="Refresh forecast">↻</button></div><p class="tip" id="wxTip" hidden>Rain % = the chance of any rain at your stops that day, not how long it rains. The hours below it show when rain is most likely. Updates every 3 hours.</p>
         ${keyTimesHTML(t)}
