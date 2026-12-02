@@ -1814,7 +1814,7 @@ const NOTE_OFF={};
 const dShort=dt=>new Date(dt+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
 const dWk=dt=>new Date(dt+"T12:00").toLocaleDateString("en-US",{weekday:"short"});
 function noteDayLbl(t,d){ if(!d) return "Whole trip"; const dd=(t.days||[])[d-1]; return dd&&dd.date?dWk(dd.date)+", "+dShort(dd.date):"Day "+d; }
-function noteOff(t){ return NOTE_OFF[t.id]||(NOTE_OFF[t.id]=new Set()); }
+function noteOff(t){ if(NOTE_OFF[t.id]) return NOTE_OFF[t.id]; const days=t.days||[], ti=days.findIndex(d=>d.date===localISO())+1; const off=new Set(); if(ti) days.forEach((d,i)=>{ if(i+1!==ti) off.add(i+1); }); return NOTE_OFF[t.id]=off; }
 function noteAddDay(t){ const days=t.days||[], off=noteOff(t); const on=[0,...days.map((d,i)=>i+1)].filter(d=>!off.has(d));
   if(on.length===1) return on[0]; const ti=days.findIndex(d=>d.date===localISO()); return ti>=0?ti+1:0; }
 function noteBody(txt){ const lines=(txt||"").split(/\n+/).map(x=>x.trim()).filter(Boolean); const bl=lines.filter(x=>/^[•\-*]\s/.test(x));
