@@ -60,6 +60,17 @@ replace the original confirmation, so check for those first. Then:
    departure unless the eDocs say otherwise). PlanPort then works out when to leave the last
    stop and flags any day that runs late.
 
+**International trips**: PlanPort shows live exchange rates (USD base) in the trip header,
+using the `CUR` country→currency map in `trips/index.html`. If a trip uses a country that isn't in
+`CUR`, add it. Also add trip-wide notes (`day: 0`):
+- one money note for the whole trip: today's rates (dated, because they'll move), always pay in
+  local currency when a card machine or ATM offers dollars, a no-foreign-fee Visa or Mastercard as
+  backup to Amex, and bank ATMs rather than airport exchange counters
+- one note per country with travel tips: cash vs cards, tipping norms, closed currencies (for
+  example the Moroccan dirham), dress codes for religious sites, scams and pickpocket hotspots,
+  plug type and voltage, and holidays or events on the trip dates
+- on a port day in a country with special money rules, a short day note repeating the key rule
+
 ## "Reddit favorites" steps
 
 Use these when Kye's request comes from the PlanPort button ("find Redditors' favorite places").

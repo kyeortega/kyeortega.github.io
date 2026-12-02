@@ -1067,6 +1067,12 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .plan .jump a.today:not(.on) small{color:var(--accent)}
 .plan .jump a.jall{--dc:var(--brown)}.plan .jump a.jall small{text-transform:none;letter-spacing:0}
 @media (max-width:420px){.plan .jump a b{font-size:13.5px}.plan .jump a small{font-size:10.5px}}
+/* Exchange-rate row */
+.fx-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px}
+.fx-row .fx-l{font-weight:700;color:var(--muted);font-size:13px}
+.fx-row .fx-c{display:inline-flex;align-items:baseline;gap:4px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--sea,#2a7) 12%,transparent);border:1px solid var(--line)}
+.fx-row .fx-c b{font-size:14px}.fx-row .fx-c small{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.04em}
+.fx-row .fx-tip{flex-basis:100%;margin:4px 0 0}
 /* Long trips (8+ days): the days scroll sideways instead of squishing; All stays put on the right */
 .plan .jump.many{display:flex!important;align-items:stretch;overflow:hidden}
 .plan .jump.many .jscroll{display:flex;gap:4px;flex:1 1 auto;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
@@ -1803,6 +1809,7 @@ function renderPlan(el){
     ${w?`<span class="wxc-ic">${wxIcon(w)}</span><div class="wxc-t"><small>${Math.round(w.lo)}°</small><b>${Math.round(w.hi)}°</b></div><span class="wxc-s"><span class="lg">${esc(w.summary||"")}</span><span class="sh">${esc(String(w.summary||"").replace(/thunderstorms?/i,"Storms").replace(/partly cloudy/i,"Partly"))}</span></span><span class="wxc-r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" fill="currentColor"/></svg>${r}%</span><span class="wxc-h">${w.rainHrs&&r>=30?esc(w.rainHrs.split(" · ")[0]):""}</span>`:`<span class="wxc-none">No forecast yet</span>`}
   </div>`; }).join("")}</div>
         <div class="wx-foot"><span class="hint">${t.weatherAt?`Updated ${esc(new Date(t.weatherAt).toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"}))}`:t.weatherAsOf?`Forecast as of ${esc(niceDate(t.weatherAsOf))}`:"The forecast starts 16 days before the trip."}</span><button type="button" class="info-i" id="wxInfo" aria-label="About the rain chance" aria-expanded="false">i</button><button type="button" class="btn small ghost" id="wxRef" title="Get the latest forecast" aria-label="Refresh forecast">↻</button></div><p class="tip" id="wxTip" hidden>Rain % = the chance of any rain at your stops that day, not how long it rains. The hours below it show when rain is most likely. Updates every 3 hours.</p>
+        ${fxHTML(t)}
         ${keyTimesHTML(t)}
         ${pastLessons.length?`<div class="flag info">You've been to ${esc(t.state)} before. <a href="#" id="seeL" data-trip="${esc(pastLessons[0].id)}" style="color:inherit">Read your notes from ${esc(pastLessons[0].name)}</a></div>`:""}
       </div>
@@ -1885,6 +1892,7 @@ function renderPlan(el){
   el.querySelectorAll("[data-addres]").forEach(b=>b.onclick=()=>openRes(t,null,b.dataset.addres));
   el.querySelectorAll("[data-res]").forEach(b=>{ b.onclick=e=>{ if(e.target.closest("a")) return; e.stopPropagation(); openRes(t,+b.dataset.res); }; if(b.tagName!=="BUTTON") b.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openRes(t,+b.dataset.res); } }; });
   el.querySelectorAll("[data-alink]").forEach(b=>b.onclick=e=>{ if(e.target.closest("a,button")) return; const a=b.querySelector(".res-app"); if(a) a.click(); });
+  el.querySelectorAll("[data-fxinfo]").forEach(b=>b.onclick=()=>{ const tp=b.parentElement.querySelector(".fx-tip"); if(!tp) return; tp.hidden=!tp.hidden; b.setAttribute("aria-expanded",String(!tp.hidden)); });
   { const jn=el.querySelector(".plan .jump.many .jscroll"); if(jn){ const on=jn.querySelector("a.on")||jn.querySelector("a.today"); if(on) jn.scrollLeft=Math.max(0,on.offsetLeft-jn.offsetLeft-(jn.clientWidth-on.offsetWidth)/2); } }
   el.querySelectorAll(".jump a:not(#allTrips)").forEach(a=>a.onclick=e=>{ e.preventDefault(); const it=$("#s-itin"); const sm=matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
     if(a.id==="allDays"){ setSolo(t,false); if(it) it.scrollIntoView({behavior:sm,block:"start"}); return; }
@@ -2185,6 +2193,18 @@ function cardHTML(p,r,dim,nDays,pin){
     </div><span class="grip" title="Drag to move" aria-hidden="true"><svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span></div>`;
 }
 
+/* Live exchange rates for international trips (USD base, refreshed every 12 h, cached on the device) */
+const CUR={Spain:"EUR",Portugal:"EUR",France:"EUR",Italy:"EUR",Germany:"EUR",Belgium:"EUR",Netherlands:"EUR",Austria:"EUR",Greece:"EUR",Ireland:"EUR",Finland:"EUR",Croatia:"EUR",Malta:"EUR",Luxembourg:"EUR",Slovenia:"EUR",Slovakia:"EUR",Estonia:"EUR",Latvia:"EUR",Lithuania:"EUR",Cyprus:"EUR",Monaco:"EUR",Gibraltar:"GIP","United Kingdom":"GBP",England:"GBP",Scotland:"GBP",Denmark:"DKK",Sweden:"SEK",Norway:"NOK",Iceland:"ISK",Switzerland:"CHF","Czech Republic":"CZK",Czechia:"CZK",Poland:"PLN",Hungary:"HUF",Turkey:"TRY",Morocco:"MAD",Egypt:"EGP","South Africa":"ZAR",Japan:"JPY",Philippines:"PHP","South Korea":"KRW",China:"CNY",Thailand:"THB",Vietnam:"VND",Singapore:"SGD",Indonesia:"IDR",India:"INR","United Arab Emirates":"AED",Australia:"AUD","New Zealand":"NZD",Canada:"CAD",Mexico:"MXN",Bahamas:"BSD",Belize:"BZD","Costa Rica":"CRC",Jamaica:"JMD","Dominican Republic":"DOP",Colombia:"COP",Peru:"PEN",Brazil:"BRL",Argentina:"ARS",Chile:"CLP"};
+let FX=(()=>{ try{ return JSON.parse(localStorage.getItem("pp.fx")||"null"); }catch(e){ return null; } })(), FX_ASK=false;
+function fxLoad(){ if(FX_ASK||(FX&&Date.now()-FX.at<12*3600e3)||!navigator.onLine) return; FX_ASK=true;
+  fetch("https://open.er-api.com/v6/latest/USD").then(r=>r.json()).then(j=>{ if(j&&j.rates){ FX={at:Date.now(),asOf:j.time_last_update_unix?j.time_last_update_unix*1000:Date.now(),rates:j.rates}; try{localStorage.setItem("pp.fx",JSON.stringify(FX));}catch(e){}
+    if(view==="plan"&&!document.querySelector(".scrim,.ghost-card,dialog[open]")){ const y=window.scrollY; render(); window.scrollTo(0,y); } } }).catch(()=>{}).finally(()=>{ FX_ASK=false; }); }
+function fxHTML(t){ if(t.region!=="international") return "";
+  const codes=[...new Set([t.state,...(t.also||[])].filter(Boolean).map(c=>CUR[c]).filter(c=>c&&c!=="USD"))]; if(!codes.length) return "";
+  fxLoad(); if(!FX||!FX.rates) return "";
+  const fmt=(c,v)=>{ try{ return new Intl.NumberFormat("en-US",{style:"currency",currency:c,currencyDisplay:"narrowSymbol",maximumFractionDigits:v>=100?0:2}).format(v); }catch(e){ return v.toFixed(2)+" "+c; } };
+  const parts=codes.filter(c=>FX.rates[c]).map(c=>{ const v=fmt(c,FX.rates[c]); return `<span class="fx-c"><b>${esc(v)}</b>${v.includes(c)?"":`<small>${esc(c)}</small>`}</span>`; }); if(!parts.length) return "";
+  return `<div class="fx-row"><span class="fx-l">$1 =</span>${parts.join("")}<button type="button" class="info-i" data-fxinfo aria-label="About these rates" aria-expanded="false">i</button><p class="tip fx-tip" hidden>Live mid-market rates, updated ${esc(new Date(FX.asOf).toLocaleDateString("en-US",{month:"short",day:"numeric"}))}. Your card's rate will be a little worse. When a card machine or ATM offers to charge you in dollars, pick the local currency instead: paying in dollars adds a hidden markup.</p></div>`; }
 function dayEmoji(d){ const m=String((d&&d.title)||"").match(/^\s*(\p{Regional_Indicator}{2}|\p{Extended_Pictographic}\uFE0F?)/u); return m?m[1]:""; }
 function redditAsk(t){
   const clean=x=>String(x||"").replace(/^\s*(\p{Regional_Indicator}{2}|\p{Extended_Pictographic}\uFE0F?)\s*/u,"").trim();
