@@ -2001,7 +2001,7 @@ function stayUrl(p,t){ t=t||(typeof trips!=="undefined"&&trips[curId]); const nm
   const isStay=/\bairbnb\b|\bvrbo\b/.test(nm)||(L&&(nm.includes(L)||L.includes(nm)))||rt.some(x=>x&&(x.includes(nm)||nm.includes(x)));
   if(!isStay) return null; const src=nm+" "+L+" "+rt.join(" ");
   if(/\bvrbo\b/.test(src)) return {u:"https://www.vrbo.com/traveler/trips",l:"Vrbo"}; if(/\bairbnb\b/.test(src)) return {u:"https://www.airbnb.com/trips",l:"Airbnb"}; return null; }
-const AIRLINE_APP={DL:{l:"Delta",u:"https://www.delta.com/mytrips/"},AA:{l:"American",u:"https://www.aa.com/reservation/view/find-your-trip"},UA:{l:"United",u:"https://www.united.com/en/us/manageres/mytrips"},WN:{l:"Southwest",u:"https://www.southwest.com/air/manage-reservation/"},B6:{l:"JetBlue",u:"https://www.jetblue.com/manage-trips"},AS:{l:"Alaska",u:"https://www.alaskaair.com/booking/reservation-lookup"}};
+const AIRLINE_APP={DL:{l:"Delta",u:"https://www.delta.com/my-trips/search"},AA:{l:"American",u:"https://www.aa.com/reservation/view/find-your-trip"},UA:{l:"United",u:"https://www.united.com/en/us/manageres/mytrips"},WN:{l:"Southwest",u:"https://www.southwest.com/air/manage-reservation/"},B6:{l:"JetBlue",u:"https://www.jetblue.com/manage-trips"},AS:{l:"Alaska",u:"https://www.alaskaair.com/booking/reservation-lookup"}};
 function airlineLink(r){ if(!r||r.type!=="flight") return null; const no=String((r.flight&&r.flight.no)||"").toUpperCase(); let code=no.slice(0,2);
   if(!AIRLINE_APP[code]){ const tt=String(r.title||""); const m=tt.match(/\b(DL|AA|UA|WN|B6|AS)\s?\d/i); code=m?m[1].toUpperCase():/delta/i.test(tt)?"DL":/american/i.test(tt)?"AA":/united/i.test(tt)?"UA":/southwest/i.test(tt)?"WN":/jetblue/i.test(tt)?"B6":/alaska/i.test(tt)?"AS":""; }
   return AIRLINE_APP[code]||null; }
