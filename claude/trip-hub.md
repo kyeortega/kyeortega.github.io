@@ -74,7 +74,12 @@ Use these when Kye's request comes from the PlanPort button ("find Redditors' fa
    and `day: 0`.
 5. Replace any older `rd-*` places that are still unplaced (`day: 0`). Leave places Kye has
    already put on a day alone.
-6. Set `reddit` to `{"status":"done","at":<now>,"count":N}`. If you can't finish, set
+6. Put the **free** picks (`cost: 0`) straight onto the day they fit best, after anything
+   already on that day (`order` continues from the day's last place). Never use a sea day. If
+   two free picks are either/or on the same day (for example a long day trip versus staying
+   near port), place the higher-ranked one, leave the other at `day: 0`, and say in its
+   `redditNote` that it's the backup. Paid picks stay at `day: 0` so Kye can decide on cost.
+7. Set `reddit` to `{"status":"done","at":<now>,"count":N}`. If you can't finish, set
    `{"status":"failed","note":"<short reason>"}` so the app stops waiting.
 
 ## Kye's PlanPort preferences
