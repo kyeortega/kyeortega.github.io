@@ -1,0 +1,86 @@
+# PlanPort (Trip Hub): instructions for Claude
+
+PlanPort lives at `trips/index.html` (kyeorte.com/trips). Trips are stored in Supabase
+(project ref in `trips/config.js`), table `trips`: one row per trip, columns `id`, `user_id`,
+`data` (jsonb). Find a trip with `data->>'name'` (for example `Spain '28`). Rows whose id starts
+with `__` are app settings (`__been`, `__people`, `__wish`, `__bak_*`): never touch them.
+
+Write changes with SQL that edits only the keys you need (`jsonb_set`, `||`). Never rewrite the
+whole `data` blob, because the app and other people may have edited it since you read it.
+
+## Trip data
+
+- Trip: `name`, `state` (main country or state), `also` (other countries or states), `cities`,
+  `start`, `end` (YYYY-MM-DD), `region` (`florida` | `states` | `international`), `status`.
+- `days[]`, one per date: `{date, title, startTime "HH:MM", start:{name,lat,lng}, end:{name,lat,lng}, endMode?}`.
+  `start` and `end` are where the day begins and ends (lodging, airport, cruise terminal).
+  Use `lat: null` when the location isn't known yet.
+- `places[]`: `{id, name, kind, lat, lng, day, order?, duration (min), cost?, ticket?, open?, close?,
+  fixed? "HH:MM", note?, reddit?, redditNote?}`. `day: 0` means not on a day yet (the Places pool).
+  `kind` is one of `tourist`, `gem`, `food`, `coffee`, `shop`, `event`, `other`.
+- `notes[]`: `{id, day, text, by:"Claude", byEmail:"", at}`. Use these for advice that isn't a place.
+- `reservations[]`: `{type: flight|lodging|car|ticket, title, when, conf?, cost?, note?}`.
+- `reddit`: `{status: pending|done|failed, at, count, note?}`. The app shows a spinner while
+  `pending` and hides it at `done`.
+
+## Day titles: how PlanPort reads them
+
+- A leading flag or emoji (🇪🇸, 🇲🇦, 🌊) appears on that day's chip in the date row.
+- A title containing "At sea", 🌊 or 🚢 marks a **sea day**. PlanPort never suggests places for
+  sea days and shows "On the ship" for them in the Places pool.
+- Keep titles short: `🇪🇸 Cádiz (Seville) · 7am–7pm`, `🌊 At sea`, `🇵🇹 Lisbon · disembark 7am`.
+
+## Setting up a trip by type
+
+**Short trip (1–7 days)**: one day per date. Set each day's `start` and `end` to the lodging
+(the airport on arrival and departure days) so drive times work.
+
+**Long trip (8+ days)**: same as a short trip. The date row scrolls sideways automatically. Give
+days titles (city or theme) so they're easy to tell apart.
+
+**Flights**: add each leg to `reservations` (`type: "flight"`, `title` with the airline and
+flight number, `when` with the date and times). On arrival and departure days, set the day's
+`start` or `end` to the airport and `startTime` to about an hour after landing. Flights booked
+through the cruise line or a third party often arrive later; when they do, update the trip
+`start`/`end` and add the extra days.
+
+**Cruise**: get the itinerary from the cruise line's newest email. Itinerary-change emails
+replace the original confirmation, so check for those first. Then:
+1. Add one day per date. Port days: `title` = flag + port + ship hours, `startTime` = arrival
+   time, `start` and `end` = the cruise terminal's coordinates. Sea days: `title` = `🌊 At sea`
+   and `start`/`end` = `{name: "<ship name>", lat: null, lng: null}`.
+2. Add pre- and post-cruise hotel days as normal city days (lodging as `start`/`end`).
+3. Mention the all-aboard time in the notes for each port, which is usually 30–60 min before
+   the ship leaves.
+
+## "Reddit favorites" steps
+
+Use these when Kye's request comes from the PlanPort button ("find Redditors' favorite places").
+
+1. Read the trip (name, countries, `cities`, `days` with titles, `reservations`).
+2. Research what Redditors actually recommend (r/travel, the country and city subreddits, and
+   r/Cruise for cruise ports). Search each city or port separately.
+3. Choose places that fit the real trip:
+   - **Cruise port days**: only places you can reach and get back from before the ship leaves,
+     with a buffer of at least an hour. Start each `redditNote` with `Day N · Port`.
+   - **Sea days**: no places. Instead, add one `note` per sea day with ship tips: Reddit-favorite
+     restaurants, bars and shows on that ship, what to book ahead, and dress codes.
+   - **Pre- and post-cruise or city days**: normal city picks.
+   - Check local holidays and events on the trip dates (for example Holy Week in Spain) and
+     mention them in the notes for the affected places.
+4. Usually add 9–16 places. Each one gets `id` = `rd-<slug>`, `reddit` = rank (1 = most loved),
+   `redditNote` = one or two plain sentences on why Redditors love it plus a practical tip,
+   `lat`/`lng`, `kind`, `duration`, `cost` when known, `ticket: true` if it needs booking ahead,
+   and `day: 0`.
+5. Replace any older `rd-*` places that are still unplaced (`day: 0`). Leave places Kye has
+   already put on a day alone.
+6. Set `reddit` to `{"status":"done","at":<now>,"count":N}`. If you can't finish, set
+   `{"status":"failed","note":"<short reason>"}` so the app stops waiting.
+
+## Kye's PlanPort preferences
+
+- No redundancy: each action lives in one place (no duplicate buttons or menu items).
+- Explanations go behind a small ⓘ info button, not in hint paragraphs.
+- Short choice lists use a row of icon tiles instead of a dropdown.
+- Trip names: U.S. trips `State 'YY`, Florida trips `City 'YY`, international trips `Country 'YY`.
+- Test UI changes at phone width (about 390 px) before pushing; she mostly uses her phone.

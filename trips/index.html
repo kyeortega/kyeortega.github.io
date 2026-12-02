@@ -2186,7 +2186,12 @@ function cardHTML(p,r,dim,nDays,pin){
 }
 
 function dayEmoji(d){ const m=String((d&&d.title)||"").match(/^\s*(\p{Regional_Indicator}{2}|\p{Extended_Pictographic}\uFE0F?)/u); return m?m[1]:""; }
-function redditAsk(t){ return "https://claude.ai/new?q="+encodeURIComponent(`In my Personal Tracker project: find Redditors' favorite places for my PlanPort trip "${t.name}" (${[t.state,...(t.also||[])].filter(Boolean).join(", ")}${(t.cities||[]).length?"; cities: "+t.cities.join(", "):""}) and add them to the trip's Places, following the "Reddit favorites" steps in claude/trip-hub.md.`); }
+function redditAsk(t){
+  const clean=x=>String(x||"").replace(/^\s*(\p{Regional_Indicator}{2}|\p{Extended_Pictographic}\uFE0F?)\s*/u,"").trim();
+  const dys=(t.days||[]).filter(d=>d.title).map(d=>(d.date?dShort(d.date)+" ":"")+clean(d.title)).join("; ");
+  const fl=(t.reservations||[]).filter(r=>r.type==="flight").map(r=>[r.title,r.when].filter(Boolean).join(", ")).join("; ");
+  const kind=(t.days||[]).some(isSeaDay)?" It's a cruise: sea days stay empty of places.":"";
+  return "https://claude.ai/new?q="+encodeURIComponent(`In my Personal Tracker project: find Redditors' favorite places for my PlanPort trip "${t.name}" (${[t.state,...(t.also||[])].filter(Boolean).join(", ")}${(t.cities||[]).length?"; cities: "+t.cities.join(", "):""}${t.start?"; "+t.start+" to "+(t.end||t.start):""})${dys?". Days: "+dys:""}${fl?". Flights: "+fl:""}.${kind} Add them to the trip's Places, following the "Reddit favorites" steps in claude/trip-hub.md in my GitHub repo kyeortega/kyeortega.github.io.`); }
 function redditBanner(t){
   const st=t.reddit&&t.reddit.status; const has=(t.places||[]).some(p=>p.reddit);
   if(st==="pending"){ const since=Date.parse(t.reddit.askedAt||t.reddit.requestedAt||0)||0; const stale=Date.now()-since>20*60000;
