@@ -1067,6 +1067,15 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .plan .jump a.today:not(.on) small{color:var(--accent)}
 .plan .jump a.jall{--dc:var(--brown)}.plan .jump a.jall small{text-transform:none;letter-spacing:0}
 @media (max-width:420px){.plan .jump a b{font-size:13.5px}.plan .jump a small{font-size:10.5px}}
+/* Long trips (8+ days): the days scroll sideways instead of squishing; All stays put on the right */
+.plan .jump.many{display:flex!important;align-items:stretch;overflow:hidden}
+.plan .jump.many .jscroll{display:flex;gap:4px;flex:1 1 auto;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
+.plan .jump.many .jscroll::-webkit-scrollbar{display:none}
+.plan .jump.many a{flex:0 0 auto;min-width:54px;padding:7px 8px 8px;scroll-snap-align:start}
+.plan .jump.many a.newmo{min-width:66px}
+.plan .jump.many a.jall{min-width:58px;margin-left:2px;border-left:1px solid var(--line);border-radius:13px}
+.plan .jump .jem{font-size:12px;line-height:1;margin-right:-1px}
+@media (max-width:420px){.plan .jump.many a b{font-size:14px}}
 
 .been-top{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important;padding:18px!important}
 .been-top .bstat,#view.cozy .been-top .bstat{position:relative;display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:color-mix(in srgb,var(--rc) 7%,var(--paper));border:2px solid color-mix(in srgb,var(--rc) 30%,var(--line))}
@@ -1347,6 +1356,7 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .tm-new{border-top:1px solid var(--line)!important;border-radius:0 0 10px 10px!important;margin-top:2px}.tm-new .tm-chk{color:var(--accent);font-weight:900;font-size:16px}.tm-new b{color:var(--accent)}
 
 .wx-mini{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px!important}
+.wx-mini[hidden]{display:none!important}
 .wxc{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:10px 6px 10px;text-align:center;min-width:0}
 .wxc-d{display:flex;align-items:baseline;gap:5px}.wxc-d b{font-size:14px;color:var(--brown);font-weight:800}.wxc-d small{font-size:11.5px;color:var(--muted);font-weight:600}
 .wxc-ic svg{width:34px;height:34px;display:block;margin:2px 0}
@@ -1574,10 +1584,11 @@ function flightBox(t,d,s){
 }
 const score=s=>s.travel+s.issues*600+s.wait*.4;
 const tixMiss=s=>s?s.rows.filter(r=>toMin(r.p.fixed)!=null&&r.arrive>toMin(r.p.fixed)-TIX_BUF).length:0;
+const isSeaDay=d=>!!d&&/(^|[^\p{L}])at sea\b|🌊|🚢/iu.test(String(d.title||""));
 function bestDay(t,p){
   if(!p||p.lat==null) return null; let best=null, loose=null;
   const est=(a,b)=>{ if(!a||!b||a.lat==null||b.lat==null) return 0; const r=km(a,b)*1.3; if(r<0.12) return 0; if(r<1.0) return r/4.8*60; return r/(r<15?30:r<60?55:85)*60+4; };
-  (t.days||[]).forEach((_,i)=>{ const d=i+1; const list=dayPlaces(t,d); const base=schedule(t,d,list); if(!base) return; const day=t.days[d-1];
+  (t.days||[]).forEach((_,i)=>{ const d=i+1; if(isSeaDay(t.days[i])) return; const list=dayPlaces(t,d); const base=schedule(t,d,list); if(!base) return; const day=t.days[d-1];
     for(let k=0;k<=list.length;k++){ const nl=[...list.slice(0,k),p,...list.slice(k)]; const s=schedule(t,d,nl); if(!s) continue;
       const prv=k===0?day.start:list[k-1], nxt=k===list.length?(day.end||day.start):list[k];
       const extra=Math.max(0,est(prv,p)+est(p,nxt)-est(prv,nxt));
@@ -1786,7 +1797,7 @@ function renderPlan(el){
       <div class="pass-main">
         <div class="trip-pick"><button type="button" class="trip-name-btn" id="et" title="Edit trip" aria-label="Edit trip ${esc(t.name)}"><h2 class="trip-name">${esc(t.name)}</h2><svg class="tn-pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button></div>
         <div class="pass-meta">${countdown?`<span class="count">${countdown}</span>`:""}<span class="muted nowrap">${esc(range(t))}</span></div>
-        <div class="wx-mini" aria-label="Forecast">${wxDays.map(({d,w},wi)=>{ const dt=new Date(d.date+"T12:00"); const r=w?(w.rain||0):0; const di=(t.days||[]).findIndex(x=>x.date===d.date);
+        <div class="wx-mini" aria-label="Forecast"${wxDays.some(x=>x.w)?"":" hidden"}>${wxDays.map(({d,w},wi)=>{ const dt=new Date(d.date+"T12:00"); const r=w?(w.rain||0):0; const di=(t.days||[]).findIndex(x=>x.date===d.date);
   return `<div class="wxc ${w&&r>=40?"rainy":""} wx-${w?wxKind(w):"none"}" style="--dc:${dayColor(di>=0?di+1:wi+1)}" title="${esc((w&&w.summary||"")+(w&&w.rainHrs?" · rain most likely "+w.rainHrs:""))}">
     <div class="wxc-d"><b>${esc(dt.toLocaleDateString("en-US",{weekday:"short"}))}</b><small>${esc(dt.toLocaleDateString("en-US",{month:"short",day:"numeric"}))}</small></div>
     ${w?`<span class="wxc-ic">${wxIcon(w)}</span><div class="wxc-t"><small>${Math.round(w.lo)}°</small><b>${Math.round(w.hi)}°</b></div><span class="wxc-s"><span class="lg">${esc(w.summary||"")}</span><span class="sh">${esc(String(w.summary||"").replace(/thunderstorms?/i,"Storms").replace(/partly cloudy/i,"Partly"))}</span></span><span class="wxc-r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" fill="currentColor"/></svg>${r}%</span><span class="wxc-h">${w.rainHrs&&r>=30?esc(w.rainHrs.split(" · ")[0]):""}</span>`:`<span class="wxc-none">No forecast yet</span>`}
@@ -1831,8 +1842,10 @@ function renderPlan(el){
     </details>
 
 
-    <nav class="jump o7" aria-label="Days">
-      ${days.map((d,i)=>{ const w=wxFor(t,d.date), td=d.date===localISO(); return `<a href="#day-${i+1}" data-jd="${i+1}" class="${solo&&i+1===activeDay?"on":""}${td?" today":""}" style="--dc:${dayColor(i+1)}" aria-label="Day ${i+1}${d.date?", "+esc(niceDate(d.date)):""}"><small><i class="jdot" aria-hidden="true"></i>${td?"Today":d.date?esc(dWk(d.date)):"Day "+(i+1)}${w&&(w.rain||0)>=40?`<span class="jrain" title="${w.rain}% chance of rain">${RAIN_SVG}</span>`:""}</small><b>${d.date?esc(dShort(d.date)):"Day "+(i+1)}</b></a>`; }).join("")}${days.length>1?`<a href="#s-itin" id="allDays" class="jall ${solo?"":"on"}" aria-label="All days"><small>${days.length} days</small><b>All</b></a>`:""}
+    <nav class="jump o7${days.length>7?" many":""}" aria-label="Days">
+      ${days.length>7?`<div class="jscroll">`:""}${days.map((d,i)=>{ const w=wxFor(t,d.date), td=d.date===localISO(); const many=days.length>7; const em=dayEmoji(d); const prev=i&&days[i-1].date; const newMo=!prev||!d.date||prev.slice(0,7)!==d.date.slice(0,7);
+        const lab=d.date?(many&&!newMo?String(+d.date.slice(8,10)):dShort(d.date)):"Day "+(i+1);
+        return `<a href="#day-${i+1}" data-jd="${i+1}" class="${solo&&i+1===activeDay?"on":""}${td?" today":""}${many&&newMo?" newmo":""}" style="--dc:${dayColor(i+1)}" aria-label="Day ${i+1}${d.date?", "+esc(niceDate(d.date)):""}${d.title?", "+esc(d.title):""}" title="${esc(d.title||"")}"><small>${em?`<span class="jem" aria-hidden="true">${em}</span>`:`<i class="jdot" aria-hidden="true"></i>`}${td?"Today":d.date?esc(dWk(d.date)):"Day "+(i+1)}${w&&(w.rain||0)>=40?`<span class="jrain" title="${w.rain}% chance of rain">${RAIN_SVG}</span>`:""}</small><b>${esc(lab)}</b></a>`; }).join("")}${days.length>7?`</div>`:""}${days.length>1?`<a href="#s-itin" id="allDays" class="jall ${solo?"":"on"}" aria-label="All days"><small>${days.length} days</small><b>All</b></a>`:""}
     </nav>
     <section class="itin o7 ${solo?"solo":""}" id="s-itin">
       ${days.map((d,i)=>daySection(t,d,i+1,scheds[i],fpass)).join("")||`<div class="empty">Add trip dates to get day-by-day planning.</div>`}
@@ -1872,6 +1885,7 @@ function renderPlan(el){
   el.querySelectorAll("[data-addres]").forEach(b=>b.onclick=()=>openRes(t,null,b.dataset.addres));
   el.querySelectorAll("[data-res]").forEach(b=>{ b.onclick=e=>{ if(e.target.closest("a")) return; e.stopPropagation(); openRes(t,+b.dataset.res); }; if(b.tagName!=="BUTTON") b.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openRes(t,+b.dataset.res); } }; });
   el.querySelectorAll("[data-alink]").forEach(b=>b.onclick=e=>{ if(e.target.closest("a,button")) return; const a=b.querySelector(".res-app"); if(a) a.click(); });
+  { const jn=el.querySelector(".plan .jump.many .jscroll"); if(jn){ const on=jn.querySelector("a.on")||jn.querySelector("a.today"); if(on) jn.scrollLeft=Math.max(0,on.offsetLeft-jn.offsetLeft-(jn.clientWidth-on.offsetWidth)/2); } }
   el.querySelectorAll(".jump a:not(#allTrips)").forEach(a=>a.onclick=e=>{ e.preventDefault(); const it=$("#s-itin"); const sm=matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
     if(a.id==="allDays"){ setSolo(t,false); if(it) it.scrollIntoView({behavior:sm,block:"start"}); return; }
     const d=+a.dataset.jd; if(!d) return; unfoldDay(d); setDay(t,d); setSolo(t,true); const j=document.querySelector(".jump"); const top=(it?it.getBoundingClientRect().top+scrollY:0)-((j&&j.offsetHeight)||0)-12; if(it&&Math.abs(scrollY-top)>40) window.scrollTo({top,behavior:sm}); });
@@ -2115,7 +2129,7 @@ function poolHTML(t,pool,days){
   if(days.length){
     groups=days.map((d,i)=>({k:"d"+(i+1),label:`<span class="dot" style="background:${dayColor(i+1)}"></span><span>${dayOpt(d,i)}</span>`,items:pool.filter(p=>{const f=fits.get(p.id); return f&&f.d===i+1;}).sort((a,b)=>fits.get(a.id).extra-fits.get(b.id).extra)}));
     const none=pool.filter(p=>!fits.get(p.id)); if(none.length) groups.push({k:"none",label:`<span class="dot" style="background:var(--faint)"></span><span>Not on the map yet</span>`,items:none});
-    groups.forEach(g=>{ if(!g.items.length&&g.k[0]==="d") g.full=true; }); groups=groups.filter(g=>g.items.length||g.full);
+    groups.forEach(g=>{ if(!g.items.length&&g.k[0]==="d"){ g.full=true; g.why=isSeaDay(days[+g.k.slice(1)-1])?"On the ship":"No better fit"; } }); groups=groups.filter(g=>g.items.length||g.full);
   } else {
     groups=Object.keys(KINDS).map(k=>({k,label:`<span class="dot" style="background:var(${KINDS[k].c})"></span><span>${esc(KIND_PL[k]||KINDS[k].l)}</span>`,items:pool.filter(p=>(KINDS[p.kind]?p.kind:"other")===k)})).filter(g=>g.items.length);
   }
@@ -2123,7 +2137,7 @@ function poolHTML(t,pool,days){
   const keys=groups.filter(g=>!g.full).map(g=>g.k); const pref=PLACE_OPEN[t.id]===null?null:keys.includes(PLACE_OPEN[t.id])?PLACE_OPEN[t.id]:(tdi>=0&&keys.includes("d"+(tdi+1))?"d"+(tdi+1):keys[0]);
   const byDay=!!days.length;
   return `${days.length?`<p class="pool-help"><span class="hint">Grouped by the day each place fits best</span><button type="button" class="info-i" data-ptip aria-label="How is this picked?">i</button></p><p class="tip" id="poolTip" hidden>Each place sits under the day where it adds the least travel without making a ticket late, arriving after closing or ending after 10 PM. "+X min" is the extra travel it adds, and places are sorted from least to most. If a place still clashes with something that day (like a show time or a late finish), it shows a warning so you can decide. Tap + Add to put it on that day. A day marked "Day is full" has no room left (for example, adding anything would make you late for a ticket), so no ideas are listed under it. During the trip, today's day opens first.</p>`:""}
-  <div class="list pool-list" data-list="0">${groups.map(g=>g.full?`<div class="pool-g pool-full">${g.label}<span class="hint">Day is full</span></div>`:`<details class="pool-g" name="placeacc" data-poolg="${g.k}" ${g.k===pref?"open":""}><summary>${g.label}<b>${g.items.length}</b><span class="chev" aria-hidden="true">▾</span></summary><div class="pool-rows">${g.items.map(p=>row(p,!byDay)).join("")}</div></details>`).join("")}</div>`;
+  <div class="list pool-list" data-list="0">${groups.map(g=>g.full?`<div class="pool-g pool-full">${g.label}<span class="hint">${esc(g.why||"No better fit")}</span></div>`:`<details class="pool-g" name="placeacc" data-poolg="${g.k}" ${g.k===pref?"open":""}><summary>${g.label}<b>${g.items.length}</b><span class="chev" aria-hidden="true">▾</span></summary><div class="pool-rows">${g.items.map(p=>row(p,!byDay)).join("")}</div></details>`).join("")}</div>`;
 }
 const NOTE_OFF={};
 const dShort=dt=>new Date(dt+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
@@ -2171,6 +2185,7 @@ function cardHTML(p,r,dim,nDays,pin){
     </div><span class="grip" title="Drag to move" aria-hidden="true"><svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span></div>`;
 }
 
+function dayEmoji(d){ const m=String((d&&d.title)||"").match(/^\s*(\p{Regional_Indicator}{2}|\p{Extended_Pictographic}\uFE0F?)/u); return m?m[1]:""; }
 function redditAsk(t){ return "https://claude.ai/new?q="+encodeURIComponent(`In my Personal Tracker project: find Redditors' favorite places for my PlanPort trip "${t.name}" (${[t.state,...(t.also||[])].filter(Boolean).join(", ")}${(t.cities||[]).length?"; cities: "+t.cities.join(", "):""}) and add them to the trip's Places, following the "Reddit favorites" steps in claude/trip-hub.md.`); }
 function redditBanner(t){
   const st=t.reddit&&t.reddit.status; const has=(t.places||[]).some(p=>p.reddit);
@@ -2216,6 +2231,7 @@ function drawMap(t){
       const far=x=>kmBetween({lat:cx,lng:cy},x)>12&&list.every(p=>kmBetween(p,x)>6);
       seq.forEach(p=>{ if(list.includes(p)||!far(p)) fitPts.push([p.lat,p.lng]); }); }
     else seq.forEach(p=>fitPts.push([p.lat,p.lng])); });
+  if(!fitPts.length){ (t.places||[]).forEach(p=>{ if(p.lat!=null) fitPts.push([p.lat,p.lng]); }); days.forEach(d=>[d.start,d.end].forEach(p=>{ if(p&&p.lat!=null) fitPts.push([p.lat,p.lng]); })); }
   lastFit=fitPts; fitMap(); setTimeout(recluster,0);
   setTimeout(()=>LM&&LM.invalidateSize(),60);
 }
@@ -2246,7 +2262,7 @@ const TILES={green:["https://server.arcgisonline.com/ArcGIS/rest/services/World_
   terrain:["https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",'&copy; OpenStreetMap contributors, SRTM | &copy; <a href="https://opentopomap.org">OpenTopoMap</a>',17]};
 function setTiles(){ if(!LM) return; if(!TILES[mapStyle]) mapStyle="green"; if(TL) LM.removeLayer(TL); const [u,a,z]=TILES[mapStyle]||TILES.streets; TL=L.tileLayer(u,{maxZoom:19,maxNativeZoom:z,attribution:a,subdomains:"abcd",r:""}).addTo(LM); }
 function fitMap(which){ if(!LM) return; const pts=which==="lodging"?lodgingPts():lastFit;
-  if(pts.length>1) LM.fitBounds(pts,{padding:NARROW.matches?[22,22]:[40,40],maxZoom:16}); else if(pts.length) LM.setView(pts[0],15); else LM.setView([33.75,-84.39],4); }
+  if(pts.length>1) LM.fitBounds(pts,{padding:NARROW.matches?[22,22]:[40,40],maxZoom:16}); else if(pts.length) LM.setView(pts[0],15); else LM.setView([30,-40],2); }
 function lodgingPts(){ const t=trips[curId]; const d=(t&&t.days||[])[activeDay-1]; return d&&d.end&&d.end.lat!=null?[[d.end.lat,d.end.lng]]:lastFit; }
 const dropIcon=(n,col,sel,dim)=>L.divIcon({className:"",html:`<span class="drop${sel?" sel":""}${dim?" dim":""}" style="--pc:${col}"><b>${n}</b></span>`,iconSize:[30,38],iconAnchor:[15,36]});
 function wireMapControls(t){
