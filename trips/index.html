@@ -1339,7 +1339,7 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .ktl-it:not(:last-child)::after{content:"";flex:1 1 auto;min-width:10px;height:2px;margin:9px 10px 0;background:repeating-linear-gradient(90deg,var(--line) 0 4px,transparent 4px 8px)}
 .ktl-tx{flex:none}
 @media (max-width:560px){
-  .ktl-line{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px 4px!important}
+  .ktl-line{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px 8px!important}
   .ktl-it::after{display:none!important}
   .ktl-tx{flex:1 1 auto!important;min-width:0}.ktl-tx small{white-space:normal!important;overflow-wrap:anywhere}
 }
@@ -1461,7 +1461,7 @@ function keyTimes(t){
   const fls=fl.map(r=>({r,di:fdi(r)})).filter(x=>x.di!=null&&x.di>=0).sort((a,b)=>a.di-b.di);
   const code=(r,which)=>{ const m=String(r.title||"").match(/([A-Z]{3})\s*(?:→|->|to)\s*([A-Z]{3})/); return m?(which==="to"?m[2]:m[1]):""; };
   const arr=r=>{ const parts=String(r.when||"").split(/→|->/); return parts.length>1?tParse(parts[1]):null; };
-  if(fls.length){ const o=fls[0]; add("flight","Land"+(code(o.r,"to")?" in "+code(o.r,"to"):""),o.di,arr(o.r));
+  if(fls.length){ const o=fls[0]; { const dp0=depTime(o.r); if(dp0!=null) add("airport","Be at "+(code(o.r,"from")||"airport")+"|departs "+fmt(dp0).replace(":00 "," "),o.di,airportBy(t,dp0).beBy); } add("flight","Land"+(code(o.r,"to")?" in "+code(o.r,"to"):""),o.di,arr(o.r));
     if(fls.length>1){ const h=fls[fls.length-1]; if(h.di>o.di){ const dp=depTime(h.r); if(dp!=null){ const ab=airportBy(t,dp); add("airport","Be at "+(code(h.r,"from")||"airport")+"|departs "+fmt(dp).replace(":00 "," "),h.di,ab.beBy); } add("home","Home"+(code(h.r,"to")?" ("+code(h.r,"to")+")":""),h.di,arr(h.r)); } } }
   res.filter(r=>r.type==="lodging").forEach(r=>{ const w=String(r.when||""); const ci=w.match(/check[\s-]?in\s*([^,·;]+)/i), co=w.match(/check[\s-]?out\s*([^,·;]+)/i);
     if(ci) add("lodging","Check in",days.length?0:null,tParse(ci[1])); if(co) add("lodging","Check out",days.length?days.length-1:null,tParse(co[1])); });
