@@ -1343,6 +1343,8 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
   .ktl-it::after{display:none!important}
   .ktl-tx{flex:1 1 auto!important;min-width:0}.ktl-tx small{white-space:normal!important;overflow-wrap:anywhere}
 }
+
+.tm-new{border-top:1px solid var(--line)!important;border-radius:0 0 10px 10px!important;margin-top:2px}.tm-new .tm-chk{color:var(--accent);font-weight:900;font-size:16px}.tm-new b{color:var(--accent)}
 </style>
 
 <div class="wrap">
@@ -1604,6 +1606,8 @@ function renderSwitch(){
   const close=()=>{ menu.hidden=true; btn.setAttribute("aria-expanded","false"); w.classList.remove("open"); };
   btn.onclick=e=>{ e.stopPropagation(); const o=menu.hidden; menu.hidden=!o; btn.setAttribute("aria-expanded",String(o)); w.classList.toggle("open",o); };
   if(!w.__doc){ w.__doc=1; document.addEventListener("click",e=>{ if(!w.contains(e.target)){ const m=$("#tripMenu"); if(m&&!m.hidden){ m.hidden=true; const b2=$("#tripBtn"); if(b2) b2.setAttribute("aria-expanded","false"); w.classList.remove("open"); } } }); document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ const m=$("#tripMenu"); if(m) m.hidden=true; w.classList.remove("open"); } }); }
+  menu.insertAdjacentHTML("beforeend",`<button type="button" class="tm-it tm-new" id="tmNew"><span class="tm-chk" aria-hidden="true">+</span><span class="tm-tx"><b>New trip</b></span></button>`);
+  menu.querySelector("#tmNew").onclick=()=>{ close(); openNewTrip(); };
   menu.querySelectorAll("[data-trip]").forEach(it=>it.onclick=()=>{ close(); if(it.dataset.trip===curId) return; curId=it.dataset.trip; activeDay=1; try{localStorage.setItem("triphub.trip",curId);}catch(_){} if(view!=="plan") setView("plan"); else render(); window.scrollTo(0,0); });
 }
 
