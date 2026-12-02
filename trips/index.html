@@ -1183,6 +1183,63 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .pd-seg.on{background:var(--dc);color:#fff}.pd-seg.on small{color:rgba(255,255,255,.9)}.pd-seg.on .jdot{background:#fff}
 .pd-dinfo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:13px;color:var(--muted)}
 .pd-unplan{border:0;background:transparent;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 0}
+
+/* ---------- Passport redesign (Dec 1) ---------- */
+#view.cozy{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+#view.cozy::before,#view.cozy::after{display:none!important}
+.pp{display:grid!important;grid-template-columns:minmax(0,1fr);gap:14px!important}
+.pp-main,.pp-side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.pp-title{display:none;align-items:center;gap:10px;margin:0;font-size:30px!important;color:var(--brown)}
+.pp-stamp{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;border:2.5px dashed var(--accent);color:var(--accent);font-size:18px;transform:rotate(-12deg)}
+.pp .been-card{padding:14px!important;gap:10px!important}
+.bmap-wrap{position:relative}
+.pp .bmap{aspect-ratio:2/1;min-height:0!important}
+.pp .bmap svg{width:100%;height:100%;display:block}
+.pp .bm-legend{position:absolute;left:8px;bottom:8px;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;max-width:calc(100% - 70px);background:rgba(255,253,246,.88);border:1px solid var(--line);border-radius:12px;padding:5px 9px;font-size:11.5px!important;margin:0!important;backdrop-filter:blur(2px)}
+.pp .bm-legend .sw{width:11px!important;height:11px!important}
+.pp .bm-legend .tip{position:absolute;left:0;bottom:calc(100% + 6px);width:min(260px,80vw);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;box-shadow:0 6px 16px rgba(0,0,0,.15)}
+.pp .bmap.bfull{aspect-ratio:auto!important}.pp .bmap.bfull + .bm-legend{position:fixed;z-index:10001}
+/* stats: one compact row */
+.pp .been-top{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;padding:12px!important}
+.pp .been-top .bstat{display:flex!important;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 6px!important;grid-template-columns:none!important}
+.pp .been-top .bstat > .bring,.pp .been-top .bstat > .br-mid{grid-row:auto!important;grid-column:auto!important}
+.pp .been-top .bstat{position:relative}
+.pp .bring{width:72px!important;height:72px!important}
+.pp .br-mid{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:72px!important;height:72px!important;padding:0 10px!important}
+.pp .br-mid b{font-size:24px!important}.pp .br-mid small{font-size:10.5px!important}
+.pp .br-txt{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.pp .br-txt .label{font-size:13px!important;letter-spacing:.04em;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.pp .br-sub{font-size:11.5px!important;line-height:1.3}
+.pp .bcont{justify-content:center;gap:3px!important}.pp .bcont span{font-size:10px!important;padding:2px 5px!important;min-width:0!important}
+/* list tabs */
+.pp-tabs{display:grid!important;grid-template-columns:1fr 1fr;width:100%}
+.pp-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pp-cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:color-mix(in srgb,var(--brown) 10%,transparent);font-size:12px}
+.pp-tabs button.on .pp-cnt{background:rgba(255,255,255,.25)}
+.pp-pane[hidden]{display:none}
+.pp-lists #bList{display:flex;flex-direction:column;gap:10px}
+.pp .been-add{display:flex!important;flex-wrap:nowrap!important;gap:8px;align-items:center}.pp .been-add input{flex:1;min-width:0}.pp .been-add .btn{flex:none}
+.pp-lists .wish{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+.pp-lists .wish .wish-h{display:none}
+@media (min-width:1001px){
+  .pp{grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr)!important;align-items:start}
+  .pp-title{display:flex}
+  .pp-main{position:sticky;top:14px}
+  .pp-side .pp-lists{max-height:calc(100vh - 330px);overflow:auto}
+}
+@media (max-width:1000px){
+  .pp-side{display:contents}
+  .pp .been-top{order:-2}.pp-main{order:-1}
+  .pp .been-top{padding:8px!important}
+  .pp .been-top .br-sub{display:none}
+  .pp .bcont{display:none!important}
+  .pp-map{margin:0 -10px;border-radius:18px!important;padding:10px!important}
+  .pp .bmap{border-radius:14px!important}
+  .pp .bm-legend{position:static;max-width:none;background:transparent;border:0;padding:6px 2px 0;font-size:11px!important;gap:3px 10px}
+  .pp .bm-legend .tip{left:auto;right:0}
+    .pp .zctl [data-z="in"],.pp .zctl [data-z="out"],.pp .zctl [data-z="reset"]{display:none!important}
+  .pp .been-top .bstat .info-i{width:18px;height:18px;font-size:11px}
+}
 </style>
 
 <div class="wrap">
@@ -1402,6 +1459,7 @@ const range=t=> t.start? (niceDate(t.start)+(t.end&&t.end!==t.start?" – "+nice
 
 function renderBanners(){}
 function render(){
+  document.querySelectorAll(".tabs button[data-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===(view==="journal"?"trips":view))));
   if(typeof UID!=="undefined"&&UID&&window.hostedTools&&!document.getElementById("gearB")){ const ar=document.getElementById("appRefresh"); if(ar){ ar.insertAdjacentHTML("afterend",window.hostedTools()); if(window.wireHostedTools) window.wireHostedTools(); } }
   renderBanners(); renderSwitch();
   const el=$("#view"); el.classList.toggle("cozy",view==="been");
@@ -2555,6 +2613,7 @@ function wireWish(el){ const f=el.querySelector("#wishAdd"); if(!f) return; cons
   el.querySelectorAll("[data-wplan]").forEach(b=>b.onclick=()=>{ const w=WISH.items.find(x=>x.id===b.dataset.wplan); if(!w) return; const us=/^(United States|United States of America|USA)$/i.test(w.country||"");
     const picks=us?(w.state?[normDest(w.state)]:[]):(w.country?[normDest(w.country)]:[]); const cities=w.kind==="place"?[w.name]:[];
     openNewTrip(null,{mode:us?"us":"intl",picks,cities}); }); }
+let ppTab=(()=>{ try{ return localStorage.getItem("triphub.ppTab")||"been"; }catch(e){ return "been"; } })();
 function renderBeen(el){
   const {c:ac,s:as}=autoBeen();
   const countries=new Set([...BEEN.countries,...ac.keys()]); const states=new Set([...BEEN.states,...as.keys()]);
@@ -2568,26 +2627,35 @@ function renderBeen(el){
   const grouped=()=>{ const g={}; keys.forEach(k=>{ const c=k===US?"North America":(contOfName(k)||"Other"); (g[c]=g[c]||[]).push(k); });
     return Object.keys(g).sort().map(c=>`<div class="bgrp"><h4>${esc(c)} <span>${g[c].length}</span></h4><div class="chips-b">${chips(g[c])}</div></div>`).join(""); };
   const list=keys;
-  el.innerHTML=`<div class="been">
-    <section class="been-top">
-      ${bRing("Countries",countries.size,reach,pc+"% of the world · "+skipN+" skipped","#3b82c4","",`<button type="button" class="info-i" id="skipInfo" aria-label="Which countries are skipped" aria-expanded="false">i</button>`)}
-      ${bRing("U.S. states",states.size,50,ps+"% of the states","#3f9a5a","")}
-      ${bRing("Continents",0,7,"","#d0703c","c")}
-    </section>
-    <div class="skip-tip" id="skipTip" hidden><b>Skipped countries (${SKIP.length})</b><p>These are on the U.S. State Department's "Level 4: Do Not Travel" list, so they don't count toward your total and show striped gray on the map. List checked ${SKIP_ASOF}; it changes, so check <a href="https://travel.state.gov/en/international-travel/travel-advisories.html" target="_blank" rel="noopener">travel.state.gov</a> before planning.</p><ul>${SKIP.map(([,n,r])=>`<li><b>${esc(n)}</b> · ${esc(r)}</li>`).join("")}</ul><p class="hint">Also on the list: Gaza (a territory, not counted as a country).</p></div>
-    <section class="been-card">
-      <div class="bm-h">
-        <div class="seg" role="tablist" aria-label="Map"><button role="tab" data-bscope="us" class="${W?"":"on"}" aria-selected="${!W}">United States</button><button role="tab" data-bscope="world" class="${W?"on":""}" aria-selected="${W}">World</button></div>
-      </div>
-      <div class="bm-body">
-        <div class="bmap" id="bMap"><p class="hint" style="padding:16px">Loading map…</p></div>
-        <aside class="bm-list"><div class="bm-lh"><h3>${W?"Countries":"States"}</h3><span class="count">${list.length}</span></div>
+  const wn=(WISH.items||[]).length;
+  el.innerHTML=`<div class="been pp">
+    <div class="pp-main">
+      <h2 class="pp-title"><span class="pp-stamp" aria-hidden="true">✈</span>Passport</h2>
+      <section class="been-card pp-map">
+        <div class="bm-h">
+          <div class="seg" role="tablist" aria-label="Map"><button role="tab" data-bscope="us" class="${W?"":"on"}" aria-selected="${!W}">United States</button><button role="tab" data-bscope="world" class="${W?"on":""}" aria-selected="${W}">World</button></div>
+        </div>
+        <div class="bmap-wrap"><div class="bmap" id="bMap" style="aspect-ratio:${W?"2/1":"960/560"}"><p class="hint" style="padding:16px">Loading map…</p></div>
+        <div class="bm-legend"><span><i class="sw on"></i>Stamped</span><span><i class="sw"></i>Still to explore</span>${(WISH.items||[]).some(w=>w.lat!=null)?`<span><i class="sw wishsw">★</i>Wish list</span>`:""}${W?`<span><i class="sw skip"></i>Skipped (Do Not Travel)</span>`:""}<button type="button" class="info-i" id="bmInfo" aria-label="Map tips" aria-expanded="false">i</button><span class="tip" id="bmTip" hidden>${W?"Zoom in to see 3-letter country codes. Add countries with the box by the list.":"Tap a state to stamp it or take it off."}</span></div></div>
+      </section>
+    </div>
+    <div class="pp-side">
+      <section class="been-top">
+        ${bRing("Countries",countries.size,reach,pc+"% of the world · "+skipN+" skipped","#3b82c4","",`<button type="button" class="info-i" id="skipInfo" aria-label="Which countries are skipped" aria-expanded="false">i</button>`)}
+        ${bRing("U.S. states",states.size,50,ps+"% of the states","#3f9a5a","")}
+        ${bRing("Continents",0,7,"","#d0703c","c")}
+      </section>
+      <div class="skip-tip" id="skipTip" hidden><b>Skipped countries (${SKIP.length})</b><p>These are on the U.S. State Department's "Level 4: Do Not Travel" list, so they don't count toward your total and show striped gray on the map. List checked ${SKIP_ASOF}; it changes, so check <a href="https://travel.state.gov/en/international-travel/travel-advisories.html" target="_blank" rel="noopener">travel.state.gov</a> before planning.</p><ul>${SKIP.map(([,n,r])=>`<li><b>${esc(n)}</b> · ${esc(r)}</li>`).join("")}</ul><p class="hint">Also on the list: Gaza (a territory, not counted as a country).</p></div>
+      <section class="been-card pp-lists">
+        <div class="seg pp-tabs" role="tablist" aria-label="Lists"><button role="tab" data-ptab="been" class="${ppTab==="been"?"on":""}" aria-selected="${ppTab==="been"}">${W?"Countries":"States"} <span class="pp-cnt">${list.length}</span></button><button role="tab" data-ptab="wish" class="${ppTab==="wish"?"on":""}" aria-selected="${ppTab==="wish"}">★ Wish list <span class="pp-cnt">${wn}</span></button></div>
+        <div class="pp-pane" id="ppBeen"${ppTab==="been"?"":" hidden"}>
           <form class="been-add" id="beenAdd"><input id="bn" list="beenList" placeholder="${W?"Add a country":"Add a state"}" aria-label="Add a place"><datalist id="beenList"></datalist><button class="btn primary">Add</button></form>
           <div id="bList">${keys.length?(W?grouped():`<div class="chips-b">${chips(keys)}</div>`):`<span class="hint">None yet. Add one above.</span>`}</div>
-          </aside>
-      </div>
-      <div class="bm-legend"><span><i class="sw on"></i>Stamped</span><span><i class="sw"></i>Still to explore</span>${(WISH.items||[]).some(w=>w.lat!=null)?`<span><i class="sw wishsw">★</i>Wish list</span>`:""}${W?`<span><i class="sw skip"></i>Skipped (Do Not Travel)</span>`:""}<button type="button" class="info-i" id="bmInfo" aria-label="Map tips" aria-expanded="false">i</button><span class="tip" id="bmTip" hidden>${W?"Zoom in to see 3-letter country codes. Add countries with the box by the list.":"Tap a state to stamp it or take it off."}</span></div>
-    </section>${wishHTML()}</div>`;
+        </div>
+        <div class="pp-pane" id="ppWish"${ppTab==="wish"?"":" hidden"}>${wishHTML()}</div>
+      </section>
+    </div></div>`;
+  el.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=()=>{ ppTab=b.dataset.ptab; try{localStorage.setItem("triphub.ppTab",ppTab);}catch(e){} el.querySelectorAll("[data-ptab]").forEach(x=>{ const on=x===b; x.classList.toggle("on",on); x.setAttribute("aria-selected",String(on)); }); el.querySelector("#ppBeen").hidden=ppTab!=="been"; el.querySelector("#ppWish").hidden=ppTab!=="wish"; });
   wireWish(el);
   { const si=$("#skipInfo"); if(si) si.onclick=()=>{ const tp=$("#skipTip"); tp.hidden=!tp.hidden; si.classList.toggle("on",!tp.hidden); si.setAttribute("aria-expanded",String(!tp.hidden)); if(!tp.hidden) tp.scrollIntoView({block:"nearest",behavior:"smooth"}); }; }
   { const bi=$("#bmInfo"); if(bi) bi.onclick=()=>{ const tp=$("#bmTip"); tp.hidden=!tp.hidden; bi.classList.toggle("on",!tp.hidden); bi.setAttribute("aria-expanded",String(!tp.hidden)); }; }
