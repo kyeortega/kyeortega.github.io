@@ -1275,6 +1275,9 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .res-app{display:inline-flex;align-self:flex-start;margin-top:6px;padding:4px 11px;border-radius:999px;background:#c8102e;color:#fff;font-size:12.5px;font-weight:700}
 .res-edit{position:absolute;top:10px;right:10px;border:1px solid var(--line);background:var(--panel);color:var(--brown);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .res-row-w .res-row{padding-right:64px}
+
+.off-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9500;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);box-sizing:border-box;background:#3b2618;color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.off-bar[hidden]{display:none}.off-dot{width:8px;height:8px;border-radius:50%;background:#f0b429;flex:none}
 </style>
 
 <div class="wrap">
@@ -1477,7 +1480,9 @@ function autoCities(t){ const pl=(t.places||[]).filter(p=>p.day>0&&p.lat!=null).
   const cnt={}, first={}; withC.forEach((x,i)=>{ if(!x.c||x.p.kind==="other") return; cnt[x.c]=(cnt[x.c]||0)+1; if(!(x.c in first)) first[x.c]=i; });
   let cs=Object.keys(cnt).filter(c=>cnt[c]>=3); if(!cs.length) cs=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,1);
   return cs.sort((a,b)=>first[a]-first[b]).slice(0,4); }
-function save(id){ const t=trips[id]; try{ if(t&&!t._sharedBy){ const ac=autoCities(t); if(ac.length&&ac.join("|")!==(t.cities||[]).join("|")) t.cities=ac; } }catch(e){} if(!t||!db) return; clearTimeout(saveT[id]); saveT[id]=setTimeout(()=>{ const {id:_,...data}=t; db.doc("trips/"+id).set(JSON.parse(JSON.stringify(data))).catch(e=>toast("Couldn't save: "+(e.message||e.code))).finally(()=>setTimeout(()=>{delete saveT[id];},1500));},500); }
+function save(id){ const t=trips[id]; try{ if(t&&!t._sharedBy){ const ac=autoCities(t); if(ac.length&&ac.join("|")!==(t.cities||[]).join("|")) t.cities=ac; } }catch(e){} if(!t||!db) return; clearTimeout(saveT[id]); markDirty(id); snapSave();
+  if(!navigator.onLine){ setOffline(true); delete saveT[id]; return; }
+  saveT[id]=setTimeout(()=>{ const {id:_,...data}=t; db.doc("trips/"+id).set(JSON.parse(JSON.stringify(data))).then(()=>{ clearDirty(id); snapSave(); }).catch(e=>{ if(!navigator.onLine||/fetch|network|Failed/i.test(String(e&&e.message||e))){ setOffline(true); } else toast("Couldn't save: "+(e.message||e.code)); }).finally(()=>setTimeout(()=>{delete saveT[id];},1500));},500); }
 let undo=null;
 function snap(t){ undo={id:t.id,places:JSON.stringify(t.places||[])}; }
 function toast(msg,canUndo){ document.querySelectorAll(".toast").forEach(x=>x.remove()); const el=document.createElement("div"); el.className="toast"; el.setAttribute("role","status"); const sp=document.createElement("span"); sp.textContent=msg; el.appendChild(sp);
@@ -2622,7 +2627,7 @@ function autoBeen(){ const c=new Map(), s=new Map(); const td=today();
     (t.also||[]).forEach(x=>{ const k=ALIAS[x.toLowerCase()]||x; const stName=Object.keys(ST_AB).find(n=>n.toLowerCase()===k.toLowerCase());
       if(stName){ if(!s.has(stName)) s.set(stName,t.name); if(!c.has(US)) c.set(US,t.name); } else if(!c.has(k)) c.set(k,t.name); }); });
   return {c,s}; }
-function saveBeen(){ if(!db) return; db.doc("trips/__been").set({kind:"been",countries:BEEN.countries,states:BEEN.states}).catch(e=>toast("Couldn't save: "+(e.message||e))); }
+function saveBeen(){ if(!db) return; markDirty("__been"); snapSave(); if(!navigator.onLine){ setOffline(true); return; } db.doc("trips/__been").set({kind:"been",countries:BEEN.countries,states:BEEN.states}).then(()=>clearDirty("__been")).catch(e=>{ if(!navigator.onLine) setOffline(true); else toast("Couldn't save: "+(e.message||e)); }); }
 let beenScope="us"; try{ beenScope=localStorage.getItem("triphub.beenScope2")||"us"; }catch(e){}
 const RING_C=2*Math.PI*34;
 const SKIP_ASOF="Nov 29, 2026";
@@ -2894,7 +2899,7 @@ function loginView(msg,sentTo){
 function tkey(id,owner){ return !owner||owner===UID?id:id+"~"+owner.slice(0,8); }
 const rid=t=>t&&(t._rid||t.id);
 let SHARED_IN={}, SHARED_OUT={}, PEOPLE=[];
-function savePeople(){ if(db) db.doc("trips/__people").set({kind:"people",list:PEOPLE}).catch(e=>toast("Couldn't save: "+(e.message||e))); }
+function savePeople(){ if(!db) return; markDirty("__people"); snapSave(); if(!navigator.onLine){ setOffline(true); return; } db.doc("trips/__people").set({kind:"people",list:PEOPLE}).then(()=>clearDirty("__people")).catch(e=>{ if(!navigator.onLine) setOffline(true); else toast("Couldn't save: "+(e.message||e)); }); }
 function personName(em){ const p=PEOPLE.find(x=>x.email===em); return p?p.name:em; }
 async function setShared(t,em,on){ const tid=rid(t); const cur=SHARED_OUT[tid]||[]; if(on===cur.includes(em)) return true;
   const r=on?await SB.from("trip_shares").insert({owner:UID,trip_id:tid,member_email:em,name:personName(em),owner_name:MYNAME||null})
@@ -2903,9 +2908,9 @@ async function setShared(t,em,on){ const tid=rid(t); const cur=SHARED_OUT[tid]||
   SHARED_OUT[tid]=on?[...cur,em]:cur.filter(x=>x!==em); return true; }
 let BASE={}, MERGED=false;
 let WISH={owner:null,items:[]}, WISH_BASE="[]";
-async function saveWish(){ if(!SB||!UID) return; const owner=WISH.owner||UID; let items=WISH.items;
+async function saveWish(){ if(!SB||!UID) return; markDirty("__wish"); snapSave(); if(!navigator.onLine){ setOffline(true); return; } const owner=WISH.owner||UID; let items=WISH.items;
   try{ const cur=await SB.from("trips").select("data").eq("id","__wish").eq("user_id",owner).maybeSingle(); if(cur&&cur.data&&cur.data.data){ const srv=cur.data.data.items||[]; if(JSON.stringify(srv)!==WISH_BASE) items=mergeList(JSON.parse(WISH_BASE),items,srv); } }catch(e){}
-  const {error}=await SB.from("trips").upsert({id:"__wish",user_id:owner,data:{items}},{onConflict:"user_id,id"}); if(error){ toast("Couldn't save the wish list: "+error.message); return; } WISH.items=items; WISH_BASE=JSON.stringify(items); }
+  const {error}=await SB.from("trips").upsert({id:"__wish",user_id:owner,data:{items}},{onConflict:"user_id,id"}); if(error){ if(!navigator.onLine||/fetch|network/i.test(error.message)) setOffline(true); else toast("Couldn't save the wish list: "+error.message); return; } WISH.items=items; WISH_BASE=JSON.stringify(items); clearDirty("__wish"); snapSave(); }
 const J=x=>JSON.stringify(x);
 function mergeList(b,l,r){ b=b||[]; l=l||[]; r=r||[]; const byId=a=>Object.fromEntries(a.filter(x=>x&&x.id!=null).map(x=>[x.id,x]));
   if(![...b,...l,...r].every(x=>x&&typeof x==="object"&&x.id!=null)) return J(l)===J(b)?r:l;
@@ -2921,10 +2926,38 @@ function mergeTrip(b,l,r){ const out={}; const keys=new Set([...Object.keys(l),.
     if(lv&&rv&&typeof lv==="object"&&typeof rv==="object"&&!Array.isArray(lv)){ out[k]=mergeTrip(bv||{},lv,rv); return; }
     if(lv!==undefined) out[k]=lv; });
   return out; }
+/* ---------- offline: a copy of your trips on this phone + edits that wait to sync ---------- */
+const SNAP_KEY="triphub.snap.v1", DIRTY_KEY="triphub.dirty.v1";
+let OFFLINE=false, SNAP_AT=0, snapT=null;
+const dirtyGet=()=>{ try{ return new Set(JSON.parse(localStorage.getItem(DIRTY_KEY)||"[]")); }catch(e){ return new Set(); } };
+const dirtySet=s=>{ try{ localStorage.setItem(DIRTY_KEY,JSON.stringify([...s])); }catch(e){} };
+function markDirty(id){ const s=dirtyGet(); s.add(id); dirtySet(s); }
+function clearDirty(id){ const s=dirtyGet(); if(s.delete(id)) dirtySet(s); }
+function snapSave(now){ clearTimeout(snapT); const go=()=>{ if(!UID||!loaded) return; try{ const tr={}; Object.keys(trips).forEach(k=>{ tr[k]=trips[k]; });
+    localStorage.setItem(SNAP_KEY,JSON.stringify({uid:UID,me:ME,name:MYNAME,at:OFFLINE?SNAP_AT||Date.now():Date.now(),trips:tr,base:BASE,been:BEEN,people:PEOPLE,wish:WISH,wishBase:WISH_BASE,sin:SHARED_IN,sout:SHARED_OUT,cur:curId})); if(!OFFLINE) SNAP_AT=Date.now(); }catch(e){} };
+  if(now) go(); else snapT=setTimeout(go,400); }
+function snapLoad(uid){ try{ const j=JSON.parse(localStorage.getItem(SNAP_KEY)||"null"); return j&&(!uid||j.uid===uid)?j:null; }catch(e){ return null; } }
+function useSnap(j){ trips=j.trips||{}; BASE=j.base||{}; BEEN=j.been||BEEN; PEOPLE=j.people||[]; WISH=j.wish||{owner:j.uid,items:[]}; WISH_BASE=j.wishBase||JSON.stringify(WISH.items||[]); SHARED_IN=j.sin||{}; SHARED_OUT=j.sout||{}; SNAP_AT=j.at||0;
+  if(!trips[curId]) curId=j.cur&&trips[j.cur]?j.cur:(Object.keys(trips)[0]||null); loaded=true; }
+function setOffline(on){ const was=OFFLINE; OFFLINE=on; let b=document.getElementById("offBar");
+  if(on){ if(!b){ b=document.createElement("div"); b.id="offBar"; b.className="off-bar"; b.setAttribute("role","status"); document.body.appendChild(b); }
+    const n=dirtyGet().size; b.innerHTML=`<span class="off-dot"></span>Offline · ${SNAP_AT?"saved "+new Date(SNAP_AT).toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"}):"showing what's on this phone"}${n?` · ${n} change${n===1?"":"s"} waiting to sync`:""}`; b.hidden=false; }
+  else if(b){ b.hidden=true; if(was) toast("Back online"+(dirtyGet().size?" · syncing your changes":"")); } }
+let flushing=false;
+async function flushDirty(){ if(flushing||!UID||!navigator.onLine) return; const d=dirtyGet(); if(!d.size) return; flushing=true;
+  try{ for(const id of d){ if(id==="__been") saveBeen(); else if(id==="__people") savePeople(); else if(id==="__wish") await saveWish(); else if(trips[id]) save(id); else clearDirty(id); } } finally{ flushing=false; } }
+window.addEventListener("online",()=>{ setOffline(false); flushDirty(); setTimeout(()=>{ if(UID&&!Object.keys(saveT).length) loadTrips(); },2500); });
+window.addEventListener("offline",()=>{ if(UID&&loaded){ setOffline(true); } });
+if("serviceWorker" in navigator&&location.protocol==="https:") window.addEventListener("load",()=>{ navigator.serviceWorker.register("/trips/sw.js",{scope:"/trips/"}).catch(()=>{}); });
+function offlineFallback(){ if(loaded){ setOffline(true); render(); return true; } const j=snapLoad(UID); if(!j) return false; useSnap(j); setOffline(true); render(); return true; }
 async function loadTrips(){
+  if(!navigator.onLine&&offlineFallback()) return;
+  try{ return await loadTrips0(); }catch(e){ if(!offlineFallback()) $("#view").innerHTML=`<div class="empty">Couldn't load trips and nothing is saved on this phone yet. Connect to the internet and reload.</div>`; }
+}
+async function loadTrips0(){
   const inv=await SB.from("trip_shares").select("owner,trip_id,owner_name").eq("member_email",ME); SHARED_IN={}; (inv.data||[]).forEach(r=>{ if(r.owner!==UID) SHARED_IN[r.owner+"|"+r.trip_id]=r.owner_name||"someone"; });
   let {data,error}=await SB.from("trips").select("id,data,user_id");
-  if(error){ $("#view").innerHTML=`<div class="empty">Couldn't load trips (${esc(error.message)}). Reload to try again.</div>`; return; }
+  if(error){ if(offlineFallback()) return; $("#view").innerHTML=`<div class="empty">Couldn't load trips (${esc(error.message)}). Reload to try again.</div>`; return; }
   const bn=data.find(r=>r.id==="__been"&&r.user_id===UID); if(bn) BEEN={countries:bn.data.countries||[],states:bn.data.states||[]};
   const pp=data.find(r=>r.id==="__people"&&r.user_id===UID); PEOPLE=(pp&&pp.data.list)||[];
   { const ws=data.filter(r=>r.id==="__wish"); const pick=ws.find(r=>r.user_id!==UID)||ws.find(r=>r.user_id===UID); WISH=pick?{owner:pick.user_id,items:(pick.data&&pick.data.items)||[]}:{owner:UID,items:[]}; WISH_BASE=JSON.stringify(WISH.items); }
@@ -2936,8 +2969,10 @@ async function loadTrips(){
     fresh[k]=saveT[k]&&trips[k]?trips[k]:{...r.data,id:k,_rid:r.id,_owner:r.user_id,...(r.user_id!==UID?{_sharedBy:sb||"someone"}:{})}; });
   Object.keys(trips).forEach(id=>{ if(saveT[id]&&!fresh[id]) fresh[id]=trips[id]; });
   trips=fresh;
+  { const d=dirtyGet(); if(d.size){ const j=snapLoad(UID); if(j){ d.forEach(id=>{ if(j.trips&&j.trips[id]&&trips[id]){ trips[id]=j.trips[id]; if(j.base&&j.base[id]) BASE[id]=j.base[id]; } else if(id==="__been"&&j.been) BEEN=j.been; else if(id==="__people"&&j.people) PEOPLE=j.people; else if(id==="__wish"&&j.wish){ WISH=j.wish; WISH_BASE=j.wishBase||WISH_BASE; } }); } setTimeout(flushDirty,300); } }
+  setOffline(false);
   if(!trips[curId]){ const all=Object.values(trips); const up=all.filter(t=>t.end&&t.end>=today()).sort((a,b)=>a.start.localeCompare(b.start)); const past=all.filter(t=>t.start).sort((a,b)=>b.start.localeCompare(a.start)); curId=(up[0]||past[0]||all[0]||{}).id||null; }
-  loaded=true; if(!document.querySelector(".scrim,.ghost-card")) render();
+  loaded=true; snapSave(true); if(!document.querySelector(".scrim,.ghost-card")) render();
 }
 async function importFile(file){
   try{ const j=JSON.parse(await file.text()); const list=Array.isArray(j)?j:(j.trips||Object.entries(j).map(([id,d])=>({id,...d})));
@@ -3028,9 +3063,12 @@ new MutationObserver(()=>document.querySelectorAll("select:not(.fsel-src)").forE
       delete:async()=>{ const t=trips[id]; const owner=(t&&t._owner)||UID; if(owner!==UID) throw new Error("Only the trip's owner can delete it"); const {error}=await SB.from("trips").delete().eq("id",rid(t)||id).eq("user_id",owner); if(error) throw error; } }; } };
   const hp=new URLSearchParams((location.hash||"").slice(1)); const authErr=hp.get("error_description");
   if(authErr){ history.replaceState(null,"",location.pathname); }
-  const go=async s=>{ if(s){ ME=(s.user.email||"").toLowerCase(); HOME=s.user.id; const r=await SB.from("trip_shares").select("name").eq("member_email",ME).limit(1);
+  const go=async s=>{ if(s){ ME=(s.user.email||"").toLowerCase(); HOME=s.user.id; let r={}; try{ r=await SB.from("trip_shares").select("name").eq("member_email",ME).limit(1); }catch(e){}
     MYNAME=(s.user.user_metadata&&s.user.user_metadata.name)||(r.data&&r.data[0]&&r.data[0].name)||""; } if(!s){ loginView(authErr?("That sign-in link didn't work ("+authErr.replace(/\+/g," ")+"). Links work once and expire after an hour, so send yourself a new one."):""); return; } UID=s.user.id; render(); await loadTrips(); };
-  const {data:{session}}=await SB.auth.getSession(); go(session);
+  let session=null; try{ session=(await SB.auth.getSession()).data.session; }catch(e){}
+  if(!session&&!navigator.onLine){ const j=snapLoad(); if(j){ UID=j.uid; ME=j.me||""; HOME=j.uid; MYNAME=j.name||""; useSnap(j); setOffline(true); render(); return; } }
+  if(session&&!navigator.onLine){ ME=(session.user.email||"").toLowerCase(); HOME=session.user.id; UID=session.user.id; const j=snapLoad(UID); if(j){ MYNAME=j.name||""; useSnap(j); setOffline(true); render(); } else go(session); }
+  else go(session);
   SB.auth.onAuthStateChange((ev,s)=>{ if(ev==="PASSWORD_RECOVERY"){ const once=()=>{ if(UID) openSetPw(); else setTimeout(once,400); }; setTimeout(once,300); } if(ev==="SIGNED_IN"&&!UID) go(s); });
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&UID) loadTrips(); });
   let hidAt=0; document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"){ hidAt=Date.now(); return; } if(UID&&hidAt&&Date.now()-hidAt>30000&&!Object.keys(saveT).length&&!document.querySelector(".scrim,.ghost-card")){ const y=window.scrollY; loadTrips().then(()=>window.scrollTo(0,y)); } });
