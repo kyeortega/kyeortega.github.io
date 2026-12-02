@@ -1173,6 +1173,16 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
   .plan-map:not(.full) .map-wrap::after{content:"Tap map to expand";position:absolute;left:50%;transform:translateX(-50%);bottom:8px;z-index:999;font-size:11px;font-weight:700;color:var(--brown);background:rgba(255,250,240,.88);border-radius:999px;padding:3px 9px;pointer-events:none}
   .map-wrap:has(.pin-card:not([hidden]))::after{display:none}
 }
+
+.pd-segs{display:grid;gap:4px;margin-top:6px;padding:4px;background:var(--paper);border:1px solid var(--line);border-radius:16px}
+.pd-seg{min-width:0;border:0;background:transparent;border-radius:12px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;color:var(--ink);font:inherit}
+.pd-seg small{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pd-seg .jdot{width:7px;height:7px;border-radius:50%;background:var(--dc);display:inline-block}
+.pd-seg b{font-size:15px;font-weight:800;white-space:nowrap}
+.pd-seg:hover{background:color-mix(in srgb,var(--dc) 10%,transparent)}
+.pd-seg.on{background:var(--dc);color:#fff}.pd-seg.on small{color:rgba(255,255,255,.9)}.pd-seg.on .jdot{background:#fff}
+.pd-dinfo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:13px;color:var(--muted)}
+.pd-unplan{border:0;background:transparent;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 0}
 </style>
 
 <div class="wrap">
@@ -2102,7 +2112,8 @@ function openPlace(t,p,day){
   selPlace=p.id; const k=KINDS[p.kind]||KINDS.other;
   const hrs=hoursLine(t,p), fx=toMin(p.fixed);
   const cost=p.cost===0||p.cost==="0"?"Free":p.cost!=null&&p.cost!==""?`$${(+p.cost).toFixed(2).replace(/\.00$/,"")} per person`:"";
-  const dayTiles=[[0,"Not planned"],...(t.days||[]).map((d,i)=>[i+1,new Date(d.date+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}),new Date(d.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"})])].map(([v,l,sub])=>`<button type="button" class="pd-tile ${(p.day||0)===v?"on":""}" data-pday="${v}">${esc(l)}${sub?`<small>${esc(sub)}</small>`:""}</button>`).join("");
+  const dayTiles=(t.days||[]).map((d,i)=>{ const dt=new Date(d.date+"T12:00"); return `<button type="button" class="pd-seg ${(p.day||0)===i+1?"on":""}" data-pday="${i+1}" style="--dc:${dayColor(i+1)}" aria-pressed="${(p.day||0)===i+1}"><small><i class="jdot"></i>${esc(dt.toLocaleDateString("en-US",{weekday:"short"}))}</small><b>${esc(dt.toLocaleDateString("en-US",{month:"short",day:"numeric"}))}</b></button>`; }).join("");
+  const dayInfo=v=>{ if(!v) return `Not planned yet · stays in Places to visit`; const d=(t.days||[])[v-1]; const wk=d?new Date(d.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"}):"Day "+v; const list=dayPlaces(t,v); const k=list.findIndex(x=>x.id===p.id); return k>-1?`Stop ${k+1} of ${list.length} on ${wk}`:`Will be stop ${list.length+1} of ${list.length+1} on ${wk} · reorder anytime`; };
   const durTiles=""&&DUR_CH.map(([v,l])=>`<button type="button" class="pd-chip ${(+p.duration||60)===v?"on":""}" data-pdur="${v}">${l}</button>`).join("")+(DUR_CH.some(([v])=>v===(+p.duration||60))?"":`<button type="button" class="pd-chip on" data-pdur="${+p.duration}">${dur(+p.duration)}</button>`);
   dialog(`${isNew?`<h2>Add a place</h2>`:`<div class="pd-head"><div><h2>${esc(p.name)}</h2><p class="pd-addr" id="pd-addr">${p.addr?`📍 ${esc(p.addr)}`:p.lat!=null?`<span class="muted">Finding the address…</span>`:""}</p></div>${k===KINDS.other?"":`<span class="ktag"><span class="dot" style="background:var(${k.c})"></span>${esc(k.l)}</span>`}</div>`}
   <form class="form pd" id="pf" onsubmit="return false">
@@ -2115,7 +2126,7 @@ function openPlace(t,p,day){
       ${p.redditNote?`<li><span class="pd-ic">💬</span><span><b>What locals say</b>${esc(p.redditNote)}</span></li>`:""}
     </ul>`}
     ${isNew&&day?`<p class="full pd-addto" id="pd-addto">Adding to <b>${esc(noteDayLbl(t,day))}</b> <a href="#" id="pd-chday">Change</a></p>`:""}
-    <div class="full" id="pd-daywrap"${isNew&&day?" hidden":""}><span class="lbl">Day</span><div class="pd-tiles">${dayTiles}</div></div><input type="hidden" id="f-day" value="${p.day||0}">
+    <div class="full" id="pd-daywrap"${isNew&&day?" hidden":""}><span class="lbl">Day</span><div class="pd-segs" style="grid-template-columns:repeat(${Math.max(1,(t.days||[]).length)},minmax(0,1fr))">${dayTiles}</div><div class="pd-dinfo"><span id="pd-dtxt">${esc(dayInfo(p.day||0))}</span><button type="button" class="pd-unplan" id="pd-unplan"${p.day?"":" hidden"}>Unplan</button></div></div><input type="hidden" id="f-day" value="${p.day||0}">
     <input type="hidden" id="f-dur" value="${+p.duration||KDUR[p.kind]||60}">
     <label class="full">My notes<textarea id="f-note" rows="2" placeholder="Shows on the stop card, e.g. inside the Ritz-Carlton">${esc(p.note||"")}</textarea></label>
     <details class="full pd-more"${isNew?"":""}><summary>Edit details</summary><div class="form">
@@ -2141,7 +2152,9 @@ function openPlace(t,p,day){
   <div class="dlg-f">${isNew?"<span></span>":`<button class="btn" id="del" style="color:var(--bad)">Remove place</button>`}<div style="display:flex;gap:8px"><button class="btn" id="cx">Cancel</button><button class="btn primary" id="ok">${isNew?"Add":"Save"}</button></div></div>`,
   (s,close)=>{
     s.querySelector("#cx").onclick=()=>{selPlace=null;close();render();};
-    s.querySelectorAll("[data-pday]").forEach(b=>b.onclick=()=>{ s.querySelectorAll("[data-pday]").forEach(x=>x.classList.toggle("on",x===b)); s.querySelector("#f-day").value=b.dataset.pday; });
+    const setDay=v=>{ s.querySelectorAll("[data-pday]").forEach(x=>{ const on=+x.dataset.pday===v; x.classList.toggle("on",on); x.setAttribute("aria-pressed",String(on)); }); s.querySelector("#f-day").value=v; s.querySelector("#pd-dtxt").textContent=dayInfo(v); s.querySelector("#pd-unplan").hidden=!v; };
+    s.querySelectorAll("[data-pday]").forEach(b=>b.onclick=()=>setDay(+s.querySelector("#f-day").value===+b.dataset.pday?0:+b.dataset.pday));
+    s.querySelector("#pd-unplan").onclick=()=>setDay(0);
     s.querySelectorAll("[data-pdur]").forEach(b=>b.onclick=()=>{ s.querySelectorAll("[data-pdur]").forEach(x=>x.classList.toggle("on",x===b)); s.querySelector("#f-dur").value=b.dataset.pdur; });
     const nm=s.querySelector("#f-name"), gl=s.querySelector("#f-gmap"); nm.addEventListener("input",()=>{ gl.hidden=!nm.value.trim(); gl.href=gUrl(t,{name:nm.value.trim()}); });
     const cd=s.querySelector("#pd-chday"); if(cd) cd.onclick=e=>{ e.preventDefault(); s.querySelector("#pd-addto").hidden=true; s.querySelector("#pd-daywrap").hidden=false; };
