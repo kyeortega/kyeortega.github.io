@@ -1374,6 +1374,19 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .ktl-row{grid-template-columns:74px minmax(0,1fr)!important}
 .ktl-date{font-size:13px;font-weight:700;color:var(--ink)}
 @media (max-width:560px){.ktl-row{grid-template-columns:56px minmax(0,1fr)!important}.ktl-date{font-size:12px}}
+
+/* weather tile tints + day color bar (Dec 1) */
+.wxc{position:relative;overflow:hidden;padding-top:13px!important}
+.wxc::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--dc,transparent)}
+.wxc.wx-sun{background:#fdf3d7!important;border-color:#efd58f!important}
+.wxc.wx-cloud{background:#f0efec!important;border-color:#d9d5cd!important}
+.wxc.wx-rain{background:#e9f1fb!important;border-color:#b9cfee!important}
+.wxc.wx-storm{background:#dfe5f0!important;border-color:#8c9bb8!important;border-width:1.5px!important}
+.wxc.wx-snow{background:#f2f6fb!important;border-color:#c9d6e6!important}
+.wxc.wx-rain .wxc-r,.wxc.wx-storm .wxc-r{background:#fff;color:#2563b8}
+.wxc.wx-sun .wxc-r,.wxc.wx-cloud .wxc-r{background:rgba(255,255,255,.7)}
+.wxc.wx-storm .wxc-s{color:#3d4a66;font-weight:800}
+.wxc-s .sh{display:none}@media (max-width:560px){.wxc-s .lg{display:none}.wxc-s .sh{display:inline}}
 </style>
 
 <div class="wrap">
@@ -1528,6 +1541,7 @@ function keyTimesHTML(t){
 function dayFlight(t,d){ return (t.reservations||[]).find(r=>r.type==="flight"&&((r.flight&&r.flight.date===d.date)||(!r.flight&&fday(r.when||"")===niceDate(d.date)))); }
 function depTime(r){ const m=String(r&&r.when||"").match(/(\d{1,2}):(\d{2})\s*([AP]M)/i); if(!m) return null; let h=+m[1]%12; if(/p/i.test(m[3])) h+=12; return h*60+ +m[2]; }
 const BOARD_LEAD=40; // Delta domestic boarding starts ~40 min before departure
+function wxKind(w){ const s=String(w.summary||"").toLowerCase(), r=w.rain||0; if(/thunder|storm/.test(s)) return "storm"; if(/snow/.test(s)) return "snow"; if(/rain|shower|drizzle/.test(s)||r>=50) return "rain"; if(/clear|sun/.test(s)) return "sun"; if(/partly|mostly sunny|mainly/.test(s)) return "sun"; return "cloud"; }
 function wxIcon(w){ const s=String(w.summary||"").toLowerCase(), r=w.rain||0;
   const SUN='<circle cx="12" cy="12" r="4.5" fill="#f2b632"/><g stroke="#f2b632" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g>';
   const CLOUD=(c)=>`<path d="M7 18a4.5 4.5 0 0 1-.7-8.95A6 6 0 0 1 17.8 9.6 4 4 0 0 1 17 18z" fill="${c}"/>`;
@@ -1767,10 +1781,10 @@ function renderPlan(el){
       <div class="pass-main">
         <div class="trip-pick"><button type="button" class="trip-name-btn" id="et" title="Edit trip" aria-label="Edit trip ${esc(t.name)}"><h2 class="trip-name">${esc(t.name)}</h2><svg class="tn-pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button></div>
         <div class="pass-meta">${countdown?`<span class="count">${countdown}</span>`:""}<span class="muted nowrap">${esc(range(t))}</span></div>
-        <div class="wx-mini" aria-label="Forecast">${wxDays.map(({d,w})=>{ const dt=new Date(d.date+"T12:00"); const r=w?(w.rain||0):0;
-  return `<div class="wxc ${w&&r>=40?"rainy":""}" title="${esc((w&&w.summary||"")+(w&&w.rainHrs?" · rain most likely "+w.rainHrs:""))}">
+        <div class="wx-mini" aria-label="Forecast">${wxDays.map(({d,w},wi)=>{ const dt=new Date(d.date+"T12:00"); const r=w?(w.rain||0):0; const di=(t.days||[]).findIndex(x=>x.date===d.date);
+  return `<div class="wxc ${w&&r>=40?"rainy":""} wx-${w?wxKind(w):"none"}" style="--dc:${dayColor(di>=0?di+1:wi+1)}" title="${esc((w&&w.summary||"")+(w&&w.rainHrs?" · rain most likely "+w.rainHrs:""))}">
     <div class="wxc-d"><b>${esc(dt.toLocaleDateString("en-US",{weekday:"short"}))}</b><small>${esc(dt.toLocaleDateString("en-US",{month:"short",day:"numeric"}))}</small></div>
-    ${w?`<span class="wxc-ic">${wxIcon(w)}</span><div class="wxc-t"><small>${Math.round(w.lo)}°</small><b>${Math.round(w.hi)}°</b></div><span class="wxc-s">${esc(w.summary||"")}</span><span class="wxc-r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" fill="currentColor"/></svg>${r}%</span>`:`<span class="wxc-none">No forecast yet</span>`}
+    ${w?`<span class="wxc-ic">${wxIcon(w)}</span><div class="wxc-t"><small>${Math.round(w.lo)}°</small><b>${Math.round(w.hi)}°</b></div><span class="wxc-s"><span class="lg">${esc(w.summary||"")}</span><span class="sh">${esc(String(w.summary||"").replace(/thunderstorms?/i,"Storms").replace(/partly cloudy/i,"Partly"))}</span></span><span class="wxc-r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" fill="currentColor"/></svg>${r}%</span>`:`<span class="wxc-none">No forecast yet</span>`}
   </div>`; }).join("")}</div>
         <div class="wx-foot"><span class="hint">${t.weatherAt?`Updated ${esc(new Date(t.weatherAt).toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"}))}`:t.weatherAsOf?`Forecast as of ${esc(niceDate(t.weatherAsOf))}`:"The forecast starts 16 days before the trip."}</span><button type="button" class="info-i" id="wxInfo" aria-label="About the rain chance" aria-expanded="false">i</button><button type="button" class="btn small ghost" id="wxRef" title="Get the latest forecast" aria-label="Refresh forecast">↻</button></div><p class="tip" id="wxTip" hidden>Rain % = the chance of any rain at your stops that day, not how long it rains. The hours below it show when rain is most likely. Updates every 3 hours.</p>
         ${keyTimesHTML(t)}
