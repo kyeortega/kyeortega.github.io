@@ -1034,7 +1034,7 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .top-r{display:contents}
 .hero .tabs{grid-area:tabs;justify-self:end}
 .hero .tswitch{grid-area:switch;justify-self:end}
-@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"tabs" "brand" "switch"}.hero .tswitch{justify-self:start}}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"brand" "tabs" "switch"}.hero .tswitch{justify-self:start}}
 .tswitch{display:inline-flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 5px 4px 14px;font-weight:900;color:var(--muted);font-size:13px}
 .tswitch{position:relative}
 #tripBtn{display:inline-flex;align-items:center;gap:8px;border:0;background:var(--brown);color:var(--paper);border-radius:999px;padding:8px 14px;cursor:pointer;max-width:min(62vw,340px);font:inherit}
@@ -1132,7 +1132,7 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .filters .chip.on .mono{background:rgba(255,255,255,.22);color:#fff}
 @media (max-width:640px){
   .trips-h{flex-wrap:nowrap;align-items:center;margin-bottom:2px}.trips-h .page-h{display:none}
-  .trips-n{display:block;font-size:15px;font-weight:800;color:var(--muted)}.nt-long{display:none}.nt-short{display:inline}
+  .trips-n{display:none!important}.trips-h{justify-content:flex-end}.nt-long{display:none}.nt-short{display:inline}
   .trips-h #nt{padding:9px 16px;min-height:40px}
   .grid-trips > .filters{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-right:-16px;padding:2px 16px 4px 0}
   .grid-trips > .filters::-webkit-scrollbar{display:none}
