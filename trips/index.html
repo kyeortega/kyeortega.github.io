@@ -1284,6 +1284,11 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .res-row{cursor:pointer}.res-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .res-acts .res-app,.res-acts .res-mail{margin:0!important;text-decoration:none}
 .res-app{color:#fff!important}
+
+.tabs .host-tools.in-tabs{display:flex;align-items:center;margin:0 2px 0 4px;padding-left:6px;border-left:1px solid var(--line)}
+.tabs .host-tools.in-tabs .gear{width:36px!important;height:36px!important;padding:0!important;border:0!important;background:transparent!important;color:var(--muted);border-radius:50%!important;flex:none}
+.tabs .host-tools.in-tabs .gear:hover{background:var(--paper)!important;color:var(--brown)}
+.tabs .host-tools.in-tabs .gear svg{width:19px;height:19px}
 </style>
 
 <div class="wrap">
@@ -1511,9 +1516,13 @@ const niceDate=s=>{ if(!s) return ""; const d=new Date(s+"T12:00:00"); return d.
 const range=t=> t.start? (niceDate(t.start)+(t.end&&t.end!==t.start?" – "+niceDate(t.end):"")+", "+t.start.slice(0,4)) : (t.when||"Dates not set");
 
 function renderBanners(){}
+const GEAR_WIDE=window.matchMedia("(min-width:761px)");
+function placeGear(){ const ht=document.querySelector(".host-tools"); if(!ht) return; const tabs=document.querySelector(".hero .tabs"), ar=document.getElementById("appRefresh");
+  if(GEAR_WIDE.matches&&tabs){ if(ht.parentNode!==tabs) tabs.appendChild(ht); ht.classList.add("in-tabs"); } else if(ar){ if(ht.previousElementSibling!==ar) ar.after(ht); ht.classList.remove("in-tabs"); } }
+try{ GEAR_WIDE.addEventListener("change",placeGear); }catch(e){}
 function render(){
   document.querySelectorAll(".tabs button[data-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===(view==="journal"?"trips":view))));
-  if(typeof UID!=="undefined"&&UID&&window.hostedTools&&!document.getElementById("gearB")){ const ar=document.getElementById("appRefresh"); if(ar){ ar.insertAdjacentHTML("afterend",window.hostedTools()); if(window.wireHostedTools) window.wireHostedTools(); } }
+  if(typeof UID!=="undefined"&&UID&&window.hostedTools&&!document.getElementById("gearB")){ const ar=document.getElementById("appRefresh"); if(ar){ ar.insertAdjacentHTML("afterend",window.hostedTools()); if(window.wireHostedTools) window.wireHostedTools(); placeGear(); } }
   renderBanners(); renderSwitch();
   const el=$("#view"); el.classList.toggle("cozy",view==="been");
   if(!loaded){ el.innerHTML=`<div class="empty">Loading your trips…</div>`; return; }
