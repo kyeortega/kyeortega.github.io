@@ -1270,6 +1270,11 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
   .pp-main{top:14px}
   .pp .been-top{padding:14px!important}
 }
+
+.res-row-w{position:relative}.res-link{display:flex;text-decoration:none;color:inherit}
+.res-app{display:inline-flex;align-self:flex-start;margin-top:6px;padding:4px 11px;border-radius:999px;background:#c8102e;color:#fff;font-size:12.5px;font-weight:700}
+.res-edit{position:absolute;top:10px;right:10px;border:1px solid var(--line);background:var(--panel);color:var(--brown);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.res-row-w .res-row{padding-right:64px}
 </style>
 
 <div class="wrap">
@@ -1662,7 +1667,7 @@ function renderPlan(el){
 
     <details class="sec o3 fold" id="s-book" data-fold="book" ${BOOK_OPEN[t.id]?"open":""}>
       <summary class="sec-h fold-sum"><span class="sec-ic">${icon("M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4zM15 6v12",20)}</span><span class="fold-l"><h2>Bookings</h2><span class="hint">${res.length} booking${res.length===1?"":"s"}</span></span><div class="fold-act"><button class="btn small" id="addRes">+ Add</button></div><span class="chev" aria-hidden="true">▾</span></summary>
-      ${res.length?`<div class="res-groups">${Object.keys(RES).filter(k=>res.some(r=>(RES[r.type]?r.type:"other")===k)).map((k,gi,keys)=>{ const v=RES[k]; const openK=keys.includes(RES_OPEN[t.id])?RES_OPEN[t.id]:keys[0]; const items=res.map((r,i)=>({r,i})).filter(x=>(RES[x.r.type]?x.r.type:"other")===k); return `<details class="res-g" name="resacc" data-resg="${k}" ${k===openK?"open":""}><summary class="res-gh">${icon(v.d,16)}<span>${esc(RES_PL[k]||v.l)}</span><b>${items.length}</b><span class="chev" aria-hidden="true">▾</span></summary><div class="res-list">${items.map(({r,i})=>`<button class="res-row" data-res="${i}"><span class="res-t"><b>${esc(r.title)}</b><span class="muted">${esc([r.when,r.conf?"Conf. "+r.conf:"",+r.cost>0?money(r.cost):""].filter(Boolean).join(" · "))}</span>${r.flight&&flightLine(r)?`<span class="hint">${esc(flightLine(r))}</span>`:""}${r.note?`<span class="hint">${esc(r.note)}</span>`:""}</span></button>${r.type==="lodging"?stayLink(stayUrl({name:r.title},t),"res-stay"):""}`).join("")}</div></details>`; }).join("")}</div>`:`<p class="hint">Add your flight, lodging, rental car and tickets so everything's in one place.</p>`}
+      ${res.length?`<div class="res-groups">${Object.keys(RES).filter(k=>res.some(r=>(RES[r.type]?r.type:"other")===k)).map((k,gi,keys)=>{ const v=RES[k]; const openK=keys.includes(RES_OPEN[t.id])?RES_OPEN[t.id]:keys[0]; const items=res.map((r,i)=>({r,i})).filter(x=>(RES[x.r.type]?x.r.type:"other")===k); return `<details class="res-g" name="resacc" data-resg="${k}" ${k===openK?"open":""}><summary class="res-gh">${icon(v.d,16)}<span>${esc(RES_PL[k]||v.l)}</span><b>${items.length}</b><span class="chev" aria-hidden="true">▾</span></summary><div class="res-list">${items.map(({r,i})=>{ const al=airlineLink(r); return `${al?`<div class="res-row-w"><a class="res-row res-link" href="${al.u}" target="_blank" rel="noopener" aria-label="Open ${esc(r.title)} in the ${esc(al.l)} app">`:`<button class="res-row" data-res="${i}">`}<span class="res-t"><b>${esc(r.title)}</b><span class="muted">${esc([r.when,r.conf?"Conf. "+r.conf:"",+r.cost>0?money(r.cost):""].filter(Boolean).join(" · "))}</span>${r.flight&&flightLine(r)?`<span class="hint">${esc(flightLine(r))}</span>`:""}${r.note?`<span class="hint">${esc(r.note)}</span>`:""}${al?`<span class="res-app">✈ Open in ${esc(al.l)} ↗</span>`:""}</span>${al?`</a><button type="button" class="res-edit" data-res="${i}">Edit</button></div>`:`</button>`}${r.type==="lodging"?stayLink(stayUrl({name:r.title},t),"res-stay"):""}`; }).join("")}</div></details>`; }).join("")}</div>`:`<p class="hint">Add your flight, lodging, rental car and tickets so everything's in one place.</p>`}
     </details>
 
 
@@ -1996,6 +2001,10 @@ function stayUrl(p,t){ t=t||(typeof trips!=="undefined"&&trips[curId]); const nm
   const isStay=/\bairbnb\b|\bvrbo\b/.test(nm)||(L&&(nm.includes(L)||L.includes(nm)))||rt.some(x=>x&&(x.includes(nm)||nm.includes(x)));
   if(!isStay) return null; const src=nm+" "+L+" "+rt.join(" ");
   if(/\bvrbo\b/.test(src)) return {u:"https://www.vrbo.com/traveler/trips",l:"Vrbo"}; if(/\bairbnb\b/.test(src)) return {u:"https://www.airbnb.com/trips",l:"Airbnb"}; return null; }
+const AIRLINE_APP={DL:{l:"Delta",u:"https://www.delta.com/mytrips/"},AA:{l:"American",u:"https://www.aa.com/reservation/view/find-your-trip"},UA:{l:"United",u:"https://www.united.com/en/us/manageres/mytrips"},WN:{l:"Southwest",u:"https://www.southwest.com/air/manage-reservation/"},B6:{l:"JetBlue",u:"https://www.jetblue.com/manage-trips"},AS:{l:"Alaska",u:"https://www.alaskaair.com/booking/reservation-lookup"}};
+function airlineLink(r){ if(!r||r.type!=="flight") return null; const no=String((r.flight&&r.flight.no)||"").toUpperCase(); let code=no.slice(0,2);
+  if(!AIRLINE_APP[code]){ const tt=String(r.title||""); const m=tt.match(/\b(DL|AA|UA|WN|B6|AS)\s?\d/i); code=m?m[1].toUpperCase():/delta/i.test(tt)?"DL":/american/i.test(tt)?"AA":/united/i.test(tt)?"UA":/southwest/i.test(tt)?"WN":/jetblue/i.test(tt)?"B6":/alaska/i.test(tt)?"AS":""; }
+  return AIRLINE_APP[code]||null; }
 function stayLink(st,cls){ return st?`<a class="stay-app ${cls||""}" href="${st.u}" target="_blank" rel="noopener">🏠 Open in ${st.l} ↗</a>`:""; }
 function cardHTML(p,r,dim,nDays,pin){
   const k=KINDS[p.kind]||KINDS.other; const flags=(r?r.flags:[]).filter(f=>f[0]!=="info"&&f[0]!=="free");
