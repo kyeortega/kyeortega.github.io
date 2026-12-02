@@ -1345,6 +1345,19 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 }
 
 .tm-new{border-top:1px solid var(--line)!important;border-radius:0 0 10px 10px!important;margin-top:2px}.tm-new .tm-chk{color:var(--accent);font-weight:900;font-size:16px}.tm-new b{color:var(--accent)}
+
+.wx-mini{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px!important}
+.wxc{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:10px 6px 10px;text-align:center;min-width:0}
+.wxc-d{display:flex;align-items:baseline;gap:5px}.wxc-d b{font-size:14px;color:var(--brown);font-weight:800}.wxc-d small{font-size:11.5px;color:var(--muted);font-weight:600}
+.wxc-ic svg{width:34px;height:34px;display:block;margin:2px 0}
+.wxc-t{display:flex;align-items:baseline;gap:6px}.wxc-t b{font-size:21px;font-weight:800;color:#c0503a;line-height:1}.wxc-t small{font-size:14px;font-weight:700;color:#4a78b5}
+.wxc-s{font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.wxc-r{display:inline-flex;align-items:center;gap:3px;margin-top:3px;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--brown) 7%,transparent);color:var(--muted);font-size:12px;font-weight:800}
+.wxc-r svg{width:11px;height:11px}
+.wxc.rainy .wxc-r{background:#e3eefc;color:#2563b8}
+.wxc-none{font-size:12px;color:var(--muted);padding:12px 0}
+.wxc-s{min-height:15px}
+@media (max-width:560px){.wx-mini{gap:6px!important}.wxc{padding:8px 3px 9px;border-radius:14px}.wxc-d{flex-direction:column;align-items:center;gap:0}.wxc-d small{font-size:10.5px}.wxc-ic svg{width:28px;height:28px}.wxc-t{gap:3px}.wxc-t b{font-size:17px}.wxc-t small{font-size:12px}.wxc-s{font-size:10.5px}.wxc-r{padding:2px 7px;font-size:11px}}
 </style>
 
 <div class="wrap">
@@ -1499,6 +1512,18 @@ function keyTimesHTML(t){
 function dayFlight(t,d){ return (t.reservations||[]).find(r=>r.type==="flight"&&((r.flight&&r.flight.date===d.date)||(!r.flight&&fday(r.when||"")===niceDate(d.date)))); }
 function depTime(r){ const m=String(r&&r.when||"").match(/(\d{1,2}):(\d{2})\s*([AP]M)/i); if(!m) return null; let h=+m[1]%12; if(/p/i.test(m[3])) h+=12; return h*60+ +m[2]; }
 const BOARD_LEAD=40; // Delta domestic boarding starts ~40 min before departure
+function wxIcon(w){ const s=String(w.summary||"").toLowerCase(), r=w.rain||0;
+  const SUN='<circle cx="12" cy="12" r="4.5" fill="#f2b632"/><g stroke="#f2b632" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g>';
+  const CLOUD=(c)=>`<path d="M7 18a4.5 4.5 0 0 1-.7-8.95A6 6 0 0 1 17.8 9.6 4 4 0 0 1 17 18z" fill="${c}"/>`;
+  const DROPS='<g stroke="#3d7fd6" stroke-width="2" stroke-linecap="round"><path d="M8 20l-1 2.5M12 20l-1 2.5M16 20l-1 2.5"/></g>';
+  let body;
+  if(/thunder|storm/.test(s)) body=`<g transform="translate(0,-2)">${CLOUD("#8a94a6")}</g><path d="M12.5 15.5 10 20h3l-1.5 3.5" fill="none" stroke="#f2b632" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  else if(/rain|shower|drizzle/.test(s)||r>=50) body=`<g transform="translate(0,-2)">${CLOUD("#9fb3cc")}</g>${DROPS}`;
+  else if(/snow/.test(s)) body=`<g transform="translate(0,-2)">${CLOUD("#c3cfdd")}</g><g fill="#7fa6d6"><circle cx="8" cy="21" r="1.2"/><circle cx="12" cy="21.5" r="1.2"/><circle cx="16" cy="21" r="1.2"/></g>`;
+  else if(/clear|sun/.test(s)) body=SUN;
+  else if(/partly|mostly sunny|mainly/.test(s)) body=`<g transform="translate(-3,-3) scale(.8)">${SUN}</g>${CLOUD("#c3cfdd")}`;
+  else body=`<g transform="translate(-3,-3) scale(.75)">${SUN}</g>${CLOUD("#b8c4d4")}`;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`; }
 function airportBy(t,dep){ const intl=t.region==="international"; const board=dep-(intl?50:BOARD_LEAD); return {board,beBy:dep-(intl?180:120)}; }
 function flightBox(t,d,s){
   const f=dayFlight(t,d); if(!f) return ""; const dep=depTime(f); if(dep==null) return "";
@@ -1726,7 +1751,11 @@ function renderPlan(el){
       <div class="pass-main">
         <div class="trip-pick"><button type="button" class="trip-name-btn" id="et" title="Edit trip" aria-label="Edit trip ${esc(t.name)}"><h2 class="trip-name">${esc(t.name)}</h2><svg class="tn-pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button></div>
         <div class="pass-meta">${countdown?`<span class="count">${countdown}</span>`:""}<span class="muted nowrap">${esc(range(t))}</span></div>
-        <div class="wx-mini" aria-label="Forecast">${wxDays.map(({d,w})=>`<span class="wxm ${w&&(w.rain||0)>=40?"rainy":""}" title="${esc((w&&w.summary||"")+(w&&w.rainHrs?" · rain most likely "+w.rainHrs:""))}"><b>${esc(new Date(d.date+"T12:00").toLocaleDateString("en-US",{weekday:"short"}))}</b>${w?`<span class="wx-temps"><span class="wx-lo">${Math.round(w.lo)}°</span><span class="wx-hi">${Math.round(w.hi)}°</span></span><span class="wx-rain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 8a3.5 3.5 0 0 1-.5 7H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>${w.rain||0}%</span>`:"<span class=\"muted\">no forecast yet</span>"}</span>`).join("")}</div>
+        <div class="wx-mini" aria-label="Forecast">${wxDays.map(({d,w})=>{ const dt=new Date(d.date+"T12:00"); const r=w?(w.rain||0):0;
+  return `<div class="wxc ${w&&r>=40?"rainy":""}" title="${esc((w&&w.summary||"")+(w&&w.rainHrs?" · rain most likely "+w.rainHrs:""))}">
+    <div class="wxc-d"><b>${esc(dt.toLocaleDateString("en-US",{weekday:"short"}))}</b><small>${esc(dt.toLocaleDateString("en-US",{month:"short",day:"numeric"}))}</small></div>
+    ${w?`<span class="wxc-ic">${wxIcon(w)}</span><div class="wxc-t"><b>${Math.round(w.hi)}°</b><small>${Math.round(w.lo)}°</small></div><span class="wxc-s">${esc(w.summary||"")}</span><span class="wxc-r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" fill="currentColor"/></svg>${r}%</span>`:`<span class="wxc-none">No forecast yet</span>`}
+  </div>`; }).join("")}</div>
         <div class="wx-foot"><span class="hint">${t.weatherAt?`Updated ${esc(new Date(t.weatherAt).toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"}))}`:t.weatherAsOf?`Forecast as of ${esc(niceDate(t.weatherAsOf))}`:"The forecast starts 16 days before the trip."}</span><button type="button" class="info-i" id="wxInfo" aria-label="About the rain chance" aria-expanded="false">i</button><button type="button" class="btn small ghost" id="wxRef" title="Get the latest forecast" aria-label="Refresh forecast">↻</button></div><p class="tip" id="wxTip" hidden>Rain % = the chance of any rain at your stops that day, not how long it rains. The hours below it show when rain is most likely. Updates every 3 hours.</p>
         ${keyTimesHTML(t)}
         ${pastLessons.length?`<div class="flag info">You've been to ${esc(t.state)} before. <a href="#" id="seeL" data-trip="${esc(pastLessons[0].id)}" style="color:inherit">Read your notes from ${esc(pastLessons[0].name)}</a></div>`:""}
