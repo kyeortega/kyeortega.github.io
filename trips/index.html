@@ -1462,7 +1462,7 @@ function keyTimes(t){
   const code=(r,which)=>{ const m=String(r.title||"").match(/([A-Z]{3})\s*(?:→|->|to)\s*([A-Z]{3})/); return m?(which==="to"?m[2]:m[1]):""; };
   const arr=r=>{ const parts=String(r.when||"").split(/→|->/); return parts.length>1?tParse(parts[1]):null; };
   if(fls.length){ const o=fls[0]; add("flight","Land"+(code(o.r,"to")?" in "+code(o.r,"to"):""),o.di,arr(o.r));
-    if(fls.length>1){ const h=fls[fls.length-1]; if(h.di>o.di){ const dp=depTime(h.r); if(dp!=null){ const ab=airportBy(t,dp); add("airport","Be at "+(code(h.r,"from")||"airport")+"|boards ~"+fmt(ab.board).replace(":00 "," "),h.di,ab.beBy); } add("home","Home"+(code(h.r,"to")?" ("+code(h.r,"to")+")":""),h.di,arr(h.r)); } } }
+    if(fls.length>1){ const h=fls[fls.length-1]; if(h.di>o.di){ const dp=depTime(h.r); if(dp!=null){ const ab=airportBy(t,dp); add("airport","Be at "+(code(h.r,"from")||"airport")+"|departs "+fmt(dp).replace(":00 "," "),h.di,ab.beBy); } add("home","Home"+(code(h.r,"to")?" ("+code(h.r,"to")+")":""),h.di,arr(h.r)); } } }
   res.filter(r=>r.type==="lodging").forEach(r=>{ const w=String(r.when||""); const ci=w.match(/check[\s-]?in\s*([^,·;]+)/i), co=w.match(/check[\s-]?out\s*([^,·;]+)/i);
     if(ci) add("lodging","Check in",days.length?0:null,tParse(ci[1])); if(co) add("lodging","Check out",days.length?days.length-1:null,tParse(co[1])); });
   res.filter(r=>r.type==="car").forEach(r=>{ const w=String(r.when||""); const pu=w.match(/pick\s*up\s*([^·;]+)/i), rt=w.match(/return\s*([^·;]+)/i);
@@ -1499,7 +1499,7 @@ function keyTimesHTML(t){
 function dayFlight(t,d){ return (t.reservations||[]).find(r=>r.type==="flight"&&((r.flight&&r.flight.date===d.date)||(!r.flight&&fday(r.when||"")===niceDate(d.date)))); }
 function depTime(r){ const m=String(r&&r.when||"").match(/(\d{1,2}):(\d{2})\s*([AP]M)/i); if(!m) return null; let h=+m[1]%12; if(/p/i.test(m[3])) h+=12; return h*60+ +m[2]; }
 const BOARD_LEAD=40; // Delta domestic boarding starts ~40 min before departure
-function airportBy(t,dep){ const intl=t.region==="international"; const board=dep-(intl?50:BOARD_LEAD); return {board,beBy:board-120}; }
+function airportBy(t,dep){ const intl=t.region==="international"; const board=dep-(intl?50:BOARD_LEAD); return {board,beBy:dep-(intl?180:120)}; }
 function flightBox(t,d,s){
   const f=dayFlight(t,d); if(!f) return ""; const dep=depTime(f); if(dep==null) return "";
   const endP=d.end||d.start; if(!isAirport(endP)) return "";
@@ -1510,7 +1510,7 @@ function flightBox(t,d,s){
   let status="";
   if(arrive!=null&&rows.length){ if(arrive>beBy) status=`<span class="flag bad">You'd reach the airport at ${fmt(arrive)}, after ${fmt(beBy)}. Drop a stop or start earlier.</span>`;
     else if(beBy-arrive>=45) status=`<span class="flag good">You'd be done by ${fmt(arrive)}: about ${dur(beBy-arrive)} to spare.</span>`; }
-  return `<div class="flightbox"><span class="fb-ic">${icon("M2 13l8-2 4-7h2l-2 7 5 1 2-2h1l-1 4 1 4h-1l-2-2-5 1 2 7h-2l-4-7-8-2z",18)}</span><div><b>${esc(code||"Your flight")} departs ${fmt(dep)}</b><span>Be at ${esc(endP.name)} by <b>${fmt(beBy)}</b> (2 h before boarding, ~${fmt(ab.board)})${legMin?`. Leave ${esc(fromName)} by <b>${fmt(leaveBy)}</b> (${MODES[s.backMode].toLowerCase()} ~${dur(legMin)}${s.backMode==="transit"?", an estimate":""})`:""}.</span>${status}</div></div>`;
+  return `<div class="flightbox"><span class="fb-ic">${icon("M2 13l8-2 4-7h2l-2 7 5 1 2-2h1l-1 4 1 4h-1l-2-2-5 1 2 7h-2l-4-7-8-2z",18)}</span><div><b>${esc(code||"Your flight")} departs ${fmt(dep)}</b><span>Be at ${esc(endP.name)} by <b>${fmt(beBy)}</b> (${t.region==="international"?"3 h":"2 h"} before departure)${legMin?`. Leave ${esc(fromName)} by <b>${fmt(leaveBy)}</b> (${MODES[s.backMode].toLowerCase()} ~${dur(legMin)}${s.backMode==="transit"?", an estimate":""})`:""}.</span>${status}</div></div>`;
 }
 const score=s=>s.travel+s.issues*600+s.wait*.4;
 const tixMiss=s=>s?s.rows.filter(r=>toMin(r.p.fixed)!=null&&r.arrive>toMin(r.p.fixed)-TIX_BUF).length:0;
