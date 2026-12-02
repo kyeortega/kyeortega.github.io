@@ -46,12 +46,19 @@ through the cruise line or a third party often arrive later; when they do, updat
 
 **Cruise**: get the itinerary from the cruise line's newest email. Itinerary-change emails
 replace the original confirmation, so check for those first. Then:
-1. Add one day per date. Port days: `title` = flag + port + ship hours, `startTime` = arrival
-   time, `start` and `end` = the cruise terminal's coordinates. Sea days: `title` = `🌊 At sea`
+1. Look up each port's cruise terminal: the cruise line's port-directions page first, then the
+   port authority. Note whether it's a dock or a tender, and whether you can walk out (some
+   industrial ports, like Casablanca, require a shuttle or taxi). Add one day per date. Port days:
+   `title` = flag + port + ship hours, `startTime` = arrival + 30 min (time to get off the ship),
+   `start` and `end` = `{name, addr, lat, lng}` of the **terminal** (not the city center). Sea days: `title` = `🌊 At sea`
    and `start`/`end` = `{name: "<ship name>", lat: null, lng: null}`.
 2. Add pre- and post-cruise hotel days as normal city days (lodging as `start`/`end`).
-3. Mention the all-aboard time in the notes for each port, which is usually 30–60 min before
-   the ship leaves.
+3. Add an all-aboard stop as the last place on every port day: `id` = `aboard-<day>`,
+   `name` = `All aboard · <terminal>`, `kind: "other"`, terminal `lat`/`lng`/`addr`, `order: 99`,
+   `duration: 0`, `fixed` = 30 min before the ship leaves. On embarkation day, use
+   `Check in for the cruise · <terminal>` with `fixed` = check-in cutoff (90 min before
+   departure unless the eDocs say otherwise). PlanPort then works out when to leave the last
+   stop and flags any day that runs late.
 
 ## "Reddit favorites" steps
 
