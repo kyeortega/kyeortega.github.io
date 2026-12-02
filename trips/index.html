@@ -1240,6 +1240,25 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
     .pp .zctl [data-z="in"],.pp .zctl [data-z="out"],.pp .zctl [data-z="reset"]{display:none!important}
   .pp .been-top .bstat .info-i{width:18px;height:18px;font-size:11px}
 }
+
+/* Passport polish + simple wish list (Dec 1) */
+#ppBeen,#ppWish{display:flex;flex-direction:column;gap:12px}#ppBeen[hidden],#ppWish[hidden]{display:none}
+.pp-lists .wish-add{display:flex!important;gap:8px;align-items:center}.pp-lists .wish-in{flex:1;min-width:0}.pp-lists .wish-add .btn{flex:none}
+.pp-lists .wish-list{display:flex!important;flex-direction:column;gap:6px;margin-top:2px}
+.pp-lists .wish-it{display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:9px 10px}
+.pp-lists .wish-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.pp-lists .wish-tx b{font-size:15px}.pp-lists .wish-tx small{font-size:12px;color:var(--muted)}
+.pp-lists .wish-note{font-size:12.5px;color:var(--muted);font-style:italic}
+.pp-lists .wish-acts{flex-direction:row!important;align-items:center!important;gap:10px!important;flex:none}
+.wl{border:0;background:transparent;padding:0;font:inherit;font-size:13px;font-weight:800;color:var(--accent);text-decoration:none;cursor:pointer;white-space:nowrap}
+.pp .been-top .label{font-size:12px!important}
+@media (max-width:1000px){
+  .pp-map{margin:0!important}
+  .pp .been-top{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+  .pp .been-top .bstat{padding:10px 4px 8px!important}
+  .pp .been-top .label{font-size:11px!important;letter-spacing:.02em!important}
+  .pp .been-top .info-i{width:16px!important;height:16px!important;font-size:10px!important;flex:none}
+  .pp-lists .wish-acts{gap:8px!important}
+}
 </style>
 
 <div class="wrap">
@@ -1435,7 +1454,14 @@ function optimize(t,d){
 }
 
 /* ---------- persistence ---------- */
-function save(id){ const t=trips[id]; if(!t||!db) return; clearTimeout(saveT[id]); saveT[id]=setTimeout(()=>{ const {id:_,...data}=t; db.doc("trips/"+id).set(JSON.parse(JSON.stringify(data))).catch(e=>toast("Couldn't save: "+(e.message||e.code))).finally(()=>setTimeout(()=>{delete saveT[id];},1500));},500); }
+function cityOfAddr(a){ const ps=String(a||"").split(",").map(x=>x.trim()).filter(Boolean); const k=ps.findIndex(x=>/^[A-Z]{2}(\s+\d{5}(-\d{4})?)?$/.test(x)); if(k>0) return ps[k-1]; if(ps.length>=3) return ps[ps.length-2].replace(/\d+/g,"").trim(); return ""; }
+function autoCities(t){ const pl=(t.places||[]).filter(p=>p.day>0&&p.lat!=null).sort((a,b)=>(a.day-b.day)||((a.order??0)-(b.order??0)));
+  const withC=pl.map(p=>({p,c:cityOfAddr(p.addr)})); const known=withC.filter(x=>x.c);
+  withC.forEach(x=>{ if(x.c) return; let best=null,bd=1e9; known.forEach(k=>{ const d=kmBetween(x.p,k.p); if(d<bd){ bd=d; best=k; } }); if(best&&bd<=4) x.c=best.c; });
+  const cnt={}, first={}; withC.forEach((x,i)=>{ if(!x.c||x.p.kind==="other") return; cnt[x.c]=(cnt[x.c]||0)+1; if(!(x.c in first)) first[x.c]=i; });
+  let cs=Object.keys(cnt).filter(c=>cnt[c]>=3); if(!cs.length) cs=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,1);
+  return cs.sort((a,b)=>first[a]-first[b]).slice(0,4); }
+function save(id){ const t=trips[id]; try{ if(t&&!t._sharedBy){ const ac=autoCities(t); if(ac.length&&ac.join("|")!==(t.cities||[]).join("|")) t.cities=ac; } }catch(e){} if(!t||!db) return; clearTimeout(saveT[id]); saveT[id]=setTimeout(()=>{ const {id:_,...data}=t; db.doc("trips/"+id).set(JSON.parse(JSON.stringify(data))).catch(e=>toast("Couldn't save: "+(e.message||e.code))).finally(()=>setTimeout(()=>{delete saveT[id];},1500));},500); }
 let undo=null;
 function snap(t){ undo={id:t.id,places:JSON.stringify(t.places||[])}; }
 function toast(msg,canUndo){ document.querySelectorAll(".toast").forEach(x=>x.remove()); const el=document.createElement("div"); el.className="toast"; el.setAttribute("role","status"); const sp=document.createElement("span"); sp.textContent=msg; el.appendChild(sp);
@@ -1903,7 +1929,9 @@ function openRes(t,i,type){
     if(s.querySelector("#del")) s.querySelector("#del").onclick=()=>{ t.reservations.splice(i,1); mergePacking(t); save(t.id); close(); render(); };
     s.querySelector("#ok").onclick=()=>{ const v=x=>s.querySelector(x).value.trim(); if(!v("#r-title")){ s.querySelector("#r-title").focus(); return; }
       Object.assign(r,{type:v("#r-type"),when:v("#r-when"),title:v("#r-title"),conf:v("#r-conf"),cost:v("#r-cost")===""?null:+v("#r-cost"),note:v("#r-note")}); if(r.type!=="flight") delete r.flight;
-      if(isNew){ t.reservations=t.reservations||[]; t.reservations.push(r); } mergePacking(t); save(t.id); close(); render(); };
+      if(isNew){ t.reservations=t.reservations||[]; t.reservations.push(r); } mergePacking(t);
+      if(r.type==="lodging"&&r.title&&(!t.lodging||t.lodging==="Lodging")) setStay(t,r.title.split(/\s+·\s+/)[0]);
+      save(t.id); close(); render(); };
   });
 }
 
@@ -2295,6 +2323,8 @@ async function geoFind(t,q,near){ const ctx=[(t.cities||[]).join(" "),t.state===
   for(const qq of [q,[q,ctx[ctx.length-1]].filter(Boolean).join(", ")]){ const j=await get("https://photon.komoot.io/api/?limit=1&q="+encodeURIComponent(qq)+bias); const f=j&&j.features&&j.features[0]; if(f) return {lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],label:lab(f.properties||{})||qq}; }
   const j=await get("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent([q,ctx[ctx.length-1]].filter(Boolean).join(", "))); if(j&&j[0]) return {lat:+j[0].lat,lng:+j[0].lon,label:(j[0].display_name||q).split(",").slice(0,3).join(",")};
   return null; }
+function setStay(t,name){ const old=t.lodging||"Lodging"; t.lodging=name; (t.days||[]).forEach(d=>{ ["start","end"].forEach(k=>{ if(!d[k]||d[k].name===old||d[k].name==="Lodging") d[k]={name,lat:null,lng:null}; }); });
+  findLodging(t).then(hit=>{ if(!hit) return; (t.days||[]).forEach(d=>{ [d.start,d.end].forEach(p=>{ if(p&&p.name===name&&p.lat==null){ p.lat=hit.lat; p.lng=hit.lng; } }); }); save(t.id); render(); toast("Each day now starts and ends at "+name); }); }
 async function findLodging(trip){
   const q=[trip.lodging,(trip.cities||[])[0],trip.state==="District of Columbia"?"Washington DC":trip.state].filter(Boolean).join(", ");
   const tryUrl=async(u,pick)=>{ try{ const r=await fetch(u,{headers:{"Accept":"application/json"}}); if(!r.ok) return null; return pick(await r.json()); }catch(e){ return null; } };
@@ -2316,9 +2346,9 @@ function openNewTrip(edit,pre){
     </div>
     <label><span class="lbl">First day</span><input id="t-start" type="date" value="${esc(t?.start||"")}"></label>
     <label><span class="lbl">Last day</span><input id="t-end" type="date" value="${esc(t?.end||"")}"></label>
-    <label class="full"><span class="lbl">Cities or towns <small>optional</small>${tipBtn("cities","The main places you'll be, separated by commas. They show on your trip card. For Florida trips the first city names the trip (Tampa '25).")}<input id="t-cities" value="${esc((t?.cities||(pre&&pre.cities)||[]).join(", "))}" placeholder="Nashville, Chattanooga"></label>
-    <label class="full"><span class="lbl">Where are you staying? <small>optional</small>${tipBtn("lodge","Hotel or Airbnb name, or its address. Each day's route starts and ends here. PlanPort finds it on the map for you, and you can add it later.")}<input id="t-lodge" value="${esc(t?.lodging||"")}" placeholder="Hotel name or address"></label>
-    <div class="full tname" id="tnameBox">
+    <input id="t-cities" type="hidden" value="${esc((t?.cities||[]).join(", "))}">
+    <input id="t-lodge" type="hidden" value="${esc(t?.lodging||"")}">
+    <div class="full tname" id="tnameBox" hidden>
       <div class="tname-show" ${customName?"hidden":""}><span class="lbl">Trip name</span><b id="tnamePrev">${esc(auto0||"Fills in once you pick a place")}</b><span class="hint" id="tregPrev"></span><button type="button" class="linkish" id="tnameEdit">Change</button></div>
       <label class="tname-edit" ${customName?"":"hidden"}><span class="lbl">Trip name</span><input id="t-name" value="${esc(t?.name||"")}" placeholder="Tennessee '27"></label>
     </div>
@@ -2337,7 +2367,7 @@ function openNewTrip(edit,pre){
     const drawChips=()=>{ chips.innerHTML=picks.map((p,i)=>`<span class="pchip ${i===0?"main":""}">${esc(destLabel(p))}<button type="button" data-rm="${i}" aria-label="Remove ${esc(destLabel(p))}">×</button></span>`).join(""); q.placeholder=picks.length?(mode==="intl"?"Add another country":"Add another state"):(mode==="intl"?"Type a country…":"Type a state…"); chips.querySelectorAll("[data-rm]").forEach(b=>b.onclick=e=>{ e.preventDefault(); picks.splice(+b.dataset.rm,1); drawChips(); reName(); q.focus(); }); };
     const showList=()=>{ const term=q.value.trim().toLowerCase(); const opts=destOptions(mode).filter(o=>!picks.includes(o)&&(!term||destLabel(o).toLowerCase().includes(term))).sort((a,b)=>(destLabel(b).toLowerCase().startsWith(term))-(destLabel(a).toLowerCase().startsWith(term))).slice(0,term?8:60);
       list.innerHTML=opts.map(o=>`<button type="button" role="option" data-add="${esc(o)}">${esc(destLabel(o))}</button>`).join("")||`<span class="hint">No match</span>`; list.hidden=false;
-      list.querySelectorAll("[data-add]").forEach(b=>{ b.onpointerdown=e=>e.preventDefault(); b.onclick=()=>{ picks.push(b.dataset.add); q.value=""; drawChips(); reName(); showList(); q.focus(); s.querySelector(".pick-box").classList.remove("need"); }; }); };
+      list.querySelectorAll("[data-add]").forEach(b=>{ b.onpointerdown=e=>e.preventDefault(); b.onclick=()=>{ picks.push(b.dataset.add); q.value=""; drawChips(); reName(); list.hidden=true; q.blur(); s.querySelector(".pick-box").classList.remove("need"); }; }); };
     q.addEventListener("input",showList);
     q.addEventListener("blur",()=>setTimeout(()=>{ if(document.activeElement!==q) list.hidden=true; },150));
     q.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); const f=list.querySelector("[data-add]"); if(f) f.click(); } else if(e.key==="Backspace"&&!q.value&&picks.length){ picks.pop(); drawChips(); reName(); } else if(e.key==="Escape"){ list.hidden=true; } });
@@ -2598,9 +2628,9 @@ async function wishSearch(q){ const get=async u=>{ try{ const r=await fetch(u); 
 function wishIdeasUrl(w){ return "https://claude.ai/new?q="+encodeURIComponent(`On our PlanPort wish list we have "${w.name}" (${w.sub||""})${w.note?`, note: ${w.note}`:""}. Suggest how to build a trip around it: the best time to go, how many days, 3–5 nearby places or cities worth combining (with drive or train times), and the top Reddit-recommended things to do. Keep it short.`); }
 function wishHTML(){ const it=WISH.items||[]; return `<section class="been-card wish" id="wishCard">
   <div class="wish-h"><span class="wish-ic" aria-hidden="true">★</span><div><h3>Wish list</h3><span class="hint">${it.length?it.length+" place"+(it.length===1?"":"s")+" you want to go · shared with your travel buddies":"Places you and your travel buddies want to go"}</span></div></div>
-  <form class="wish-add" id="wishAdd" autocomplete="off"><div class="wish-in"><input id="wishQ" placeholder="Add a place: Kyoto, Grand Canyon, Iceland…" aria-label="Add a place to the wish list"><div class="pd-sugg" id="wishSug" hidden></div></div><input id="wishNote" placeholder="Why? (optional)" aria-label="Note"><button class="btn primary">Add</button></form>
+  <form class="wish-add" id="wishAdd" autocomplete="off"><div class="wish-in"><input id="wishQ" placeholder="Add a place" aria-label="Add a place to the wish list"><div class="pd-sugg" id="wishSug" hidden></div></div><input id="wishNote" type="hidden" value=""><button class="btn primary">Add</button></form>
   ${it.length?`<div class="wish-list">${it.map(w=>`<div class="wish-it" data-wid="${esc(w.id)}"><span class="wish-star" aria-hidden="true">★</span><div class="wish-tx"><b>${esc(w.name)}</b><small>${esc(w.sub||"")}${w.by?" · added by "+esc(w.by):""}</small>${w.note?`<span class="wish-note">${esc(w.note)}</span>`:""}</div>
-    <div class="wish-acts"><button type="button" class="x" data-wdel="${esc(w.id)}" aria-label="Remove ${esc(w.name)}">×</button><button type="button" class="btn small" data-wplan="${esc(w.id)}">Plan this trip</button>${ME===GRAB_EMAIL?`<a class="btn small ghost" target="_blank" rel="noopener" href="${wishIdeasUrl(w)}">Ideas nearby ↗</a>`:""}</div></div>`).join("")}</div>`:`<p class="hint wish-empty">Nothing yet. Add the first place you're dreaming about.</p>`}
+    <div class="wish-acts"><button type="button" class="wl" data-wplan="${esc(w.id)}">Plan trip</button>${ME===GRAB_EMAIL?`<a class="wl" target="_blank" rel="noopener" href="${wishIdeasUrl(w)}">Ideas ↗</a>`:""}<button type="button" class="x" data-wdel="${esc(w.id)}" aria-label="Remove ${esc(w.name)}">×</button></div></div>`).join("")}</div>`:`<p class="hint wish-empty">Nothing yet. Shared with your travel buddies.</p>`}
   </section>`; }
 function wireWish(el){ const f=el.querySelector("#wishAdd"); if(!f) return; const q=f.querySelector("#wishQ"), sg=f.querySelector("#wishSug"); let tmr=null, seq=0, picked=null, res=[];
   q.addEventListener("input",()=>{ picked=null; clearTimeout(tmr); const v=q.value.trim(); if(v.length<3){ sg.hidden=true; return; }
