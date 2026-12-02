@@ -1358,6 +1358,18 @@ details.fold > :not(summary) + :not(summary){margin-top:14px}
 .wxc-none{font-size:12px;color:var(--muted);padding:12px 0}
 .wxc-s{min-height:15px}
 @media (max-width:560px){.wx-mini{gap:6px!important}.wxc{padding:8px 3px 9px;border-radius:14px}.wxc-d{flex-direction:column;align-items:center;gap:0}.wxc-d small{font-size:10.5px}.wxc-ic svg{width:28px;height:28px}.wxc-t{gap:3px}.wxc-t b{font-size:17px}.wxc-t small{font-size:12px}.wxc-s{font-size:10.5px}.wxc-r{padding:2px 7px;font-size:11px}}
+
+/* timeline panel (Dec 1) */
+.ktl{border-top:0!important;padding:4px 14px!important;background:var(--paper);border:1px solid var(--line)!important;border-radius:16px;gap:0!important}
+.ktl-row{padding:12px 0;align-items:center!important}
+.ktl-row + .ktl-row{border-top:1px solid var(--line)}
+.ktl-it > svg{box-sizing:content-box;width:15px;height:15px;padding:7px;border-radius:50%;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);margin-top:0!important}
+.ktl-it.key > svg{background:#c8102e;color:#fff}
+.ktl-it{align-items:center!important;gap:9px!important}
+.ktl-it:not(:last-child)::after{background:var(--line)!important;height:2px!important;margin:0 12px!important;border-radius:2px;align-self:center}
+.ktl-day b{font-size:15px}
+.ktl-it::after{display:none!important}
+@media (max-width:560px){.ktl{padding:2px 10px!important}.ktl-row{padding:10px 0;align-items:start!important}.ktl-it{align-items:flex-start!important;gap:7px!important}.ktl-it > svg{padding:5px;width:13px;height:13px}}
 </style>
 
 <div class="wrap">
