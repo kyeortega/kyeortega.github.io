@@ -1479,12 +1479,12 @@ function km(a,b){const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dg=(b.lng-a.lng)*
 let TMODE="drive";
 const MODES={drive:"Drive",walk:"Walk",transit:"Transit"};
 const LEGICON={drive:"M5 16l1.5-5h11L19 16M5 16h14v3h-2M5 16v3h2m0 0a1.5 1.5 0 1 0 0 .1M17 19a1.5 1.5 0 1 0 0 .1",walk:"M13 4a1.5 1.5 0 1 0 0 .1M10 21l2-6 3 3v3M9 12l2-4 3 1 2 3M12 15l-1-4",transit:"M7 4h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM5 11h14M8 21l1.5-4M16 21l-1.5-4M8.5 14h.01M15.5 14h.01"};
-const roadKm=(a,b,mo)=>{ const c=(typeof RC!=="undefined")&&RC[rkey(a,b,mo||mode(a,b))]; return c?c.km:km(a,b)*1.3; };
+const roadKm=(a,b,mo)=>{ const c=(typeof RC!=="undefined")&&RC[rkey(a,b,mo||mode(a,b))]; return c?c.km:km(a,b)*((mo||mode(a,b))==="transit"?1.15:1.3); };
 const mode=(a,b)=>{ if(!a||!b||a.lat==null||b.lat==null) return TMODE; const r=km(a,b)*1.3; if(TMODE==="walk") return "walk"; if(r<1.0) return "walk"; return TMODE; };
 function drive(a,b,mo){ if(!a||!b||a.lat==null||b.lat==null) return 0; const m=mo||mode(a,b); const r=roadKm(a,b,m); if(r<0.12) return 0;
   const rc=(typeof RC!=="undefined")&&RC[rkey(a,b,m)]; if(rc&&m!=="transit") return Math.round(rc.min+(m==="drive"?4:0));
   if(m==="walk") return Math.round(r/4.8*60);
-  if(m==="transit") return Math.round(9+r/(r>40?45:18)*60);
+  if(m==="transit"){ const d=km(a,b); const sp=Math.min(40,15+2.5*d); return Math.round(8+d/sp*60); } // straight-line km; ~15 km/h for short bus hops rising to ~40 km/h for rail (MARTA airport→downtown ≈ 29 min), +8 min to walk and wait
   const sp=r<15?30:r<60?55:85; return Math.round(r/sp*60+4); }
 const mi=k=>{const m=k*0.621; return (m<10?m.toFixed(1):Math.round(m))+" mi";};
 const gmap=(pts,m)=>{ const f=p=>p.lat+","+p.lng; const tm={drive:"driving",walk:"walking",transit:"transit"}[m]||"driving";
