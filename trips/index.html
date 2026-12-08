@@ -1468,7 +1468,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const $=s=>document.querySelector(s);
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
-let tripFilter="all", db=null, trips={}, curId=null, view="plan", filter="all", activeDay=1, selPlace=null, lastDelta={}, saveT={}, loaded=false;
+let tripFilter="all", db=null, trips={}, curId=null, view="plan", filter="all", activeDay=1, AUTO_DAY="", selPlace=null, lastDelta={}, saveT={}, loaded=false;
 try{const v=localStorage.getItem("triphub.view"); if(v) view=v; curId=localStorage.getItem("triphub.trip");}catch(e){}
 
 /* ---------- time + distance ---------- */
@@ -1778,6 +1778,7 @@ function renderPlan(el){
   const t=trips[curId];
   if(!t){ el.innerHTML=`<div class="empty"><p>No trip picked yet.</p><button class="btn primary" id="nt">New trip</button></div>`; $("#nt").onclick=openNewTrip; return; }
   const days=t.days||[]; if(activeDay>days.length) activeDay=1;
+  { const k=curId+"|"+today(); if(loaded&&AUTO_DAY!==k){ AUTO_DAY=k; const i=days.findIndex(d=>d&&d.date===today()); if(i>=0) activeDay=i+1; } } // open on today's day once per trip per date; manual tab picks stick until the date changes
   if(loaded){ refreshWx(t); refreshFlights(t); if(!isPast(t)) setTimeout(()=>ohQueue(t),2500); }
   const scheds=days.map((_,i)=>schedule(t,i+1)); const solo=daySolo(t)&&days.length>1; if(activeDay>days.length||activeDay<1) activeDay=1;
   const totalTravel=scheds.reduce((a,s)=>a+(s?s.travel:0),0);
