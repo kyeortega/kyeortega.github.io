@@ -84,10 +84,13 @@
       opacity: .8
     }
 
-    /* ---------- mosaic (masonry columns: tall and wide photos keep their shape) ---------- */
+    /* ---------- mosaic (full rows, each photo keeps its shape) ---------- */
+    /* justified rows: every row is filled edge to edge, so there are no blank gaps.
+       The script at the bottom sets each photo's size; these rules are the no-script fallback. */
     .mosaic {
-      columns: 4 260px;
-      column-gap: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
       padding: 0 clamp(12px, 3vw, 32px) 3rem;
       max-width: 1500px;
       margin: 0 auto
@@ -95,8 +98,7 @@
 
     .tile {
       display: block;
-      margin-bottom: 12px;
-      break-inside: avoid;
+      flex: 1 1 260px;
       border-radius: 14px;
       overflow: hidden;
       background: #2a1114;
@@ -106,7 +108,8 @@
     .tile img {
       display: block;
       width: 100%;
-      height: auto;
+      height: 100%;
+      object-fit: cover;
       transition: transform .4s ease
     }
 
@@ -153,16 +156,15 @@
     .lb-stage {
       position: relative;
       flex: 1;
-      min-height: 0;
-      display: grid;
-      place-items: center
+      min-height: 0
     }
 
     #lbImg {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-      border-radius: 12px;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;   /* whole photo, never cropped or zoomed */
       user-select: none;
       -webkit-user-drag: none
     }
@@ -180,24 +182,18 @@
       font-size: 1.8rem;
       line-height: 1;
       cursor: pointer;
-      box-shadow: 0 4px 0 rgba(0, 0, 0, .3)
+      box-shadow: 0 4px 0 rgba(0, 0, 0, .3);
+      z-index: 1
     }
 
     .arrow:hover { background: #2c42c4 }
     .arrow.prev { left: .4rem }
     .arrow.next { right: .4rem }
 
-    .lb-cap {
-      text-align: center;
-      font-size: .95rem;
-      opacity: .75;
-      padding-top: .6rem;
-      min-height: 1.6rem
-    }
 
     @media (max-width: 600px) {
-      .mosaic { columns: 2; column-gap: 8px; padding: 0 8px 2rem }
-      .tile { margin-bottom: 8px; border-radius: 10px }
+      .mosaic { gap: 8px; padding: 0 8px 2rem }
+      .tile { border-radius: 10px }
       .count { display: none }
       .pill { min-width: 0; padding: .35rem .8rem }
       .arrow { display: none }  /* swipe on phones */
@@ -252,7 +248,6 @@
       <img id="lbImg" alt="">
       <button type="button" class="arrow next" id="lbNext" aria-label="next photo">&rsaquo;</button>
     </div>
-    <p class="lb-cap" id="lbCap"></p>
   </div>
 
   <script>
@@ -261,14 +256,13 @@
     // The page shows photos in the same order as those lines.
     const tiles = [...document.querySelectorAll('.tile')];
     const lb = document.getElementById('lb'), img = document.getElementById('lbImg');
-    const cap = document.getElementById('lbCap'), cnt = document.getElementById('lbCount');
+    const cnt = document.getElementById('lbCount');
     let cur = 0, lastFocus = null;
 
     function show(i) {
       cur = (i + tiles.length) % tiles.length;   // loops around at either end
       const t = tiles[cur], alt = t.querySelector('img').alt;
       img.src = t.getAttribute('href'); img.alt = alt;
-      cap.textContent = alt;
       cnt.textContent = `${cur + 1} / ${tiles.length}`;
       // quietly load the next photo so moving forward feels instant
       new Image().src = tiles[(cur + 1) % tiles.length].getAttribute('href');
@@ -295,6 +289,38 @@
       else if (e.key === 'ArrowLeft') show(cur - 1);
       else if (e.key === 'Escape') close();
     });
+    // ---- full rows: fill every row edge to edge, keeping each photo's real shape ----
+    const mosaic = document.getElementById('mosaic');
+    function layout() {
+      const cs = getComputedStyle(mosaic);
+      const W = mosaic.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const gap = parseFloat(cs.columnGap) || 12;
+      const target = W < 600 ? 170 : W < 1000 ? 240 : 300;   // ideal row height in px
+      const ar = tiles.map(t => { const i = t.querySelector('img'); return i.width / i.height; });
+      const rows = []; let row = [];
+      ar.forEach((a, i) => {
+        row.push(i);
+        const sum = row.reduce((s, k) => s + ar[k], 0);
+        if (sum * target + gap * (row.length - 1) >= W) { rows.push(row); row = []; }
+      });
+      if (row.length) {
+        const sum = row.reduce((s, k) => s + ar[k], 0);
+        // a short last row joins the row above, so nothing is left blank at the end
+        if (rows.length && sum * target + gap * (row.length - 1) < W * .7) rows[rows.length - 1].push(...row);
+        else rows.push(row);
+      }
+      rows.forEach(r => {
+        const sum = r.reduce((s, k) => s + ar[k], 0);
+        const h = (W - gap * (r.length - 1)) / sum;
+        r.forEach(k => {
+          tiles[k].style.flex = `0 0 ${ar[k] * h - 0.02}px`;   // tiny trim avoids a rounding wrap
+          tiles[k].style.height = h + 'px';
+        });
+      });
+    }
+    layout();
+    addEventListener('resize', () => requestAnimationFrame(layout));
+
     // swipe left/right on phones
     let x0 = null;
     lb.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
