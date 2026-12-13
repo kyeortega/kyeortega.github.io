@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>photography · Kye Ortega</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --red: #992222;
+      --navy: #1f2f8f;
+      --navy-edge: #15216b;
+      --yellow: #ffc919;
+      --web: #f4e9e4;
+      --ink: #1a0709;
+    }
+
+    * { box-sizing: border-box; margin: 0 }
+
+    body {
+      background: var(--ink);
+      color: #fff;
+      font-family: 'Fredoka', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ---------- header ---------- */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: .8rem;
+      padding: max(12px, env(safe-area-inset-top)) clamp(14px, 3vw, 32px) 12px;
+      background: rgba(26, 7, 9, .88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    h1 {
+      font-family: 'Rozha One', serif;
+      font-weight: 400;
+      font-size: clamp(1.6rem, 5vw, 2.6rem);
+      flex: 1;
+      text-align: center;
+      line-height: 1.1
+    }
+
+    .count {
+      min-width: 5.5rem;
+      text-align: right;
+      font-weight: 600;
+      opacity: .75
+    }
+
+    .pill {
+      font: inherit;
+      font-weight: 600;
+      color: #fff;
+      text-decoration: none;
+      background: var(--navy);
+      border: 2px solid var(--navy-edge);
+      border-radius: 999px;
+      padding: .4rem 1rem;
+      cursor: pointer;
+      white-space: nowrap;
+      min-width: 5.5rem;
+      text-align: center
+    }
+
+    .pill:hover { background: #2c42c4 }
+
+    .intro {
+      text-align: center;
+      max-width: 34rem;
+      margin: .4rem auto 1.4rem;
+      padding: 0 1rem;
+      line-height: 1.5;
+      opacity: .8
+    }
+
+    /* ---------- mosaic (masonry columns: tall and wide photos keep their shape) ---------- */
+    .mosaic {
+      columns: 4 260px;
+      column-gap: 12px;
+      padding: 0 clamp(12px, 3vw, 32px) 3rem;
+      max-width: 1500px;
+      margin: 0 auto
+    }
+
+    .tile {
+      display: block;
+      margin-bottom: 12px;
+      break-inside: avoid;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #2a1114;
+      transition: transform .25s cubic-bezier(.2, 1.3, .4, 1), box-shadow .25s
+    }
+
+    .tile img {
+      display: block;
+      width: 100%;
+      height: auto;
+      transition: transform .4s ease
+    }
+
+    .tile:hover {
+      transform: rotate(-1deg) scale(1.02);
+      box-shadow: 0 10px 0 rgba(0, 0, 0, .35)
+    }
+
+    .tile:hover img { transform: scale(1.04) }
+
+    a:focus-visible, button:focus-visible {
+      outline: 3px solid var(--yellow);
+      outline-offset: 3px
+    }
+
+    footer {
+      text-align: center;
+      padding: 0 1rem 2.5rem;
+      font-weight: 600
+    }
+
+    footer a { color: var(--yellow) }
+
+    /* ---------- lightbox ---------- */
+    #lb {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      background: #0f0405;
+      padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom))
+    }
+
+    #lb[hidden] { display: none }
+
+    .lb-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: .6rem
+    }
+
+    .lb-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      place-items: center
+    }
+
+    #lbImg {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 12px;
+      user-select: none;
+      -webkit-user-drag: none
+    }
+
+    .arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 2.8rem;
+      height: 2.8rem;
+      border-radius: 50%;
+      border: 3px solid var(--navy-edge);
+      background: var(--navy);
+      color: #fff;
+      font-size: 1.8rem;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, .3)
+    }
+
+    .arrow:hover { background: #2c42c4 }
+    .arrow.prev { left: .4rem }
+    .arrow.next { right: .4rem }
+
+    .lb-cap {
+      text-align: center;
+      font-size: .95rem;
+      opacity: .75;
+      padding-top: .6rem;
+      min-height: 1.6rem
+    }
+
+    @media (max-width: 600px) {
+      .mosaic { columns: 2; column-gap: 8px; padding: 0 8px 2rem }
+      .tile { margin-bottom: 8px; border-radius: 10px }
+      .count { display: none }
+      .pill { min-width: 0; padding: .35rem .8rem }
+      .arrow { display: none }  /* swipe on phones */
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tile, .tile img { transition: none }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <a class="pill" href="/#portfolio">&larr; portfolio</a>
+    <h1>photography</h1>
+    <span class="count">18 photos</span>
+  </header>
+
+  <p class="intro">graduations, birthdays, nights out and the little details in between. tap any photo to see it big.</p>
+
+  <main class="mosaic" id="mosaic">
+      <a class="tile" href="grad-portrait.webp" data-i="0"><img src="thumbs/grad-portrait.webp" alt="A graduate in cap and gown holding pink flowers and a diploma under the Florida Atlantic University gate" width="467" height="700" loading="eager" decoding="async"></a>
+      <a class="tile" href="umbrella-crew.webp" data-i="1"><img src="thumbs/umbrella-crew.webp" alt="Six friends posing playfully under yellow patio umbrellas on a sunny day" width="700" height="467" loading="eager" decoding="async"></a>
+      <a class="tile" href="yellow-fiat.webp" data-i="2"><img src="thumbs/yellow-fiat.webp" alt="A vintage yellow Fiat overflowing with flowers outside a restaurant, with three strollers parked beside it" width="700" height="394" loading="eager" decoding="async"></a>
+      <a class="tile" href="dancing.webp" data-i="3"><img src="thumbs/dancing.webp" alt="A woman in sunglasses and a black dress dancing and laughing under Modelo banners" width="467" height="700" loading="eager" decoding="async"></a>
+      <a class="tile" href="karaoke.webp" data-i="4"><img src="thumbs/karaoke.webp" alt="An Elvis-styled performer singing against a red wall covered in beer signs" width="700" height="467" loading="eager" decoding="async"></a>
+      <a class="tile" href="cheers.webp" data-i="5"><img src="thumbs/cheers.webp" alt="Friends raising chili-rimmed drinks in a toast by a sunny window" width="700" height="467" loading="eager" decoding="async"></a>
+      <a class="tile" href="grad-group.webp" data-i="6"><img src="thumbs/grad-group.webp" alt="A graduate and four friends making OK-sign goggles in front of a campus building" width="700" height="467" loading="lazy" decoding="async"></a>
+      <a class="tile" href="lanterns.webp" data-i="7"><img src="thumbs/lanterns.webp" alt="Woven lanterns hanging from a ceiling covered in yellow flowers above diners" width="700" height="394" loading="lazy" decoding="async"></a>
+      <a class="tile" href="flower-wall.webp" data-i="8"><img src="thumbs/flower-wall.webp" alt="A smiling woman with eyes closed leaning against a wall of pink flowers" width="467" height="700" loading="lazy" decoding="async"></a>
+      <a class="tile" href="thai-dinner.webp" data-i="9"><img src="thumbs/thai-dinner.webp" alt="A long dinner table with pad thai, sushi and burgers, chopsticks reaching in" width="467" height="700" loading="lazy" decoding="async"></a>
+      <a class="tile" href="modelo-table.webp" data-i="10"><img src="thumbs/modelo-table.webp" alt="Friends around a high-top table, one drinking, one cheering with an arm raised" width="700" height="467" loading="lazy" decoding="async"></a>
+      <a class="tile" href="paper-flowers.webp" data-i="11"><img src="thumbs/paper-flowers.webp" alt="Handmade paper flowers standing on a restaurant table beside hot sauce bottles" width="700" height="467" loading="lazy" decoding="async"></a>
+      <a class="tile" href="laughing.webp" data-i="12"><img src="thumbs/laughing.webp" alt="Friends doubled over laughing together at a crowded outdoor bar" width="700" height="467" loading="lazy" decoding="async"></a>
+      <a class="tile" href="steak.webp" data-i="13"><img src="thumbs/steak.webp" alt="A plate of steak with corn and black rice held toward the camera at dinner" width="700" height="394" loading="lazy" decoding="async"></a>
+      <a class="tile" href="grad-caps.webp" data-i="14"><img src="thumbs/grad-caps.webp" alt="Rows of graduates in caps at a ceremony, one cap decorated with gems" width="700" height="467" loading="lazy" decoding="async"></a>
+      <a class="tile" href="sports-bar.webp" data-i="15"><img src="thumbs/sports-bar.webp" alt="A quiet sports bar with baseball on two TVs and a cook in the kitchen window" width="700" height="467" loading="lazy" decoding="async"></a>
+      <a class="tile" href="cake.webp" data-i="16"><img src="thumbs/cake.webp" alt="Friends digging spoons into a birthday cake decorated with a doodle" width="700" height="394" loading="lazy" decoding="async"></a>
+      <a class="tile" href="bicycles.webp" data-i="17"><img src="thumbs/bicycles.webp" alt="Bicycles and a scooter parked by a hedge under a Bicycle Parking Only sign" width="700" height="394" loading="lazy" decoding="async"></a>
+  </main>
+
+  <footer>want photos like these? <a href="/#connect">let's connect</a> :]</footer>
+
+  <!-- full-screen viewer -->
+  <div id="lb" role="dialog" aria-modal="true" aria-label="photo viewer" hidden>
+    <div class="lb-head">
+      <span class="count" id="lbCount" style="text-align:left;display:block"></span>
+      <button type="button" class="pill" id="lbClose">close &times;</button>
+    </div>
+    <div class="lb-stage">
+      <button type="button" class="arrow prev" id="lbPrev" aria-label="previous photo">&lsaquo;</button>
+      <img id="lbImg" alt="">
+      <button type="button" class="arrow next" id="lbNext" aria-label="next photo">&rsaquo;</button>
+    </div>
+    <p class="lb-cap" id="lbCap"></p>
+  </div>
+
+  <script>
+    // HOW TO EDIT: put the big photo in this "photography" folder and a smaller copy (about 700px wide)
+    // in "photography/thumbs" with the same name, then copy one of the <a class="tile"> lines above.
+    // The page shows photos in the same order as those lines.
+    const tiles = [...document.querySelectorAll('.tile')];
+    const lb = document.getElementById('lb'), img = document.getElementById('lbImg');
+    const cap = document.getElementById('lbCap'), cnt = document.getElementById('lbCount');
+    let cur = 0, lastFocus = null;
+
+    function show(i) {
+      cur = (i + tiles.length) % tiles.length;   // loops around at either end
+      const t = tiles[cur], alt = t.querySelector('img').alt;
+      img.src = t.getAttribute('href'); img.alt = alt;
+      cap.textContent = alt;
+      cnt.textContent = `${cur + 1} / ${tiles.length}`;
+      // quietly load the next photo so moving forward feels instant
+      new Image().src = tiles[(cur + 1) % tiles.length].getAttribute('href');
+    }
+    function open(i) {
+      lastFocus = document.activeElement;
+      show(i); lb.hidden = false; document.body.style.overflow = 'hidden';
+      document.getElementById('lbClose').focus();
+    }
+    function close() {
+      lb.hidden = true; document.body.style.overflow = '';
+      if (lastFocus) lastFocus.focus();
+    }
+
+    tiles.forEach((t, i) => t.addEventListener('click', e => { e.preventDefault(); open(i); }));
+    document.getElementById('lbPrev').addEventListener('click', () => show(cur - 1));
+    document.getElementById('lbNext').addEventListener('click', () => show(cur + 1));
+    document.getElementById('lbClose').addEventListener('click', close);
+    img.addEventListener('click', () => show(cur + 1));                  // tap the photo = next
+    lb.addEventListener('click', e => { if (e.target === lb || e.target.classList.contains('lb-stage')) close(); });
+    addEventListener('keydown', e => {
+      if (lb.hidden) return;
+      if (e.key === 'ArrowRight') show(cur + 1);
+      else if (e.key === 'ArrowLeft') show(cur - 1);
+      else if (e.key === 'Escape') close();
+    });
+    // swipe left/right on phones
+    let x0 = null;
+    lb.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener('touchend', e => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 45) show(cur + (dx < 0 ? 1 : -1));
+    });
+  </script>
+</body>
+
+</html>

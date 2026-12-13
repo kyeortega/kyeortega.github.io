@@ -687,7 +687,51 @@
       transform: scale(1.35)
     }
 
+    /* photography card: full-width row with a mini collage on top */
+    .page a.photo-card {
+      grid-column: 1 / -1;
+      color: #fff;
+      text-decoration: none;
+      padding: .7rem .7rem 1rem;
+      gap: .7rem
+    }
+
+    .photo-card:hover {
+      transform: rotate(-1deg) scale(1.02)
+    }
+
+    .photo-card .mini {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px
+    }
+
+    .photo-card .mini img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      border-radius: 10px;
+      background: var(--navy-edge)
+    }
+
+    .photo-card .mini img:nth-child(odd) {
+      transform: translateY(6px)   /* staggered, collage-style */
+    }
+
+    .photo-card>span:last-child {
+      padding: 0 .5rem
+    }
+
     @media (max-width:700px) {
+      .photo-card .mini {
+        grid-template-columns: repeat(3, 1fr)
+      }
+
+      .photo-card .mini img:nth-child(n+4) {
+        display: none
+      }
+
       #portfolio .grid {
         grid-template-columns: repeat(2, 1fr)
       }
@@ -897,6 +941,18 @@
       <button type="button" class="card" data-cat="digital">digital modeling<small></small></button>
       <button type="button" class="card" data-cat="techwear">techwear<small></small></button>
       <button type="button" class="card" data-cat="sports">sports<small></small></button>
+      <!-- photography: a mini collage that opens the full gallery page (photography/index.html) -->
+      <a class="card photo-card" href="/photography/">
+        <span class="mini" aria-hidden="true">
+          <img src="photography/thumbs/grad-portrait.webp" alt="" loading="lazy">
+          <img src="photography/thumbs/umbrella-crew.webp" alt="" loading="lazy">
+          <img src="photography/thumbs/dancing.webp" alt="" loading="lazy">
+          <img src="photography/thumbs/yellow-fiat.webp" alt="" loading="lazy">
+          <img src="photography/thumbs/karaoke.webp" alt="" loading="lazy">
+          <img src="photography/thumbs/thai-dinner.webp" alt="" loading="lazy">
+        </span>
+        <span>photography<small>18 photos · events, people &amp; places &rarr;</small></span>
+      </a>
     </div>
 
   </section>
@@ -1078,7 +1134,7 @@
       title: document.getElementById('pfGalTitle'), count: document.getElementById('pfCount')
     };
     // label each card with its photo count and use the first photo as a cover
-    pf.grid.querySelectorAll('.card').forEach(c => {
+    pf.grid.querySelectorAll('.card[data-cat]').forEach(c => {   // [data-cat] skips the photography link card
       const cat = PORTFOLIO[c.dataset.cat], n = cat.images.length;
       c.querySelector('small').textContent = n ? `${n} photo${n > 1 ? 's' : ''}` : 'coming soon';
       if (n) {c.classList.add('has-cover'); c.style.backgroundImage = `url("${cat.images[0].src}")`;}
