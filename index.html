@@ -688,6 +688,10 @@
     }
 
     /* photography card: full-width row with a mini collage on top */
+    #portfolio .grid {
+      grid-template-columns: repeat(4, 1fr)
+    }
+
     .page a.photo-card {
       grid-column: 1 / -1;
       color: #fff;
@@ -937,10 +941,6 @@
 
     <!-- category picker -->
     <div class="grid" id="pfGrid">
-      <button type="button" class="card" data-cat="academia">academia<small></small></button>
-      <button type="button" class="card" data-cat="digital">digital modeling<small></small></button>
-      <button type="button" class="card" data-cat="techwear">techwear<small></small></button>
-      <button type="button" class="card" data-cat="sports">sports<small></small></button>
       <!-- photography: a mini collage that opens the full gallery page (photography/index.html) -->
       <a class="card photo-card" href="/photography/">
         <span class="mini" aria-hidden="true">
@@ -951,8 +951,12 @@
           <img src="photography/thumbs/karaoke.webp" alt="" loading="lazy">
           <img src="photography/thumbs/thai-dinner.webp" alt="" loading="lazy">
         </span>
-        <span>photography<small>18 photos · events, people &amp; places &rarr;</small></span>
+        <span>snapping shots<small>18 photos · events, people &amp; places &rarr;</small></span>
       </a>
+      <button type="button" class="card" data-cat="academia">academia<small></small></button>
+      <button type="button" class="card" data-cat="digital">digital modeling<small></small></button>
+      <button type="button" class="card" data-cat="techwear">techwear<small></small></button>
+      <button type="button" class="card" data-cat="sports">sports<small></small></button>
     </div>
 
   </section>
