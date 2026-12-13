@@ -281,8 +281,19 @@
     document.getElementById('lbPrev').addEventListener('click', () => show(cur - 1));
     document.getElementById('lbNext').addEventListener('click', () => show(cur + 1));
     document.getElementById('lbClose').addEventListener('click', close);
-    img.addEventListener('click', () => show(cur + 1));                  // tap the photo = next
-    lb.addEventListener('click', e => { if (e.target === lb || e.target.classList.contains('lb-stage')) close(); });
+    // click the photo = next photo; click anywhere on the dark background = close.
+    // (the <img> box fills the screen while the photo is fitted inside it, so test the real picture area)
+    lb.addEventListener('click', e => {
+      if (e.target.closest('button')) return;   // arrows and close button handle themselves
+      if (e.target === img && img.naturalWidth) {
+        const b = img.getBoundingClientRect();
+        const k = Math.min(b.width / img.naturalWidth, b.height / img.naturalHeight);
+        const w = img.naturalWidth * k, h = img.naturalHeight * k;
+        const x = b.left + (b.width - w) / 2, y = b.top + (b.height - h) / 2;
+        if (e.clientX >= x && e.clientX <= x + w && e.clientY >= y && e.clientY <= y + h) { show(cur + 1); return; }
+      }
+      close();
+    });
     addEventListener('keydown', e => {
       if (lb.hidden) return;
       if (e.key === 'ArrowRight') show(cur + 1);
